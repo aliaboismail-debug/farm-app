@@ -69,6 +69,13 @@ function drawHead(ctx,cx,cy,r,kind,label){
  const t=String(label==null?'':label);const fs=t.length>=4?19:t.length===3?24:t.length===2?30:36;
  ctx.font='800 '+fs+'px system-ui,"Segoe UI",Tahoma,Arial,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=GREEN;ctx.fillText(t,50,50);
  ctx.restore()}
+function drawPhoto(ctx,cx,cy,r,img,label){
+ ctx.save();ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fillStyle='#fff';ctx.fill();
+ ctx.beginPath();ctx.arc(cx,cy,r-r*0.07,0,7);ctx.clip();
+ const s=Math.min(img.width,img.height),sx=(img.width-s)/2,sy=(img.height-s)/2;ctx.drawImage(img,sx,sy,s,s,cx-r,cy-r,2*r,2*r);ctx.restore();
+ ctx.beginPath();ctx.arc(cx,cy,r-r*0.035,0,7);ctx.lineWidth=r*0.07;ctx.strokeStyle=GOLD;ctx.stroke();
+ const t=String(label==null?'':label);if(t){const fs=Math.round(r*0.42),w=Math.max(fs*1.5,ctx.measureText(t).width+fs);ctx.font='800 '+fs+'px system-ui,"Segoe UI",Tahoma,Arial,sans-serif';const tw=ctx.measureText(t).width+fs*0.9,bx=cx-tw/2,by=cy+r-fs*0.9;
+  ctx.fillStyle=GREEN;ctx.beginPath();ctx.roundRect?ctx.roundRect(bx,by,tw,fs*1.3,fs*0.4):ctx.rect(bx,by,tw,fs*1.3);ctx.fill();ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,cx,by+fs*0.68)}}
 function qrCanvas(text,opt){
  // opt: {px:كامل العرض, kind, label, caption:[أسطر]}
  const q=QR.build(text),quiet=4,mods=q.size+quiet*2,px=opt.px||720,cell=Math.floor(px/mods),W=cell*mods;
@@ -76,7 +83,7 @@ function qrCanvas(text,opt){
  const c=document.createElement('canvas');c.width=W;c.height=W+capH;const ctx=c.getContext('2d');
  ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#111';
  for(let y=0;y<q.size;y++)for(let x=0;x<q.size;x++)if(q.M[y][x])ctx.fillRect((x+quiet)*cell,(y+quiet)*cell,cell,cell);
- const R=Math.round(q.size*cell*0.14);drawHead(ctx,W/2,W/2,R,opt.kind||'calf',opt.label);
+ const R=Math.round(q.size*cell*0.14);if(opt.img)drawPhoto(ctx,W/2,W/2,R,opt.img,opt.label);else drawHead(ctx,W/2,W/2,R,opt.kind||'calf',opt.label);
  ctx.direction='rtl';ctx.textAlign='center';ctx.textBaseline='middle';
  lines.forEach((ln,i)=>{const fs=Math.round(W*(i===0?0.065:0.052));ctx.font=(i===0?'800 ':'600 ')+fs+'px system-ui,"Segoe UI",Tahoma,Arial,sans-serif';ctx.fillStyle=i===0?GREEN:'#333';ctx.fillText(ln,W/2,W+Math.round(W*0.03)+Math.round(W*0.075)*(i+0.5))});
  return c}
