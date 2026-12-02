@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>إدارة مزرعة</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-96.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="إدارة مزرعة">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="splash"><img src="icons/logo.png" alt=""><h1>إدارة مزرعة</h1><p>العجول والأبقار</p><small>تطوير: م. علي إسماعيل شريدة</small></div>
+<header id="top">
+  <img src="icons/icon-96.png" alt="">
+  <div><b id="farmTitle">إدارة مزرعة</b><span id="ownerTitle"></span></div>
+  <button id="btnBack" hidden aria-label="رجوع">↩</button>
+  <button id="btnSettings" aria-label="الإعدادات">⚙️</button>
+</header>
+<main id="view"></main>
+<footer class="sig">م. علي إسماعيل شريدة</footer>
+<nav id="tabs"></nav>
+<dialog id="dlg"></dialog>
+<div id="toast"></div>
+<script src="qr.js"></script><script src="xlsx.js"></script><script src="app.js"></script>
+</body>
+</html>
