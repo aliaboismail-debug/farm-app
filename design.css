@@ -1,3 +1,7 @@
+@font-face{font-family:"Tajawal";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/Tajawal-Regular.woff") format("woff")}
+@font-face{font-family:"Tajawal";font-style:normal;font-weight:500;font-display:swap;src:url("fonts/Tajawal-Medium.woff") format("woff")}
+@font-face{font-family:"Tajawal";font-style:normal;font-weight:700;font-display:swap;src:url("fonts/Tajawal-Bold.woff") format("woff")}
+@font-face{font-family:"Tajawal";font-style:normal;font-weight:800;font-display:swap;src:url("fonts/Tajawal-ExtraBold.woff") format("woff")}
 /* ===== نظام التصميم v2.1 (مستوحى من Material Design 3) =====
    الأولوية: وضوح وهدوء وسرعة. كل الألوان والمسافات من المتغيرات هون فقط. */
 :root{
@@ -134,3 +138,11 @@ h2.ph{display:flex;align-items:center;gap:10px;color:var(--gd)}h2.ph .ic{color:v
 .pill.late{background:var(--red-c);color:var(--red)}.pill.soon{background:var(--gold-c);color:var(--gold-d)}
 .tag.ib{display:inline-flex;align-items:center;gap:3px}
 #fab button{display:flex;align-items:center;justify-content:center;color:var(--g);padding:0}
+
+/* ===== الحيوانات والأوزان والعلف (v2.6) ===== */
+.row .ico.cash{background:var(--gc);color:var(--g)}
+.row .av{width:46px;height:46px;border-radius:50%;flex:none;object-fit:cover;border:2px solid var(--gc)}
+.row .ico.av{border-radius:50%}
+.row .no{color:var(--gold-d);font-weight:800}
+.row .th{margin:0}
+.note .ic{vertical-align:-4px;margin-inline-end:4px}.note .btn.sm{display:inline-flex;align-items:center;gap:6px}

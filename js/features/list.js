@@ -4,7 +4,7 @@ import {FACC,TACC,feedGroups,negRows,pharmCalc,pharmGroups,supplierBalances,tKin
 import {adg,buyUSD,byNo,isSold,lastW,noOf,withdrawInfo} from '../domain/animals.js';
 import {dueAll} from '../domain/dashboard.js';
 import {ENT} from '../domain/entities.js';
-import {esc,fmtD,num,sgn,syp,today,usd} from '../domain/format.js';
+import {dayDiff,esc,fmtD,num,sgn,syp,today,usd} from '../domain/format.js';
 import {badBuyRates} from '../domain/rates.js';
 import {D,S,V,sel} from '../state.js';
 import {$,toast} from '../ui/dom.js';
@@ -25,11 +25,21 @@ function treatRow(o){const kd=tKind(o),x=DUE.get(o.id),isPay=kd==='دفعة عل
  <div class="meta">${meta('calendar',fmtD(o.date))}${o.pharmacy?meta('building',esc(o.pharmacy)+(o.pharmLoc?' ('+esc(o.pharmLoc)+')':'')):''}${o.doctor?meta('user',esc(o.doctor)):''}${o.nextDue&&!isPay&&(!x||o.remindOff)?meta('bell',(o.remindOff?'ملغى: ':'القادمة ')+fmtD(o.nextDue)):''}</div>${badge?'<div class="meta">'+badge+'</div>':''}</div>
  <div class="amt"><b>${usd(o.costUSD)}</b>${isPay&&o.paySYP?'<small>'+syp(o.paySYP)+'</small>':''}<span class="pill ${KCLS[kd]||''}">${esc(kd.replace('شراء ','').replace(' على الحساب',''))}</span></div>`}
 const PI={animals:'cow',weights:'scale',treatments:'syringe',feed:'wheat',rates:'dollar'};
+let WPREV=new Map();
+function animalRow(o){const w=lastW(o),g=adg(o),sold=isSold(o),wi=withdrawInfo(o),lock=wi&&wi.until>today()&&!sold;
+ const av=o.photo?`<img class="th av" data-tag="${esc(o.tag)}" src="${o.photo}" alt="" loading="lazy">`:`<div class="ico av">${ic('cow',22)}</div>`;
+ return `${av}<div class="main"><b>${noOf(o)!==null?'<span class="no">#'+noOf(o)+'</span> ':''}${esc(o.tag)} <span class="tg">${esc(o.type||'')}</span></b>
+ <div class="meta">${o.breed?meta('tag',esc(o.breed)):''}${g!==null?meta('trend',sgn(g)+' كغ/يوم'):''}${o.buyDate?meta('calendar',fmtD(o.buyDate)):''}</div>${lock?`<div class="meta"><span class="pill late">${ic('lock',13)}سحب لـ ${fmtD(wi.until)}</span></div>`:''}</div>
+ <div class="amt"><b>${w?w.w+' كغ':'—'}</b><span class="pill ${sold?'':'cash'}">${sold?'مباع':'في المزرعة'}</span></div>`}
+function weightRow(o){const pv=WPREV.get(o.id),d=pv?num(o.weight)-pv.w:null,days=pv?dayDiff(pv.date,o.date):0;
+ return `<div class="ico">${ic('scale',20)}</div><div class="main"><b><span class="tg">${esc(o.tag)}</span>${clip(o)}</b><div class="meta">${meta('calendar',fmtD(o.date))}${d!==null?`<span class="pill ${d>=0?'pay':'late'}">${ic('trend',13)}${sgn(d)} كغ${days>0?' خلال '+days+' يوم':''}</span>`:''}</div></div><div class="amt"><b>${num(o.weight)} كغ</b></div>`}
+function feedRow(o){const c=FACC.cls(o),kg=num(o.kg);
+ return `<div class="ico ${c}">${ic('wheat',20)}</div><div class="main"><b>${esc(o.supplier)}${o.item?' <span class="tg">'+esc(o.item)+'</span>':''}${clip(o)}</b><div class="meta">${meta('calendar',fmtD(o.date))}${kg?meta('scale',num(kg)+' كغ'):''}${kg&&num(o.totalUSD)&&c!=='pay'?meta('dollar',usd(num(o.totalUSD)/kg)+'/كغ'):''}</div></div><div class="amt"><b>${usd(o.totalUSD)}</b>${o.paySYP?'<small>'+syp(o.paySYP)+'</small>':''}<span class="pill ${c}">${esc(String(o.kind||'').replace('شراء ',''))}</span></div>`}
 function rowHTML(k,o){
- if(k==='animals'){const w=lastW(o),g=adg(o);return `<div class="main"><b>${noOf(o)!==null?'<span class="no">#'+noOf(o)+'</span> ':''}${esc(o.tag)} ${esc(o.type||'')} <span class="tag ${isSold(o)?'sold':''}">${isSold(o)?'مباع':'في المزرعة'}</span></b><small>${esc(o.breed||'')} ${w?'· آخر وزن '+w.w+' كغ':''} ${g!==null?'· زيادة '+sgn(g)+' كغ/يوم':''}${(()=>{const wi=withdrawInfo(o);return wi&&wi.until>today()&&!isSold(o)?' <span class="tag late">🔒 سحب لـ '+fmtD(wi.until)+'</span>':''})()}</small></div>${o.photo?`<img class="th" data-tag="${esc(o.tag)}" src="${o.photo}" alt="" loading="lazy">`:''}`}
- if(k==='weights')return `<div class="main"><b>${esc(o.tag)} — ${num(o.weight)} كغ${clip(o)}</b><small>${fmtD(o.date)}</small></div>`;
+ if(k==='animals')return animalRow(o);
+ if(k==='weights')return weightRow(o);
+ if(k==='feed')return feedRow(o);
  if(k==='treatments')return treatRow(o);
- if(k==='feed')return `<div class="main"><b>${esc(o.supplier)} — ${esc(o.kind)}${clip(o)}</b><small>${fmtD(o.date)} · ${usd(o.totalUSD)}${o.paySYP?' ('+syp(o.paySYP)+')':''} ${o.item?'· '+esc(o.item):''} ${o.kg?'· '+num(o.kg)+' كغ':''}</small></div>`;
  return `<div class="main"><b>${fmtD(o.date)}</b><small>${syp(o.rate)} مقابل 1$</small></div>`}
 export function listView(k){
  if(V.selTab!==k){V.selTab=k;V.selMode=false;V.negOnly=false;sel.clear()}
@@ -39,19 +49,28 @@ export function listView(k){
  if(V.negOnly&&(k==='treatments'||k==='feed')){const ids=new Set(negRows(k).map(r=>r.id));items=items.filter(o=>ids.has(o.id))}
  DUE=new Map(dueAll().map(t=>[t.id,t]));
  if(k==='treatments'&&V.tFilter!=='all'){const f=V.tFilter;items=items.filter(o=>{const kd=tKind(o),x=DUE.get(o.id);return f==='late'?x&&x.late>0:f==='soon'?x&&x.late<=0:f==='debt'?kd==='شراء دين':f==='cash'?kd==='شراء نقدي':kd==='دفعة على الحساب'})}
+ if(k==='weights'){WPREV=new Map();const by={};D.weights.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')||a.id-b.id).forEach(w=>{const l=by[w.tag]=by[w.tag]||[];if(l.length){const p=l[l.length-1];WPREV.set(w.id,{w:num(p.weight),date:p.date})}l.push(w)})}
+ if(k==='feed'&&V.fFilter!=='all')items=items.filter(o=>FACC.cls(o)===V.fFilter);
  let extra='';
- if(k==='animals'){const fx=badBuyRates();if(fx.length)extra+=`<div class="note red">⚠️ <b>${fx.length}</b> حيوان سعر الصرف المسجّل لهم يختلف عن سعر يوم الشراء حسب جدول الأسعار (نفس قاعدة الشيت: آخر سعر مسجّل بتاريخ الشراء أو قبله). مثال: ${esc(fx[0].a.tag)} اشتريته ${fmtD(fx[0].a.buyDate)} سعر الجدول ${fx[0].ri.rate} وعندك ${num(fx[0].a.buyRate)||'فاضي'}. <button class="btn sm" id="fxr">🛠 صحّحها من جدول الأسعار</button></div><br>`}
+ if(k==='animals'){const fx=badBuyRates();if(fx.length)extra+=`<div class="note red">${ic('alert',18)} <b>${fx.length}</b> حيوان سعر الصرف المسجّل لهم يختلف عن سعر يوم الشراء حسب جدول الأسعار (نفس قاعدة الشيت: آخر سعر مسجّل بتاريخ الشراء أو قبله). مثال: ${esc(fx[0].a.tag)} اشتريته ${fmtD(fx[0].a.buyDate)} سعر الجدول ${fx[0].ri.rate} وعندك ${num(fx[0].a.buyRate)||'فاضي'}. <button class="btn sm" id="fxr">${ic('refresh',16)}صحّحها من جدول الأسعار</button></div><br>`}
  if(k==='feed'){const b=supplierBalances();const ks=Object.keys(b);if(ks.length)extra='<div class="note"><b>حساب الموردين:</b> '+ks.map(s=>`${esc(s)}: ${b[s]>0?'عليّ '+usd(b[s]):b[s]<0?'لي عنده '+usd(-b[s]):'مسدد'}`).join(' · ')+'</div><br>'}
 
  if(k==='treatments'||k==='feed'){const ng=negRows(k);
-  if(ng.length)extra+=`<div class="note red">⚠️ في <b>${ng.length}</b> سجل بمبلغ <b>سالب</b> (غالباً صار بالغلط من عجلة الماوس وإنت كاتب بخانة رقم). <button class="btn sm" id="ngv">${V.negOnly?'إظهار الكل':'عرض السالبة وتصحيحها'}</button> <button class="btn ghost sm" id="ngabs">اجعلها موجبة</button></div><br>`;
+  if(ng.length)extra+=`<div class="note red">${ic("alert",18)} في <b>${ng.length}</b> سجل بمبلغ <b>سالب</b> (غالباً صار بالغلط من عجلة الماوس وإنت كاتب بخانة رقم). <button class="btn sm" id="ngv">${V.negOnly?'إظهار الكل':'عرض السالبة وتصحيحها'}</button> <button class="btn ghost sm" id="ngabs">اجعلها موجبة</button></div><br>`;
   const gs=Object.values((k==='feed'?feedGroups:pharmGroups)()).map(g=>g.rows);
   if(gs.length){const R=pharmCalc(gs,'last','',k==='feed'?FACC:TACC);
-   if(R.debtUSD>0||R.paidUSD>0)extra+=`<div class="note">${k==='feed'?'':'<b>حساب الصيدليات:</b> '+(R.owedUSD>0.005?'عليّ '+usd(R.owedUSD)+' ≈ '+syp(R.owedSYP):R.owedUSD<-0.005?'لي عندهم '+usd(-R.owedUSD):'مسدد')+' · '}الدين مقابل النقد: <b>${R.diffSYP>0.5?'كلّفني زيادة '+syp(R.diffSYP):R.diffSYP<-0.5?'وفّر عليّ '+syp(-R.diffSYP):'ما في فرق'}</b> <button class="btn sm" id="stmb">📄 الكشف والمقارنة</button></div><br>`}}
+   if(R.debtUSD>0||R.paidUSD>0)extra+=`<div class="note">${k==='feed'?'':'<b>حساب الصيدليات:</b> '+(R.owedUSD>0.005?'عليّ '+usd(R.owedUSD)+' ≈ '+syp(R.owedSYP):R.owedUSD<-0.005?'لي عندهم '+usd(-R.owedUSD):'مسدد')+' · '}الدين مقابل النقد: <b>${R.diffSYP>0.5?'كلّفني زيادة '+syp(R.diffSYP):R.diffSYP<-0.5?'وفّر عليّ '+syp(-R.diffSYP):'ما في فرق'}</b> <button class="btn sm" id="stmb">${ic('list',16)}الكشف والمقارنة</button></div><br>`}}
  let hdr='';
  if(k==='treatments'){const mo=today().slice(0,7),all=D.treatments,late=[...DUE.values()].filter(t=>t.late>0).length,soon=[...DUE.values()].filter(t=>t.late<=0&&t.late>=-7).length,mc=all.filter(t=>tKind(t)!=='دفعة على الحساب'&&(t.date||'').startsWith(mo)).reduce((m,t)=>m+num(t.costUSD),0);
   const F=[['all','الكل',all.length],['late','متأخرة',late],['soon','قادمة',[...DUE.values()].filter(t=>t.late<=0).length],['debt','دين',0],['cash','نقدي',0],['pay','دفعات',0]];
   hdr=`<div class="kpis"><div class="kpi"><small>تكلفة هذا الشهر</small><b>${usd(mc)}</b></div><div class="kpi ${late?'bad':''}"><small>تنبيهات متأخرة</small><b>${late}</b></div><div class="kpi"><small>خلال 7 أيام</small><b>${soon}</b></div></div><div class="fchips">${F.map(([v,l,c])=>`<button type="button" class="chip ${V.tFilter===v?'on':''}" data-tf="${v}">${l}${c?' '+c:''}</button>`).join('')}</div>`}
+ if(k==='animals'){const cur=D.animals.filter(a=>!isSold(a)),tw=cur.reduce((m,a)=>m+(lastW(a)?lastW(a).w:0),0),ag=cur.map(adg).filter(x=>x!==null),av=ag.length?ag.reduce((m,x)=>m+x,0)/ag.length:null;
+  hdr=`<div class="kpis"><div class="kpi"><small>الحالية</small><b>${cur.length}</b></div><div class="kpi"><small>إجمالي الأوزان</small><b>${Math.round(tw).toLocaleString('en-US')} كغ</b></div><div class="kpi"><small>متوسط الزيادة</small><b>${av===null?'—':sgn(av)}</b></div></div>`}
+ if(k==='weights'){const cur=D.animals.filter(a=>!isSold(a)),t=today(),stale=cur.filter(a=>{const w=lastW(a);return !w||dayDiff(w.date,t)>30}).length,ag=cur.map(adg).filter(x=>x!==null),av=ag.length?ag.reduce((m,x)=>m+x,0)/ag.length:null;
+  hdr=`<div class="kpis"><div class="kpi"><small>عدد الوزنات</small><b>${D.weights.length}</b></div><div class="kpi ${stale?'bad':''}"><small>بدون وزن +30 يوم</small><b>${stale}</b></div><div class="kpi"><small>متوسط الزيادة كغ/يوم</small><b>${av===null?'—':sgn(av)}</b></div></div>`}
+ if(k==='feed'){const mo=today().slice(0,7),B=supplierBalances(),owe=Object.values(B).filter(x=>x>0).reduce((m,x)=>m+x,0),mon=D.feed.filter(o=>FACC.cls(o)!=='pay'&&(o.date||'').startsWith(mo)),mc=mon.reduce((m,o)=>m+num(o.totalUSD),0),mk=mon.reduce((m,o)=>m+num(o.kg),0);
+  const F=[['all','الكل'],['debt','دين'],['cash','نقدي'],['pay','دفعات']];
+  hdr=`<div class="kpis"><div class="kpi"><small>تكلفة هذا الشهر</small><b>${usd(mc)}</b></div><div class="kpi ${owe>0.005?'bad':''}"><small>عليّ للموردين</small><b>${usd(owe)}</b></div><div class="kpi"><small>كمية الشهر</small><b>${Math.round(mk).toLocaleString('en-US')} كغ</b></div></div><div class="fchips">${F.map(([v,l])=>`<button type="button" class="chip ${V.fFilter===v?'on':''}" data-ff="${v}">${l}</button>`).join('')}</div>`}
  const n=sel.size;
  const selBar=V.selMode?`<div class="selbar"><b>محدد: ${n} من ${items.length}</b><button class="btn sm" id="sa">${ic('select',16)}تحديد الكل</button><button class="btn ghost sm" id="sn">إلغاء التحديد</button><button class="btn gold sm" id="sb" ${n?'':'disabled'}>${ic('edit',16)}تعديل (${n})</button><button class="btn red sm" id="sd" ${n?'':'disabled'}>${ic('trash',16)}حذف</button><button class="btn ghost sm" id="sx">${ic('x',16)}خروج</button></div>`:'';
  $('#view').innerHTML=`<h2 class="ph">${ic(PI[k]||'list',26)}${E.title}</h2>${hdr}${extra}${k==='animals'?`<div class="seg">${[['in','الحالية ('+D.animals.filter(a=>!isSold(a)).length+')'],['sold','المباعة ('+D.animals.filter(isSold).length+')'],['all','الكل ('+D.animals.length+')']].map(([v,l])=>`<button type="button" data-af="${v}" class="${V.aFilter===v?'on':''}">${l}</button>`).join('')}</div>`:''}<div class="bar"><input id="q" name="farmsearch" autocomplete="off" placeholder="بحث..." value="${esc(V.query)}"><button class="btn gold" id="add">${ic('plus',18)}إضافة</button>${k==='treatments'?`<button class="btn ghost" id="ph">${ic('building',18)}كشف الصيدليات</button><button class="btn ghost" id="pay">${ic('wallet',18)}دفعة</button>`:''}${k==='feed'?`<button class="btn ghost" id="fst">${ic('list',18)}كشف حساب</button><button class="btn ghost" id="fpay">${ic('wallet',18)}دفعة</button>`:''}${k==='animals'?`<button class="btn ghost" id="qsh">${ic('qr',18)}QR</button><button class="btn ghost" id="qsc">${ic('camera',18)}مسح</button>`:''}${V.selMode?'':`<button class="btn ghost" id="st">${ic('select',18)}تحديد</button>`}</div>${selBar}
@@ -59,6 +78,7 @@ export function listView(k){
  $('#q').oninput=e=>{V.query=e.target.value;const p=e.target.selectionStart;listView(k);const q=$('#q');q.focus();q.setSelectionRange(p,p)};
  $('#add').onclick=()=>openForm(k);
  document.querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>{V.tFilter=b.dataset.tf;listView(k)});
+ document.querySelectorAll('[data-ff]').forEach(b=>b.onclick=()=>{V.fFilter=b.dataset.ff;listView(k)});
  document.querySelectorAll('[data-af]').forEach(b=>b.onclick=()=>{V.aFilter=b.dataset.af;sel.clear();listView(k)});
  if($('#ph'))$('#ph').onclick=()=>openPharm();
  if($('#pay'))$('#pay').onclick=()=>openPay();
