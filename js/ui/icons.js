@@ -42,6 +42,16 @@ const ICONS={
  clip:'<path d="m20 11-8.500 8.500a5 5 0 0 1-7-7L13 4a3.500 3.500 0 0 1 5 5l-8.500 8.500a2 2 0 0 1-3-3L14 7"/>',
  up:'<path d="M12 19V5M6 11l6-6 6 6"/>',
  down:'<path d="M12 5v14M6 13l6 6 6-6"/>',
+ save:'<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>',
+ image:'<rect x="3.500" y="4.500" width="17" height="15" rx="2.500"/><circle cx="9" cy="10" r="1.600"/><path d="m4 17 5-5 4 4 3-3 4 4"/>',
+ belloff:'<path d="M6 17h12l-1.500-2V10a4.500 4.500 0 0 0-7-3.700M6.500 10v5L6 17M10 20a2 2 0 0 0 4 0M4 4l16 16"/>',
+ zip:'<path d="M4 7.500 12 4l8 3.500v9L12 20l-8-3.500z"/><path d="M12 12v8M4 7.500l8 4.500 8-4.500"/>',
+ mail:'<rect x="3" y="5.500" width="18" height="13" rx="2.500"/><path d="m4 8 8 6 8-6"/>',
+ phone:'<path d="M6 4h3l1.500 4-2 1.500a11 11 0 0 0 5 5L15 12.500l4 1.500v3a2 2 0 0 1-2 2A13 13 0 0 1 4 6a2 2 0 0 1 2-2z"/>',
+ chat:'<path d="M4 5h16v11H9l-5 4z"/>',
+ link:'<path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700L12 6.300M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700L12 17.700"/>',
+ book:'<path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/>',
+ table:'<rect x="3.500" y="4.500" width="17" height="15" rx="2"/><path d="M3.500 10h17M9.500 4.500v15"/>',
  chevron:'<path d="m14 6-6 6 6 6"/>'
 };
 export const ic=(n,s=22,cls='')=>'<svg class="ic '+cls+'" width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[n]||'')+'</svg>';

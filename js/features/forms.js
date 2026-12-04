@@ -1,5 +1,6 @@
 /* نماذج الإضافة والتعديل والتعديل الجماعي */
 import {dbAll,dbDel,dbPut} from '../data/db.js';
+import {ic} from '../ui/icons.js';
 import {tKind} from '../domain/accounts.js';
 import {nextNo,noOf,parseNo,withdrawInfo} from '../domain/animals.js';
 import {ENT} from '../domain/entities.js';
@@ -17,9 +18,9 @@ import {openQR} from './qr.js';
 import {openFeedPay,openPay} from './statements.js';
 export function openBulk(k){
  const E=ENT[k],ids=[...sel];if(!ids.length)return;
- const FL=E.fields.filter(f=>f.k!=='docFee'&&!(k==='animals'&&(f.k==='tag'||f.k==='no'))).map(f=>{const g={...f,req:0};if(k==='treatments'&&f.k==='kind')g.o=f.o.filter(x=>x!=='دفعة على الحساب');if(k==='treatments'&&f.k==='remindDays')g.l='🔔 نبّهني بعد كم يوم؟ (اتركها فاضية = ما بتتغير). مثال: 2 للالتهاب، 90 للدمية';if(k==='treatments'&&f.k==='nextDue')g.l='أو حدّد تاريخ التنبيه (اتركه فاضي = ما بيتغير)';return g});
- dlg().innerHTML=`<form class="dl" autocomplete="off"><h3>✏️ تعديل جماعي (${ids.length} ${esc(E.one)})</h3><div class="note">عبّي بس الخانات اللي بدك تغيّرها، وبتنطبق على كل المحدد. <b>الخانات الفاضية ما بتتغير.</b></div><div class="f2">${FL.map(f=>fieldHTML(f,'',k)).join('')}</div>${k==='treatments'?'<label class="chk" style="margin-top:10px"><input type="checkbox" id="roff"> 🔕 إلغاء التنبيه للعلاجات المحددة (بدون حذف السجل)</label>':''}
- <div class="acts stk"><button class="btn" type="submit">💾 تطبيق على ${ids.length}</button><button class="btn ghost" type="button" id="bc">إلغاء</button></div></form>`;
+ const FL=E.fields.filter(f=>f.k!=='docFee'&&!(k==='animals'&&(f.k==='tag'||f.k==='no'))).map(f=>{const g={...f,req:0};if(k==='treatments'&&f.k==='kind')g.o=f.o.filter(x=>x!=='دفعة على الحساب');if(k==='treatments'&&f.k==='remindDays')g.l='نبّهني بعد كم يوم؟ (اتركها فاضية = ما بتتغير). مثال: 2 للالتهاب، 90 للدمية';if(k==='treatments'&&f.k==='nextDue')g.l='أو حدّد تاريخ التنبيه (اتركه فاضي = ما بيتغير)';return g});
+ dlg().innerHTML=`<form class="dl" autocomplete="off"><h3>${ic('edit',22)} تعديل جماعي (${ids.length} ${esc(E.one)})</h3><div class="note">عبّي بس الخانات اللي بدك تغيّرها، وبتنطبق على كل المحدد. <b>الخانات الفاضية ما بتتغير.</b></div><div class="f2">${FL.map(f=>fieldHTML(f,'',k)).join('')}</div>${k==='treatments'?'<label class="chk" style="margin-top:10px"><input type="checkbox" id="roff"> '+ic('belloff',18)+' إلغاء التنبيه للعلاجات المحددة (بدون حذف السجل)</label>':''}
+ <div class="acts stk"><button class="btn" type="submit">${ic('save',18)} تطبيق على ${ids.length}</button><button class="btn ghost" type="button" id="bc">إلغاء</button></div></form>`;
  const f=$('form',dlg());wireDt(f);$('#bc',dlg()).onclick=()=>dlg().close();
  f.onsubmit=async e=>{e.preventDefault();
   const bd=dateBad(f,FL);if(bd)return toast('تاريخ غير صالح: '+bd);
@@ -37,14 +38,14 @@ export function openBulk(k){
   if(bad)return toast(bad+' سجل ما بيصير صالح بعد التعديل (ناقصه اسم الصيدلية أو الدواء، أو تاريخ غير منطقي). ما انطبق شي');
   if(!confirm('تعديل '+recs.length+' سجل؟'))return;
   for(const r of recs)await dbPut(k,r);
-  D[k]=await dbAll(k);sel.clear();V.selMode=false;dlg().close();toast('تم تعديل '+recs.length+' ✔');render()}
+  D[k]=await dbAll(k);sel.clear();V.selMode=false;dlg().close();toast('تم تعديل '+recs.length);render()}
  showDlg()}
 export function openForm(k,item){
  if(k==='feed'&&item&&(item.kind==='دفعة'||item.kind==='سلفة'))return openFeedPay(item.supplier,item);
  if(k==='treatments'&&item&&tKind(item)==='دفعة على الحساب')return openPay(item.pharmacy,item);
  const E=ENT[k],o=item||{};const FL=E.fields.filter(f=>!(f.k==='docFee'&&item));
- dlg().innerHTML=`<form class="dl" method="dialog" autocomplete="off"><h3>${item?'تعديل':'إضافة'} ${E.one}</h3>${k==='animals'?`<div class="phb"><img id="phv" class="phv" alt=""><div class="phc"><label class="btn sm">📷 تصوير<input type="file" accept="image/*" capture="environment" id="phc" hidden></label><label class="btn ghost sm">🖼 من المعرض<input type="file" accept="image/*" id="phg" hidden></label><button type="button" class="btn ghost sm" id="phd">🗑 حذف الصورة</button><button type="button" class="btn ghost sm" id="phu">↩️ الصورة السابقة</button></div><div id="phs" class="phs" hidden><img id="phsi" alt=""><div class="phc"><button type="button" class="btn sm" id="pha">✔ اعتماد</button><button type="button" class="btn ghost sm" id="phr">🔄 إعادة التصوير</button><button type="button" class="btn ghost sm" id="phx">إلغاء</button></div></div></div>`:''}<div class="f2">${FL.map(f=>fieldHTML(f,item?(f.k==='no'&&(o.no===undefined)?noOf(o):o[f.k]):(f.k==='no'&&k==='animals'?nextNo():(f.d?f.d():'')),k)).join('')}</div>${ATT[k]?attachHTML(ATT[k]):''}
- <div class="acts"><button class="btn" value="ok">💾 حفظ</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button>${item?'<button class="btn red" type="button" id="del" style="margin-inline-start:auto">🗑 حذف</button>':''}</div></form>`;
+ dlg().innerHTML=`<form class="dl" method="dialog" autocomplete="off"><h3>${item?'تعديل':'إضافة'} ${E.one}</h3>${k==='animals'?`<div class="phb"><img id="phv" class="phv" alt=""><div class="phc"><label class="btn sm">${ic('camera',16)} تصوير<input type="file" accept="image/*" capture="environment" id="phc" hidden></label><label class="btn ghost sm">${ic('image',16)} من المعرض<input type="file" accept="image/*" id="phg" hidden></label><button type="button" class="btn ghost sm" id="phd">${ic('trash',16)} حذف الصورة</button><button type="button" class="btn ghost sm" id="phu">${ic('undo',16)} الصورة السابقة</button></div><div id="phs" class="phs" hidden><img id="phsi" alt=""><div class="phc"><button type="button" class="btn sm" id="pha">${ic('check',16)} اعتماد</button><button type="button" class="btn ghost sm" id="phr">${ic('refresh',16)} إعادة التصوير</button><button type="button" class="btn ghost sm" id="phx">إلغاء</button></div></div></div>`:''}<div class="f2">${FL.map(f=>fieldHTML(f,item?(f.k==='no'&&(o.no===undefined)?noOf(o):o[f.k]):(f.k==='no'&&k==='animals'?nextNo():(f.d?f.d():'')),k)).join('')}</div>${ATT[k]?attachHTML(ATT[k]):''}
+ <div class="acts"><button class="btn" value="ok">${ic('save',18)} حفظ</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button>${item?'<button class="btn red" type="button" id="del" style="margin-inline-start:auto">'+ic('trash',18)+' حذف</button>':''}</div></form>`;
  const form=$('form',dlg());
  let phCur=(item&&item.photo)||'',phOrig=phCur,phStage=null;
  if(k==='animals'){const pv=$('#phv',form),ps=$('#phs',form),psi=$('#phsi',form);
@@ -63,8 +64,8 @@ export function openForm(k,item){
  if(k==='animals'){form.tag.addEventListener('input',()=>{const n=parseNo(form.tag.value);if(n!==null)form.no.value=n});const bd=form.buyDate,br=form.buyRate,sd=form.saleDate,sr=form.saleRate;
   const hint=(inp,dateEl,priceName)=>{const box=document.createElement('small');box.className='rh';inp.closest('.f').appendChild(box);
    const upd=()=>{const ri=dateEl.value?rateInfo(dateEl.value):null,pr=num(form[priceName].value),rt=num(inp.value);let h='';
-    if(dateEl.value&&!ri&&!inp.value)h='<span style="color:#c0392b">⚠️ ما في سعر مسجّل بجدول الأسعار قبل هالتاريخ. اكتب سعر الصرف يدوياً.</span> ';
-    else if(ri&&ri.gap>7&&!inp.value)h='<span style="color:#c0392b">⚠️ أقرب سعر مسجّل بتاريخ '+fmtD(ri.date)+' (قبل '+ri.gap+' يوم). تأكد من الرقم.</span> ';
+    if(dateEl.value&&!ri&&!inp.value)h='<span style="color:#c0392b">'+ic('alert',16)+' ما في سعر مسجّل بجدول الأسعار قبل هالتاريخ. اكتب سعر الصرف يدوياً.</span> ';
+    else if(ri&&ri.gap>7&&!inp.value)h='<span style="color:#c0392b">'+ic('alert',16)+' أقرب سعر مسجّل بتاريخ '+fmtD(ri.date)+' (قبل '+ri.gap+' يوم). تأكد من الرقم.</span> ';
     else if(ri&&!inp.value)h='السعر المقترح من الجدول: '+ri.rate+' ('+fmtD(ri.date)+') ';
     if(pr>0&&rt>0)h+='<b>= '+usd(pr/rt)+'</b> (ثابت)';box.innerHTML=h};
    inp.addEventListener('input',upd);form[priceName].addEventListener('input',upd);dateEl.addEventListener('change',upd);return upd};
@@ -78,7 +79,7 @@ export function openForm(k,item){
   if(k==='animals'){if(!n.tag){e.preventDefault();return toast('اكتب رقم الحيوان')}if(n.no===''||n.no===undefined){const pn=parseNo(n.tag);n.no=pn!==null?pn:nextNo()}
    if(n.buyDate&&n.buyDate>today()&&!confirm('تاريخ الشراء بالمستقبل ('+fmtD(n.buyDate)+'). متأكد؟')){e.preventDefault();return}
    if(n.saleDate&&n.buyDate&&n.saleDate<n.buyDate){e.preventDefault();return toast('تاريخ البيع أقدم من تاريخ الشراء — راجع اليوم والشهر')}
-   if(n.saleDate){const wi=withdrawInfo(n);if(wi&&wi.until>n.saleDate&&!confirm('⚠️ فترة سحب «'+wi.name+'» بتنتهي '+fmtD(wi.until)+'، وتاريخ البيع '+fmtD(n.saleDate)+' قبلها. أكمل؟')){e.preventDefault();return}}}
+   if(n.saleDate){const wi=withdrawInfo(n);if(wi&&wi.until>n.saleDate&&!confirm('فترة سحب «'+wi.name+'» بتنتهي '+fmtD(wi.until)+'، وتاريخ البيع '+fmtD(n.saleDate)+' قبلها. أكمل؟')){e.preventDefault();return}}}
   if(k==='weights'){const a=D.animals.find(x=>x.tag===n.tag);
    if(a&&a.buyDate&&n.date<a.buyDate){e.preventDefault();return toast('تاريخ الوزنة ('+fmtD(n.date)+') أقدم من تاريخ شراء الحيوان ('+fmtD(a.buyDate)+') — راجع اليوم والشهر')}
    if(n.date>today()&&!confirm('تاريخ الوزنة بالمستقبل. متأكد؟')){e.preventDefault();return}}
@@ -96,6 +97,6 @@ export function openForm(k,item){
   let fee=0;if(k==='rates')n.auto=0;if(k==='treatments'){fee=num(n.docFee);delete n.docFee}
   await dbPut(k,n);
   if(fee>0&&!item){await dbPut('treatments',{date:n.date,kind:n.kind,tag:'الكل',name:'أجرة الدكتور',doctor:n.doctor||'',costUSD:fee,pharmacy:n.pharmacy||'',pharmLoc:n.pharmLoc||'',pharmPhone:n.pharmPhone||''})}
-  D[k]=await dbAll(k);if(k==='animals'){D.weights=await dbAll('weights');D.treatments=await dbAll('treatments')}toast('تم الحفظ ✔');render();if(k==='animals'&&!item){const na=D.animals.find(x=>x.tag===n.tag);if(na)setTimeout(()=>openQR(na,true),450)}};
+  D[k]=await dbAll(k);if(k==='animals'){D.weights=await dbAll('weights');D.treatments=await dbAll('treatments')}toast('تم الحفظ');render();if(k==='animals'&&!item){const na=D.animals.find(x=>x.tag===n.tag);if(na)setTimeout(()=>openQR(na,true),450)}};
  const del=$('#del',dlg());if(del)del.onclick=async()=>{if(!confirm('حذف نهائي؟'))return;await dbDel(k,o.id);D[k]=await dbAll(k);dlg().close();toast('تم الحذف');render()};
  showDlg()}

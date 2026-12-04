@@ -1,5 +1,6 @@
 /* الإعدادات والمساعدة والنسخ الاحتياطي */
 import {APPV} from '../config.js';
+import {ic} from '../ui/icons.js';
 import {makeBackup,parseBackup,restoreBackup} from '../data/backup.js';
 import {setSet} from '../data/db.js';
 import {esc,num,today} from '../domain/format.js';
@@ -10,29 +11,29 @@ import {render,renderHeader} from '../ui/shell.js';
 import {exportXlsx} from './export.js';
 import {openRates} from './rates.js';
 export function openSettings(first){dlg().dataset.first=first?'1':'';
- dlg().innerHTML=`<form class="dl" method="dialog" autocomplete="off"><h3>${first?'👋 أهلاً بك في إدارة مزرعة':'⚙️ الإعدادات'}</h3>
+ dlg().innerHTML=`<form class="dl" method="dialog" autocomplete="off"><h3>${first?'أهلاً بك في إدارة مزرعة':''+ic('sliders',22)+' الإعدادات'}</h3>
  <div class="f"><label>اسم المزرعة</label><input name="farm" autocomplete="off" value="${esc(S.farmName)}" placeholder="مثلاً: مزرعة الشريدة" ${first?'required':''}></div>
  <div class="f"><label>اسم المالك</label><input name="owner" autocomplete="off" value="${esc(S.ownerName)}"></div>
  <div class="f"><label>سعر الصرف الافتراضي (ل.س مقابل 1$)</label><input name="rate" autocomplete="off" type="number" step="any" value="${esc(S.rate)}"></div>
  ${first?'':`<label class="chk"><input type="checkbox" name="sa" ${S.spAuto===false?'':'checked'}> تحديث سعر الدولار تلقائياً مرتين باليوم: بعد 6 صباحاً وبعد 2 ظهراً (بيحتاج مفتاح SPToday)</label>`}
- <div class="acts"><button class="btn" value="ok">💾 حفظ</button>${first?'':'<button class="btn ghost" value="cancel" formnovalidate>إلغاء</button>'}</div>
- ${first?'':`<hr><div class="acts"><button type="button" class="btn ghost" id="rt">💱 أسعار الصرف</button><button type="button" class="btn ghost" id="hp">ℹ️ مساعدة وتواصل</button><button type="button" class="btn ghost" id="ex">⬇️ نسخة احتياطية</button><button type="button" class="btn ghost" id="xl">📊 تصدير Excel</button><label class="btn ghost" style="margin:0">⬆️ استرجاع<input type="file" id="im" accept=".json" hidden></label></div><small>ملاحظة: بياناتك محفوظة على هالجهاز. خد نسخة احتياطية بشكل دوري.</small>`}
+ <div class="acts"><button class="btn" value="ok">${ic('save',18)} حفظ</button>${first?'':'<button class="btn ghost" value="cancel" formnovalidate>إلغاء</button>'}</div>
+ ${first?'':`<hr><div class="acts"><button type="button" class="btn ghost" id="rt">${ic('dollar',18)} أسعار الصرف</button><button type="button" class="btn ghost" id="hp">ℹ️ مساعدة وتواصل</button><button type="button" class="btn ghost" id="ex">${ic('download',18)} نسخة احتياطية</button><button type="button" class="btn ghost" id="xl">${ic('table',18)} تصدير Excel</button><label class="btn ghost" style="margin:0">${ic('upload',18)} استرجاع<input type="file" id="im" accept=".json" hidden></label></div><small>ملاحظة: بياناتك محفوظة على هالجهاز. خد نسخة احتياطية بشكل دوري.</small>`}
  <small>الإصدار ${APPV} · تطوير: م. علي إسماعيل شريدة</small></form>`;
  const f=$('form',dlg());
- f.onsubmit=async e=>{if(e.submitter&&e.submitter.value!=='ok')return;await setSet('farmName',f.farm.value.trim());await setSet('ownerName',f.owner.value.trim());await setSet('rate',num(f.rate.value)||154.75);if(f.sa)await setSet('spAuto',f.sa.checked);renderHeader();toast('تم الحفظ ✔');render()};
+ f.onsubmit=async e=>{if(e.submitter&&e.submitter.value!=='ok')return;await setSet('farmName',f.farm.value.trim());await setSet('ownerName',f.owner.value.trim());await setSet('rate',num(f.rate.value)||154.75);if(f.sa)await setSet('spAuto',f.sa.checked);renderHeader();toast('تم الحفظ');render()};
  if(!first){$('#rt',dlg()).onclick=()=>openRates();$('#hp',dlg()).onclick=openHelp;$('#xl',dlg()).onclick=exportXlsx;
   $('#ex',dlg()).onclick=async()=>{const out=await makeBackup();
    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));a.download='farm-backup-'+today()+'.json';a.click()};
   $('#im',dlg()).onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const j=parseBackup(await file.text());if(!confirm('استرجاع النسخة بيستبدل كل البيانات الحالية. متأكد؟'))return;
-    await restoreBackup(j);dlg().close();toast('تم الاسترجاع ✔');render()}catch(x){toast('الملف غير صالح')}}}
+    await restoreBackup(j);dlg().close();toast('تم الاسترجاع');render()}catch(x){toast('الملف غير صالح')}}}
  showDlg()}
 export function openHelp(){
- dlg().innerHTML=`<div class="dl"><h3>ℹ️ مساعدة وتواصل</h3>
+ dlg().innerHTML=`<div class="dl"><h3>${ic("info",22)} مساعدة وتواصل</h3>
  <div class="note"><b>إدارة مزرعة</b> — العجول والأبقار<br><small>الإصدار ${APPV} · تطوير: م. علي إسماعيل شريدة</small></div>
  <p>لأي استفسار أو مشكلة أو اقتراح، تواصل معي:</p>
- <div class="hl"><a class="btn" href="https://wa.me/963937095736" target="_blank" rel="noopener">💬 واتساب: +963 937 095 736</a>
- <a class="btn ghost" href="mailto:sharedaa4@gmail.com">✉️ sharedaa4@gmail.com</a>
- <a class="btn ghost" href="https://www.facebook.com/share/1NFx4UyzeK/" target="_blank" rel="noopener">📘 صفحتي على فيسبوك</a></div>
- <h4>نصائح سريعة</h4><ul class="tips"><li>خذ <b>نسخة احتياطية</b> من الإعدادات بشكل دوري، وخزّنها خارج الجهاز.</li><li>بياناتك محفوظة على جهازك ويشتغل التطبيق <b>بدون إنترنت</b>.</li><li>لتثبيته: افتح الرابط بـ Chrome ثم ⋮ ← «تثبيت التطبيق».</li><li>الباركود: من صفحة «عجول وبقر» ← «🔳 QR».</li></ul>
+ <div class="hl"><a class="btn" href="https://wa.me/963937095736" target="_blank" rel="noopener">${ic('chat',16)} واتساب: +963 937 095 736</a>
+ <a class="btn ghost" href="mailto:sharedaa4@gmail.com">${ic('mail',16)} sharedaa4@gmail.com</a>
+ <a class="btn ghost" href="https://www.facebook.com/share/1NFx4UyzeK/" target="_blank" rel="noopener">${ic('link',16)} صفحتي على فيسبوك</a></div>
+ <h4>نصائح سريعة</h4><ul class="tips"><li>خذ <b>نسخة احتياطية</b> من الإعدادات بشكل دوري، وخزّنها خارج الجهاز.</li><li>بياناتك محفوظة على جهازك ويشتغل التطبيق <b>بدون إنترنت</b>.</li><li>لتثبيته: افتح الرابط بـ Chrome ثم ⋮ ← «تثبيت التطبيق».</li><li>الباركود: من صفحة «عجول وبقر» ← «QR».</li></ul>
  <div class="acts stk"><button class="btn ghost" id="hc">إغلاق</button></div></div>`;
  $('#hc',dlg()).onclick=()=>dlg().close();showDlg()}

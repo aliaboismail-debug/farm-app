@@ -1,5 +1,6 @@
 /* تنبيهات الأدوية واللقاحات: عرض + إلغاء تنبيه عنصر أو أكتر */
 import {dbAll,dbPut} from '../data/db.js';
+import {ic} from '../ui/icons.js';
 import {dueAll,overdue} from '../domain/dashboard.js';
 import {esc,fmtD,today} from '../domain/format.js';
 import {D} from '../state.js';
@@ -10,12 +11,12 @@ export function openAlerts(){
  const od=overdue(),soon=dueAll().filter(t=>t.late<=0&&t.late>=-14),picked=new Set();
  const grp=l=>{const m={};l.forEach(t=>{const k=t.name+'|'+t.nextDue;(m[k]=m[k]||{name:t.name,due:t.nextDue,late:t.late,items:[]}).items.push({tag:t.tag,id:t.id})});return Object.values(m).sort((a,b)=>b.late-a.late)};
  const card=(g,red)=>`<div class="row alr"><div class="main"><b><label class="chk"><input type="checkbox" class="ag" data-ids="${g.items.map(i=>i.id).join(',')}"> ${esc(g.name)}</label> <span class="tag ${red?'late':'sold'}">${red?'متأخر '+g.late+' يوم':'بعد '+(-g.late)+' يوم'}</span></b><small>الموعد: ${fmtD(g.due)} · ${g.items.length} حيوان — اضغط على رقم حيوان لتحديده</small><div class="chips">${g.items.map(i=>`<button type="button" class="chip" data-id="${i.id}">${esc(i.tag)}</button>`).join('')}</div></div></div>`;
- dlg().innerHTML=`<div class="dl"><h3>⚠️ تنبيهات الأدوية واللقاحات</h3>
- ${od.length?`<div class="note red">⏰ <b>متأخرة (${od.length})</b></div><div class="list">${grp(od).map(g=>card(g,1)).join('')}</div>`:'<p class="empty">ما في أدوية متأخرة ✔</p>'}
+ dlg().innerHTML=`<div class="dl"><h3>${ic('alert',22)} تنبيهات الأدوية واللقاحات</h3>
+ ${od.length?`<div class="note red"><b>متأخرة (${od.length})</b></div><div class="list">${grp(od).map(g=>card(g,1)).join('')}</div>`:'<p class="empty">ما في أدوية متأخرة</p>'}
  ${soon.length?`<div class="note"><b>قريباً خلال 14 يوم (${soon.length})</b></div><div class="list">${grp(soon).map(g=>card(g,0)).join('')}</div>`:''}
  <div class="note">التنبيه بيختفي لحاله إذا انباع الحيوان، أو إذا أخدت جرعة أحدث من نفس الدواء.</div>
- <div class="acts stk"><button class="btn red" id="acx" type="button">🔕 إلغاء تنبيه المحدد (0)</button><button class="btn ghost" id="aca" type="button">☑️ تحديد الكل</button><button class="btn ghost" id="ac" type="button">إغلاق</button></div></div>`;
- const d=dlg(),cnt=()=>{$('#acx',d).textContent='🔕 إلغاء تنبيه المحدد ('+picked.size+')'},
+ <div class="acts stk"><button class="btn red" id="acx" type="button">${ic('belloff',18)} إلغاء تنبيه المحدد (0)</button><button class="btn ghost" id="aca" type="button">${ic('select',18)} تحديد الكل</button><button class="btn ghost" id="ac" type="button">إغلاق</button></div></div>`;
+ const d=dlg(),cnt=()=>{$('#acx',d).innerHTML=ic('belloff',18)+' إلغاء تنبيه المحدد ('+picked.size+')'},
   chips=()=>[...d.querySelectorAll('.chip')],
   paint=()=>{chips().forEach(c=>c.classList.toggle('on',picked.has(+c.dataset.id)));d.querySelectorAll('.ag').forEach(g=>{const ids=g.dataset.ids.split(',').map(Number);g.checked=ids.every(i=>picked.has(i))});cnt()};
  chips().forEach(c=>c.onclick=()=>{const i=+c.dataset.id;picked.has(i)?picked.delete(i):picked.add(i);paint()});
@@ -24,5 +25,5 @@ export function openAlerts(){
  $('#acx',d).onclick=async()=>{if(!picked.size)return toast('حدد حيوان أو أكتر لإلغاء تنبيهه');
   if(!confirm('إلغاء التنبيه لـ '+picked.size+' سجل؟ (السجل نفسه ما بينحذف، وبتقدر ترجّع بزر تراجع)'))return;
   for(const id of picked){const r=D.treatments.find(x=>x.id===id);if(r)await dbPut('treatments',{...r,remindOff:today()})}
-  D.treatments=await dbAll('treatments');toast('تم إلغاء '+picked.size+' تنبيه ✔');render();openAlerts()};
+  D.treatments=await dbAll('treatments');toast('تم إلغاء '+picked.size+' تنبيه');render();openAlerts()};
  $('#ac',d).onclick=()=>d.close();showDlg()}

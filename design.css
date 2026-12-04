@@ -146,3 +146,14 @@ h2.ph{display:flex;align-items:center;gap:10px;color:var(--gd)}h2.ph .ic{color:v
 .row .no{color:var(--gold-d);font-weight:800}
 .row .th{margin:0}
 .note .ic{vertical-align:-4px;margin-inline-end:4px}.note .btn.sm{display:inline-flex;align-items:center;gap:6px}
+
+/* ===== أيقونات داخل الأزرار والعناوين (v2.8) ===== */
+.btn,#toast .ub,.pb{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn .ic,#toast .ub .ic{display:inline-block;vertical-align:middle}
+.dl h3{justify-content:flex-start;gap:10px}.dl h3 .ic{color:var(--g)}.dl h3 .x{margin-inline-start:auto;display:flex;align-items:center;justify-content:center;padding:0;color:var(--tx)}
+.atf .atx,.attl .atx{display:flex;align-items:center;justify-content:center}
+.pb .ic{color:var(--ok)}
+a.btn{display:inline-flex}
+.dl .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dl .grid .card{cursor:default;padding:10px 8px}.dl .grid .card .n{font-size:21px}.dl .grid .card .l{font-size:12.5px;line-height:1.4}
+[hidden]{display:none!important}

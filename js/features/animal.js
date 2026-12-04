@@ -1,5 +1,6 @@
 /* بطاقة الحيوان */
 import {adg,buyUSD,isSold,profitBeforeFeed,saleUSD,treatUSDa,weightsOf,withdrawInfo} from '../domain/animals.js';
+import {ic} from '../ui/icons.js';
 import {dayDiff,esc,fmtD,sgn,today,usd} from '../domain/format.js';
 import {D} from '../state.js';
 import {showDlg} from '../ui/dialog.js';
@@ -14,10 +15,10 @@ export function openAnimal(a){
  <div class="card gold"><div class="n">${usd(buyUSD(a))}</div><div class="l">سعر الشراء</div></div>
  <div class="card gold"><div class="n">${usd(treatUSDa(a))}</div><div class="l">علاجات (تشمل حصته من «الكل»)</div></div>
  ${isSold(a)?`<div class="card gold"><div class="n">${usd(saleUSD(a))}</div><div class="l">سعر البيع</div></div><div class="card ${pf<0?'red':''}"><div class="n">${usd(pf)}</div><div class="l">الربح قبل العلف</div></div>`:''}</div>
- ${(()=>{const wi=withdrawInfo(a);return wi&&wi.until>today()?'<div class="note red">🔒 فترة سحب «'+esc(wi.name)+'» بتنتهي '+fmtD(wi.until)+' (باقي '+dayDiff(today(),wi.until)+' يوم). لا تبيع الحيوان قبلها.</div>':''})()}
+ ${(()=>{const wi=withdrawInfo(a);return wi&&wi.until>today()?'<div class="note red">'+ic('lock',16)+' فترة سحب «'+esc(wi.name)+'» بتنتهي '+fmtD(wi.until)+' (باقي '+dayDiff(today(),wi.until)+' يوم). لا تبيع الحيوان قبلها.</div>':''})()}
  ${a.notes?'<div class="note">'+esc(a.notes)+'</div>':''}
  <small>الأوزان: ${w.map(x=>fmtD(x.date)+' = '+x.w).join(' ، ')||'لا يوجد'}</small>
  <small>العلاجات: ${tr.map(t=>fmtD(t.date)+' '+esc(t.name)).join(' ، ')||'لا يوجد'}</small>
- <div class="acts"><button class="btn" id="e1">✏️ تعديل</button><button class="btn gold" id="w1">⚖️ وزنة</button><button class="btn ghost" id="q1">🔳 QR</button><button class="btn ghost" id="c1">إغلاق</button></div></div>`;
+ <div class="acts"><button class="btn" id="e1">${ic('edit',18)} تعديل</button><button class="btn gold" id="w1">${ic('scale',18)} وزنة</button><button class="btn ghost" id="q1">${ic('qr',18)} QR</button><button class="btn ghost" id="c1">إغلاق</button></div></div>`;
  $('#c1',dlg()).onclick=()=>dlg().close();$('#q1',dlg()).onclick=()=>openQR(a);$('#e1',dlg()).onclick=()=>openForm('animals',a);
  $('#w1',dlg()).onclick=()=>{openForm('weights');$('form',dlg()).tag.value=a.tag};showDlg()}

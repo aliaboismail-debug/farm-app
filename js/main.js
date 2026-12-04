@@ -22,8 +22,8 @@ routes.home=home;routes.animals=routes.weights=routes.treatments=routes.feed=lis
  lbInit();
  window.addEventListener('popstate',()=>{if(V.skipPop){V.skipPop--;return}if($('#lb').open){V.lbPop=true;$('#lb').close();return}if(dlg().open){V.popClosing=true;dlg().close();return}if(stack.length){V.tab=stack.pop();V.query='';render()}syncBack()});
  render();fabInit();fabUpdate();
- setTimeout(()=>$('#splash').classList.add('hide'),1500);
- if(!S.farmName)setTimeout(()=>openSettings(true),1700);
+ requestAnimationFrame(()=>$('#splash').classList.add('hide'));
+ if(!S.farmName)setTimeout(()=>openSettings(true),500);
  setTimeout(spAuto,2500);
  if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
