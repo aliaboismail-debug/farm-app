@@ -87,3 +87,22 @@ dialog>.dl{padding-top:0}.dl h3{margin:0 -16px 0!important}
 .th{width:54px;height:54px;border-radius:12px;object-fit:cover;border:2px solid var(--gold);cursor:zoom-in;flex:none}.th.thl{width:100%;height:auto;max-height:220px;border-radius:14px}
 .bigph{width:100%;border-radius:12px}
 .phb{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--soft);border-radius:14px;padding:8px}.phv{width:84px;height:84px;object-fit:cover;border-radius:12px;border:2px solid var(--gold);background:#fff}.phc{display:flex;gap:6px;flex-wrap:wrap}.phc .btn{display:inline-block;cursor:pointer}.phs{width:100%;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px dashed var(--line);padding-top:8px}.phs img{width:110px;height:110px;object-fit:cover;border-radius:12px;border:2px solid var(--g)}
+
+/* v2.4 */
+.f2>.f.full{grid-column:1/-1}
+.scanbar{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;margin:0 0 10px;border:1px solid var(--gold);border-radius:var(--r3);background:var(--gold-c);color:var(--gd);font:inherit;font-weight:700;cursor:pointer}
+.scanbar svg{flex:none}.scanbar small{margin-inline-start:auto;font-weight:400;opacity:.85}
+.att{margin:12px 0}.att .lbl{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+.attl{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}.atf{position:relative;margin:0;width:88px}
+.atf img{width:88px;height:88px;object-fit:cover;border-radius:10px;border:2px solid var(--gold);cursor:zoom-in;display:block}
+.atf figcaption{font-size:10.5px;color:var(--mut);text-align:center;direction:ltr;margin-top:2px}
+.atx{position:absolute;top:-7px;inset-inline-start:-7px;width:24px;height:24px;min-height:0;padding:0;border-radius:50%;border:0;background:#b3261e;color:#fff;font-size:13px;line-height:24px;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{width:auto;min-height:0;padding:5px 12px;border:1px solid #cfc9b8;border-radius:999px;background:#fff;font:inherit;font-size:13px;cursor:pointer}
+.chip.on{background:var(--g);color:#fff;border-color:var(--g)}
+.chk{display:inline-flex;align-items:center;gap:6px}.chk input{width:auto;min-height:0}
+.cap{display:block;text-align:center;direction:ltr;color:var(--mut);margin-top:6px}
+.mut{color:var(--mut)}
+/* v2.4: شريط الأزرار الثابت بآخر النافذة بدون فجوة بتظهر منها العناصر المتمررة */
+dialog>.dl,dialog>form.dl{padding-bottom:0}
+.dl .acts.stk{margin-bottom:0;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}

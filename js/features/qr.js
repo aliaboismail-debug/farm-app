@@ -1,0 +1,70 @@
+/* باركود الحيوانات: عرض، ورقة طباعة، مسح */
+import {dbAll,dbPut,req,tx} from '../data/db.js';
+import {byNo,isSold,noOf} from '../domain/animals.js';
+import {esc,today} from '../domain/format.js';
+import {preloadPhotos} from '../services/images.js';
+import {qrBlob,qrFor,qrName,zipQR} from '../services/qr-cards.js';
+import {downloadBlob,printDlg,shareFiles} from '../services/share.js';
+import {D} from '../state.js';
+import {showDlg} from '../ui/dialog.js';
+import {$,dlg,toast} from '../ui/dom.js';
+import {openAnimal} from './animal.js';
+export async function openQR(a,fresh){
+ await preloadPhotos([a]);const c=qrFor(a,720);
+ dlg().innerHTML=`<div class="dl" id="qrd"><h3>🔳 باركود ${esc(a.tag)}</h3>${fresh?'<div class="note">تم حفظ الحيوان ✔ وهاد باركوده (بيتولّد تلقائياً لكل حيوان).</div>':''}
+ <img class="qrimg" alt="QR" src="${c.toDataURL('image/png')}">
+ <small class="noprint">الباركود فيه رقم الحيوان بس. معلوماته الكاملة بتطلع لما تمسحه من التطبيق (زر «📷 مسح» بصفحة الحيوانات). ${a.photo?'':'أضف صورة الحيوان من «تعديل» وبتظهر بنص الباركود. '}</small>
+ <div class="acts stk"><button class="btn" id="qs">📤 مشاركة</button><button class="btn gold" id="qd">⬇️ حفظ صورة</button><button class="btn ghost" id="qp">🖨 طباعة</button><button class="btn ghost" id="qc">إغلاق</button></div></div>`;
+ $('#qc',dlg()).onclick=()=>dlg().close();$('#qp',dlg()).onclick=printDlg;
+ $('#qd',dlg()).onclick=async()=>downloadBlob(await qrBlob(a),qrName(a));
+ $('#qs',dlg()).onclick=async()=>{const b=await qrBlob(a);const f=new File([b],qrName(a),{type:'image/png'});const r=await shareFiles([f],'باركود '+a.tag);if(r===false){downloadBlob(b,qrName(a));toast('المشاركة غير متاحة هون، انحفظت الصورة')}};
+ showDlg()}
+export async function openQRSheet(){
+ const st=openQRSheet.st||(openQRSheet.st={f:'in',sel:null});
+ const list=D.animals.filter(a=>st.f==='all'||(st.f==='sold'?isSold(a):!isSold(a))).sort(byNo);
+ await preloadPhotos(list);
+ if(!st.sel)st.sel=new Set(list.filter(a=>!a.qrPrinted).map(a=>a.tag));
+ const vis=new Set(list.map(a=>a.tag));st.sel=new Set([...st.sel].filter(t=>vis.has(t)));
+ dlg().innerHTML=`<div class="dl" id="qrd"><h3>🔳 باركودات الحيوانات (${list.length})</h3>
+ <div class="seg noprint">${[['in','الحالية'],['sold','المباعة'],['all','الكل']].map(([v,l])=>`<button type="button" data-f="${v}" class="${st.f===v?'on':''}">${l}</button>`).join('')}</div>
+ <div class="selbar noprint" style="position:static"><b id="qn"></b><button type="button" class="btn sm" id="qa">☑️ الكل</button><button type="button" class="btn sm gold" id="qu">🆕 غير المطبوعة</button><button type="button" class="btn ghost sm" id="qx">إلغاء التحديد</button></div>
+ <small class="noprint">اضغط على الباركود لتحديده. بعد الطباعة أو المشاركة بيتعلّم «✔ مطبوع» (وبتقدر ترجّعه بزر «إزالة علامة مطبوع» أو بزر ⟲ تراجع).</small>
+ <div class="qrg">${list.map(a=>`<div class="qrc ${st.sel.has(a.tag)?'on':''}" data-tag="${esc(a.tag)}"><img alt="${esc(a.tag)}" src="${qrFor(a,420).toDataURL('image/png')}"><span class="pb">${a.qrPrinted?'✔ مطبوع':'🆕 جديد'}</span></div>`).join('')||'<p class="empty">ما في حيوانات بهالقسم</p>'}</div>
+ <div class="acts stk"><button class="btn" id="qp">🖨 طباعة المحدد</button><button class="btn gold" id="qsa">📤 مشاركة المحدد</button><button class="btn ghost" id="qzp">🗜 ZIP</button><button class="btn ghost" id="qun">↩️ إزالة علامة مطبوع</button><button class="btn ghost" id="qc">إغلاق</button></div></div>`;
+ const d=dlg(),selList=()=>list.filter(a=>st.sel.has(a.tag)),cnt=()=>{$('#qn',d).textContent='المحدد: '+st.sel.size+' من '+list.length;$('#qp',d).textContent='🖨 طباعة ('+st.sel.size+')';$('#qsa',d).textContent='📤 مشاركة ('+st.sel.size+')'};
+ const paint=()=>{d.querySelectorAll('.qrc').forEach(c=>c.classList.toggle('on',st.sel.has(c.dataset.tag)));cnt()};cnt();
+ d.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{st.f=b.dataset.f;st.sel=null;openQRSheet()});
+ d.querySelectorAll('.qrc').forEach(c=>c.onclick=()=>{const t=c.dataset.tag;st.sel.has(t)?st.sel.delete(t):st.sel.add(t);paint()});
+ $('#qa',d).onclick=()=>{list.forEach(a=>st.sel.add(a.tag));paint()};
+ $('#qu',d).onclick=()=>{st.sel=new Set(list.filter(a=>!a.qrPrinted).map(a=>a.tag));paint()};
+ $('#qx',d).onclick=()=>{st.sel.clear();paint()};
+ $('#qc',d).onclick=()=>d.close();
+ const setMark=async(v,part)=>{const rest=part?selList().filter(a=>!part.includes(a)).map(a=>a.tag):[];for(const a of (part||selList())){const o=await req(tx('animals').get(a.id));if(v)o.qrPrinted=today();else delete o.qrPrinted;await dbPut('animals',o)}D.animals=await dbAll('animals');st.sel=new Set(rest);openQRSheet()};
+ $('#qp',d).onclick=()=>{if(!st.sel.size)return toast('حدد باركود واحد على الأقل');printDlg();setTimeout(()=>{if(confirm('هل انطبعت الباركودات المحددة؟ (بعلّمها «مطبوع»، وبتقدر ترجّع)'))setMark(true)},900)};
+ $('#qun',d).onclick=()=>{if(!st.sel.size)return toast('حدد الباركودات اللي بدك تشيل منها علامة «مطبوع»');setMark(false)};
+ $('#qzp',d).onclick=async()=>{if(!st.sel.size)return toast('حدد باركود واحد على الأقل');toast('جارٍ التجهيز…');downloadBlob(await zipQR(selList()),'barcodes-'+today()+'.zip');toast('انحفظ ملف ZIP ✔')};
+ $('#qsa',d).onclick=async()=>{if(!st.sel.size)return toast('حدد باركود واحد على الأقل');const all=selList(),sl=all.slice(0,10);
+  const blobs=await Promise.all(sl.map(qrBlob)),files=sl.map((a,i)=>new File([blobs[i]],qrName(a),{type:'image/png'}));
+  const r=await shareFiles(files,'باركودات المزرعة');
+  if(r==='ok'){await setMark(true,sl);if(all.length>10)toast('انشارك '+sl.length+' باركود (كروم بيسمح بـ 10 بالمرة). باقي '+(all.length-10)+' محدد — اضغط مشاركة مرة تانية')}else if(r===false){if(confirm('المشاركة المباشرة مو متاحة على هالجهاز/المتصفح. تحفظهم كملف ZIP؟'))$('#qzp',d).click()}};
+ showDlg();
+ (async()=>{for(const a of list){if(!d.open)return;await qrBlob(a);await new Promise(r=>setTimeout(r,0))}})()}
+let scanStream=null;
+function stopScan(){if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}}
+export async function openScan(){
+ dlg().innerHTML=`<div class="dl"><h3>📷 مسح باركود حيوان</h3><div id="scmsg" class="note">...</div><video id="scv" playsinline muted style="width:100%;border-radius:12px;background:#000;display:none"></video>
+ <div class="f"><label>أو اكتب رقم الحيوان (مثلاً 16 أو E116)</label><input id="scn" autocomplete="off"></div>
+ <div class="acts stk"><button class="btn" id="scg">🔍 فتح</button><button class="btn ghost" id="scc">إغلاق</button></div></div>`;
+ const find=txt=>{const m=String(txt).match(/^FARM:(.+)$/);const t=(m?m[1]:String(txt)).trim();return D.animals.find(a=>a.tag===t)||D.animals.find(a=>String(noOf(a))===t)||D.animals.find(a=>a.tag.toLowerCase()===t.toLowerCase())};
+ const go=a=>{stopScan();openAnimal(a)};
+ $('#scc',dlg()).onclick=()=>dlg().close();
+ $('#scg',dlg()).onclick=()=>{const a=find($('#scn',dlg()).value);a?go(a):toast('ما لقيت هالرقم')};
+ $('#scn',dlg()).onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#scg',dlg()).click()}};
+ dlg().addEventListener('close',stopScan,{once:true});
+ showDlg();const msg=$('#scmsg',dlg());
+ if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg.textContent='مسح الكاميرا بيشتغل لما التطبيق يكون على رابط HTTPS (بعد الرفع على GitHub Pages). هلق اكتب الرقم.';return}
+ if(!('BarcodeDetector' in window)){msg.textContent='هالمتصفح ما بيدعم قراءة الباركود. استعمل Chrome على الموبايل، أو اكتب الرقم.';return}
+ try{const det=new BarcodeDetector({formats:['qr_code']});scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+  const v=$('#scv',dlg());v.srcObject=scanStream;v.style.display='block';await v.play();msg.textContent='وجّه الكاميرا عالباركود';
+  const tick=async()=>{if(!scanStream)return;try{const r=await det.detect(v);if(r.length){const a=find(r[0].rawValue);if(a)return go(a);msg.textContent='باركود غير معروف: '+r[0].rawValue}}catch(e){}setTimeout(tick,300)};tick()}
+ catch(e){msg.textContent='ما قدرت أفتح الكاميرا. تأكد إنك سمحت للتطبيق باستعمال الكاميرا.'}}

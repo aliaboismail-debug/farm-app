@@ -1,0 +1,48 @@
+/* الصفحة الرئيسية (لوحة القيادة) */
+import {dashData,overdue} from '../domain/dashboard.js';
+import {dayDiff,fmtD,sgn,syp,today,usd} from '../domain/format.js';
+import {curRate} from '../domain/rates.js';
+import {D} from '../state.js';
+import {barChart,lineChart,monLbl} from '../ui/charts.js';
+import {$} from '../ui/dom.js';
+import {ic,ltr} from '../ui/icons.js';
+import {nav} from '../ui/shell.js';
+import {openScan} from './qr.js';
+import {openAlerts} from './alerts.js';
+import {openFetchRate,openRates} from './rates.js';
+import {openHelp} from './settings.js';
+const ODL0=()=>overdue();
+export function home(){
+ const A=D.animals,X=dashData(),late=ODL0().length,ODL=overdue();
+ const K=(go,ico,val,lab,cls='')=>`<button type="button" class="kpi ${cls}" data-go="${go}"><span class="ki">${ic(ico,22)}</span><span class="kv">${ltr(val)}</span><span class="kl">${lab}</span></button>`;
+ const rr=D.rates.slice().sort((a,b)=>a.date.localeCompare(b.date)).pop(),age=rr?dayDiff(today(),rr.date):null;
+ const rateCard=`<div class="ratecard ${age!==null&&age>3?'old':''}" data-go="rates"><div class="ri">${ic('dollar',24)}</div><div><small>سعر الدولار اليوم (دمشق)</small><b>${ltr(syp(curRate()))}</b><small>${rr?(age>3?'آخر تحديث قبل '+age+' يوم — حدّثه':'آخر تحديث: '+fmtD(rr.date)+(rr.auto?' · تلقائي':' · يدوي')):'ما في سعر مسجّل'}</small></div><button class="btn gold sm" data-go="fetch" aria-label="تحديث السعر">${ic('refresh',18)} تحديث</button></div>`;
+ const hero=`<section class="hero"><div class="hero-main"><div class="hero-num">${ltr(X.inF.length)}</div><div class="hero-lab">رأس في المزرعة<small>${X.sold.length?X.sold.length+' مباع':'ما في مبيعات بعد'}</small></div></div>
+  <div class="hero-stats"><div><small>إجمالي المصاريف</small><b>${ltr(usd(X.total))}</b></div><div><small>الديون المستحقة</small><b>${ltr(usd(X.debts))}</b></div><div><small>المبالغ المدفوعة</small><b>${ltr(usd(X.paid))}</b></div></div></section>`;
+ const legend=a=>'<div class="legend">'+a.map(([c,n])=>`<span><i style="background:${c}"></i>${n}</span>`).join('')+'</div>';
+ const CH=(t,sub,svg,lg)=>`<div class="chart"><h4>${t}</h4><div class="cs">${sub}</div>${svg}${lg||''}<div class="ctip" aria-live="polite"></div></div>`;
+ const G='#1f5d3a',Y='#c9971c',N='#8d8a7d',L=X.months.map(monLbl),m2=v=>usd(v),hasM=X.months.length>0;
+ let charts='';
+ if(hasM){
+  charts+=CH('تطور المصاريف','شهرياً بالدولار (شراء + علف + علاج)',barChart({title:'تطور المصاريف',labels:L,stack:true,fmt:m2,series:[{n:'شراء حيوانات',c:G,v:X.B},{n:'علف',c:Y,v:X.F},{n:'علاجات',c:N,v:X.T}]}),legend([[G,'شراء حيوانات'],[Y,'علف'],[N,'علاجات']])+(X.neg?'<div class="cs">ملاحظة: سجلات علاج سالبة تم تجاهلها بالرسم.</div>':''));
+  if(X.F.some(v=>v>0))charts+=CH('مشتريات الأعلاف','شهرياً بالدولار',barChart({title:'مشتريات الأعلاف',labels:L,fmt:m2,series:[{n:'علف',c:Y,v:X.F}]}));
+  if(X.cnt.some(v=>v>0))charts+=CH('تطور أعداد الحيوانات','عدد الرؤوس بنهاية كل شهر',lineChart({title:'أعداد الحيوانات',labels:L,values:X.cnt,unit:'رأس'}));
+  if(X.S.some(v=>v>0))charts+=CH('المبيعات مقابل المشتريات','شهرياً بالدولار',barChart({title:'المبيعات مقابل المشتريات',labels:L,fmt:m2,series:[{n:'مشتريات',c:G,v:X.B},{n:'مبيعات',c:Y,v:X.S}]}),legend([[G,'مشتريات'],[Y,'مبيعات']]))}
+ $('#view').innerHTML=`<h2>لوحة القيادة</h2><button type="button" class="scanbar" data-go="scan">${ic('qr',22)}<span>مسح باركود حيوان</span><small>بيفتح الكاميرا مباشرة</small></button>${hero}${rateCard}${ODL.length?`<div class="alert" data-go="alerts">${ic('alert',26)}<div><b>${ODL.length} جرعة / دواء متأخر عن موعده</b><small>اضغط لعرض التفاصيل</small></div></div>`:''}
+ <div class="sec">الحيوانات</div><div class="kgrid">
+ ${K('animals','cow',X.inF.length,'في المزرعة')}${K('animals','check',X.sold.length,'المباعة','gold')}
+ ${K('weights','trend',X.avgAdg===null?'—':sgn(X.avgAdg)+' كغ','متوسط الزيادة اليومية')}${K('animals','wallet',X.sold.length?usd(X.pf):'—','ربح المباع قبل العلف','gold')}</div>
+ <div class="sec">المصاريف</div><div class="kgrid">
+ ${K('animals','wallet',usd(X.total),'إجمالي المصاريف (شراء + علف + علاج)','gold')}${K('animals','tag',usd(X.buy),'قيمة الشراء','gold')}
+ ${K('feed','wheat',usd(X.feedT),'مشتريات العلف','gold')}${K('treatments','flask',usd(X.tr),'العلاجات (نقد + دين)','gold')}</div>
+ <div class="sec">الديون والمدفوعات</div><div class="kgrid">
+ ${K('feed','wallet',usd(X.debts),'إجمالي الديون','red')}${K('feed','wheat',usd(X.owed),'عليّ للموردين','red')}
+ ${K('treatments','flask',usd(X.owedPh),'عليّ للصيدليات','red')}${K('feed','check',usd(X.paid),'المبالغ المدفوعة (نقد + دفعات)','grey')}</div>
+ <div class="sec">التنبيهات</div><div class="kgrid">
+ ${K('alerts','bell',X.dueSoon.filter(t=>t.late<=0&&t.late>=-14).length,'جرعات خلال 14 يوم','gold')}${K('alerts','alert',late,'جرعات متأخرة','red')}</div>
+ ${charts?`<div class="sec">الرسوم البيانية</div><div class="charts">${charts}</div>`:''}
+ <div class="helpcard" data-go="help">${ic('info',22)}<span>مساعدة وتواصل مع المطوّر</span></div>
+ ${A.length?'':'<p class="empty">ابدأ بإضافة أول حيوان من تبويب «عجول وبقر»</p>'}`;
+ $('#view').onclick=e=>{const tp=e.target.closest('[data-tip]');if(tp){const b=tp.closest('.chart');if(b)b.querySelector('.ctip').textContent=tp.dataset.tip;return}
+  const c=e.target.closest('[data-go]');if(!c)return;const g=c.dataset.go;if(g==='rates')return openRates();if(g==='fetch')return openFetchRate();if(g==='help')return openHelp();if(g==='alerts')return openAlerts();if(g==='scan')return openScan();nav(g)}
+}
