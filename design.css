@@ -111,3 +111,26 @@ body{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 .hero-stats div{padding:var(--s2) 8px}.hero-stats b{font-size:14.5px;overflow:visible;text-overflow:clip}
 .kpi{padding:var(--s3)}.kpi .ki{width:34px;height:34px;margin-bottom:6px}.kpi .kv{font-size:19px}
 @media (min-width:900px){body{padding-bottom:24px}.sig{width:auto;text-align:center}.hero-stats b{font-size:18px}.kpi .kv{font-size:21px}}
+
+/* ===== صفحة العلاجات (v2.5) ===== */
+h2.ph{display:flex;align-items:center;gap:10px;color:var(--gd)}h2.ph .ic{color:var(--g)}
+.bar .btn,.selbar .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.ebtn{padding:0 10px;min-width:40px;color:var(--g)}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);padding:10px 12px;box-shadow:var(--sh1)}
+.kpi small{display:block;color:var(--mut);font-size:12px}.kpi b{display:block;font-size:20px;font-weight:800;color:var(--gd);margin-top:2px}
+.kpi.bad{background:var(--red-c);border-color:#f1b5b0}.kpi.bad b{color:var(--red)}
+.fchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;scrollbar-width:none}.fchips::-webkit-scrollbar{display:none}
+.fchips .chip{flex:none;white-space:nowrap;min-height:36px;font-weight:700}
+.row .ico{width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--gc);color:var(--g);flex:none}
+.row .ico.debt{background:var(--warn-c);color:var(--warn)}.row .ico.pay{background:var(--ok-c);color:var(--ok)}
+.row .meta{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:3px;color:var(--mut);font-size:13px}
+.row .mi{display:inline-flex;align-items:center;gap:4px}.row .mi .ic{color:var(--dim)}
+.row .tg{display:inline-block;background:var(--soft);border-radius:8px;padding:0 8px;font-size:13px;font-weight:700;margin-inline-start:4px}
+.row .amt{display:flex;flex-direction:column;align-items:flex-end;gap:3px;text-align:end;flex:none}
+.row .amt b{font-size:16px;color:var(--gd)}.row .amt small{margin:0}
+.pill{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;background:var(--soft);color:var(--mut)}
+.pill.debt{background:var(--warn-c);color:var(--warn)}.pill.cash{background:var(--gc);color:var(--g)}.pill.pay{background:var(--ok-c);color:var(--ok)}
+.pill.late{background:var(--red-c);color:var(--red)}.pill.soon{background:var(--gold-c);color:var(--gold-d)}
+.tag.ib{display:inline-flex;align-items:center;gap:3px}
+#fab button{display:flex;align-items:center;justify-content:center;color:var(--g);padding:0}

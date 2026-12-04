@@ -33,6 +33,15 @@ const ICONS={
  upload:'<path d="M12 16V5M7.500 9 12 4.500 16.500 9M5 20h14"/>',
  filter:'<path d="M4 5h16l-6 7.500V19l-4-2v-4.500z"/>',
  calendar:'<rect x="4" y="5.500" width="16" height="14.500" rx="2"/><path d="M4 10h16M8.500 3.500v4M15.500 3.500v4"/>',
+ syringe:'<path d="m18 2 4 4M17 7l3-3M19 9 8.700 19.300c-1 1-2.500 1-3.400 0l-.6-.6c-1-.9-1-2.400 0-3.400L15 5M9 11l4 4M5 19l-3 3M14 4l6 6"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ building:'<path d="M4 20V8.500L12 4l8 4.500V20"/><path d="M9 20v-5.500h6V20M12 9v3.500M10.300 10.800h3.400"/>',
+ user:'<circle cx="12" cy="8" r="3.500"/><path d="M5 20a7 7 0 0 1 14 0"/>',
+ list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+ select:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.500 12.200 2.500 2.500 4.500-5"/>',
+ clip:'<path d="m20 11-8.500 8.500a5 5 0 0 1-7-7L13 4a3.500 3.500 0 0 1 5 5l-8.500 8.500a2 2 0 0 1-3-3L14 7"/>',
+ up:'<path d="M12 19V5M6 11l6-6 6 6"/>',
+ down:'<path d="M12 5v14M6 13l6 6 6-6"/>',
  chevron:'<path d="m14 6-6 6 6 6"/>'
 };
 export const ic=(n,s=22,cls='')=>'<svg class="ic '+cls+'" width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[n]||'')+'</svg>';

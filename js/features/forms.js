@@ -17,15 +17,19 @@ import {openQR} from './qr.js';
 import {openFeedPay,openPay} from './statements.js';
 export function openBulk(k){
  const E=ENT[k],ids=[...sel];if(!ids.length)return;
- const FL=E.fields.filter(f=>f.k!=='docFee'&&!(k==='animals'&&(f.k==='tag'||f.k==='no'))).map(f=>{const g={...f,req:0};if(k==='treatments'&&f.k==='kind')g.o=f.o.filter(x=>x!=='دفعة على الحساب');return g});
- dlg().innerHTML=`<form class="dl" autocomplete="off"><h3>✏️ تعديل جماعي (${ids.length} ${esc(E.one)})</h3><div class="note">عبّي بس الخانات اللي بدك تغيّرها، وبتنطبق على كل المحدد. <b>الخانات الفاضية ما بتتغير.</b></div><div class="f2">${FL.map(f=>fieldHTML(f,'',k)).join('')}</div>
+ const FL=E.fields.filter(f=>f.k!=='docFee'&&!(k==='animals'&&(f.k==='tag'||f.k==='no'))).map(f=>{const g={...f,req:0};if(k==='treatments'&&f.k==='kind')g.o=f.o.filter(x=>x!=='دفعة على الحساب');if(k==='treatments'&&f.k==='remindDays')g.l='🔔 نبّهني بعد كم يوم؟ (اتركها فاضية = ما بتتغير). مثال: 2 للالتهاب، 90 للدمية';if(k==='treatments'&&f.k==='nextDue')g.l='أو حدّد تاريخ التنبيه (اتركه فاضي = ما بيتغير)';return g});
+ dlg().innerHTML=`<form class="dl" autocomplete="off"><h3>✏️ تعديل جماعي (${ids.length} ${esc(E.one)})</h3><div class="note">عبّي بس الخانات اللي بدك تغيّرها، وبتنطبق على كل المحدد. <b>الخانات الفاضية ما بتتغير.</b></div><div class="f2">${FL.map(f=>fieldHTML(f,'',k)).join('')}</div>${k==='treatments'?'<label class="chk" style="margin-top:10px"><input type="checkbox" id="roff"> 🔕 إلغاء التنبيه للعلاجات المحددة (بدون حذف السجل)</label>':''}
  <div class="acts stk"><button class="btn" type="submit">💾 تطبيق على ${ids.length}</button><button class="btn ghost" type="button" id="bc">إلغاء</button></div></form>`;
  const f=$('form',dlg());wireDt(f);$('#bc',dlg()).onclick=()=>dlg().close();
  f.onsubmit=async e=>{e.preventDefault();
   const bd=dateBad(f,FL);if(bd)return toast('تاريخ غير صالح: '+bd);
   const ch={};FL.forEach(g=>{let v=(f[g.k].value||'').trim();if(v==='')return;if(g.t==='number')v=parseFloat(v);ch[g.k]=v});
-  if(!Object.keys(ch).length)return toast('ما غيّرت أي خانة');
-  const recs=ids.map(id=>({...D[k].find(x=>String(x.id)===id),...ch}));
+  const roff=k==='treatments'&&$('#roff',dlg()).checked;
+  if(roff&&(ch.nextDue||ch.remindDays))return toast('ما فيك تلغي التنبيه وتحدد موعد جديد بنفس الوقت');
+  if(!Object.keys(ch).length&&!roff)return toast('ما غيّرت أي خانة');
+  const recs=ids.map(id=>({...D[k].find(x=>String(x.id)===id),...ch,...(roff?{remindOff:today()}:{})}));
+  if(k==='treatments'&&ch.remindDays!==undefined&&!ch.nextDue&&num(ch.remindDays)>0)recs.forEach(r=>{if(r.date){r.nextDue=addDays(r.date,Math.round(num(r.remindDays)));delete r.remindOff}});
+  if(k==='treatments'&&ch.nextDue)recs.forEach(r=>{delete r.remindOff});
   let bad=0;
   if(k==='treatments')recs.forEach(r=>{const kd=tKind(r);if(kd==='دفعة على الحساب'){if(!r.pharmacy)bad++}else if(!r.tag||!r.name||(kd==='شراء دين'&&!r.pharmacy))bad++});
   if(k==='weights')recs.forEach(r=>{const a=D.animals.find(x=>x.tag===r.tag);if(a&&a.buyDate&&r.date<a.buyDate)bad++});
