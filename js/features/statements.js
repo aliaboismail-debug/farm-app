@@ -62,7 +62,7 @@ function openPayX(key,ph,item){
  ${isF?`<div class="f"><label>نوع الدفعة</label><select name="pkind"><option ${o.kind!=='سلفة'?'selected':''}>دفعة</option><option ${o.kind==='سلفة'?'selected':''}>سلفة</option></select></div>`:''}
  <div class="f"><label>المبلغ المسدّد ($) *</label><input name="usdv" type="number" min="0" step="any" inputmode="decimal" autocomplete="off" value="${esc(o[AK])}"></div>
  <div class="f"><label>سعر الصرف يوم الدفع (ل.س مقابل 1$)</label><input name="payRate" type="number" min="0" step="any" inputmode="decimal" autocomplete="off" value="${esc(o.payRate)}"></div>
- <div class="f"><label>المبلغ المدفوع بالليرة (بيتحسب لحاله، وبتقدر تكتبه)</label><input name="paySYP" type="number" min="0" step="any" inputmode="decimal" autocomplete="off" value="${esc(o.paySYP)}"></div>
+ <div class="f"><label>المبلغ بالليرة (بيتحسب لحاله)</label><input name="paySYP" type="number" min="0" step="any" inputmode="decimal" autocomplete="off" value="${esc(o.paySYP)}"></div>
  <div class="f"><label>ملاحظات</label><textarea name="notes" rows="2" autocomplete="off">${esc(o.notes||'')}</textarea></div></div>
  <div class="acts stk"><button class="btn" type="submit">${ic('save',18)} حفظ الدفعة</button><button class="btn ghost" type="button" id="pcn">إلغاء</button>${item?'<button class="btn red" type="button" id="pdel" style="margin-inline-start:auto">'+ic('trash',18)+' حذف</button>':''}</div></form>`;
  const f=$('form',dlg());wireDt(f);
@@ -78,7 +78,7 @@ function openPayX(key,ph,item){
  f.paySYP.addEventListener('input',()=>{const s=num(f.paySYP.value),r=num(f.payRate.value);if(s>0&&r>0)f.usdv.value=r2(s/r)});
  f.who.addEventListener('input',info);f.who.addEventListener('change',info);info();
  $('#pcn',dlg()).onclick=()=>item?cf.open(item[WK]):dlg().close();
- const pd=$('#pdel',dlg());if(pd)pd.onclick=async()=>{if(!confirm('حذف هالدفعة؟'))return;await dbDel(store,item.id);D[store]=await dbAll(store);toast('تم الحذف');render();cf.open(item[WK])};
+ const pd=$('#pdel',dlg());if(pd)pd.onclick=async()=>{await dbDel(store,item.id);D[store]=await dbAll(store);toast('تم الحذف');render();cf.open(item[WK])};
  f.onsubmit=async e=>{e.preventDefault();
   if(dateBad(f,[{k:'date',l:'تاريخ الدفعة',t:'date',req:1}]))return toast('تاريخ غير صالح');
   const who=f.who.value.trim(),u=num(f.usdv.value);if(!who)return toast('اكتب الاسم');if(!(u>0))return toast('اكتب المبلغ المسدّد بالدولار (أكبر من صفر)');

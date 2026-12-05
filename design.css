@@ -164,3 +164,10 @@ header#top #farmTitle,header#top #ownerTitle{display:block;white-space:nowrap;ov
 @media (max-width:480px){header#top{gap:8px;padding:8px 10px}header#top button{padding:0 8px}#btnUndo span{display:none}}
 .row{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .row.sel{outline:2px solid var(--g);background:var(--gc)}
+
+/* ===== النماذج (v2.10) ===== */
+.f2{align-items:start;row-gap:12px}
+.f label{display:block;margin-bottom:5px}
+.lh{display:block;color:var(--mut);font-size:12px;line-height:1.5;margin-top:5px}
+.dl .f.full .lh{margin-top:6px}
+.dt{grid-template-columns:56px 1fr 74px;gap:6px}.dt select{padding-inline:8px}.dt input{padding-inline:8px;text-align:center}

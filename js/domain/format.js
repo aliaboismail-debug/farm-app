@@ -1,6 +1,7 @@
 /* تنسيق الأرقام والتواريخ (دوال صافية، بدون واجهة) */
 import {S} from '../state.js';
 export const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())};
 export const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 export const num=v=>{const n=parseFloat(v);return isNaN(n)?0:n};
 export const usd=v=>'$'+num(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});

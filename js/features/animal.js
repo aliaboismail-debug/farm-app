@@ -1,5 +1,6 @@
 /* بطاقة الحيوان */
 import {adg,buyUSD,isSold,profitBeforeFeed,saleUSD,treatUSDa,weightsOf,withdrawInfo} from '../domain/animals.js';
+import {calvingDue,activeIns} from '../domain/breeding.js';
 import {ic} from '../ui/icons.js';
 import {dayDiff,esc,fmtD,sgn,today,usd} from '../domain/format.js';
 import {D} from '../state.js';
@@ -18,6 +19,7 @@ export function openAnimal(a){
  ${(()=>{const wi=withdrawInfo(a);return wi&&wi.until>today()?'<div class="note red">'+ic('lock',16)+' فترة سحب «'+esc(wi.name)+'» بتنتهي '+fmtD(wi.until)+' (باقي '+dayDiff(today(),wi.until)+' يوم). لا تبيع الحيوان قبلها.</div>':''})()}
  ${a.notes?'<div class="note">'+esc(a.notes)+'</div>':''}
  <small>الأوزان: ${w.map(x=>fmtD(x.date)+' = '+x.w).join(' ، ')||'لا يوجد'}</small>
+ ${(()=>{const ins=D.inseminations.filter(i=>i.tag===a.tag).sort((x,y)=>x.date.localeCompare(y.date)),cv=D.calvings.filter(c=>c.tag===a.tag),ac=activeIns().filter(i=>i.tag===a.tag);return (ins.length||cv.length)?'<small>التلقيح: '+(ins.map(i=>fmtD(i.date)+' ('+esc(i.result||'بانتظار الفحص')+')').join(' ، ')||'لا يوجد')+'</small>'+(ac.length?'<div class="note">'+ic('heart',16)+' الولادة المتوقعة: '+fmtD(calvingDue(ac[ac.length-1].date))+'</div>':'')+(cv.length?'<small>الولادات: '+cv.map(c=>fmtD(c.date)+(c.calfTag?' ← '+esc(c.calfTag):'')).join(' ، ')+'</small>':''):''})()}
  <small>العلاجات: ${tr.map(t=>fmtD(t.date)+' '+esc(t.name)).join(' ، ')||'لا يوجد'}</small>
  <div class="acts"><button class="btn" id="e1">${ic('edit',18)} تعديل</button><button class="btn gold" id="w1">${ic('scale',18)} وزنة</button><button class="btn ghost" id="q1">${ic('qr',18)} QR</button><button class="btn ghost" id="c1">إغلاق</button></div></div>`;
  $('#c1',dlg()).onclick=()=>dlg().close();$('#q1',dlg()).onclick=()=>openQR(a);$('#e1',dlg()).onclick=()=>openForm('animals',a);

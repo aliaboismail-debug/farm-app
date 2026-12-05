@@ -10,16 +10,16 @@ import {$,dlg,toast} from '../ui/dom.js';
 import {render,renderHeader} from '../ui/shell.js';
 import {openForm} from './forms.js';
 export function openRates(){
- const l=D.rates.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
- dlg().innerHTML=`<div class="dl"><h3>${ic('dollar',22)} أسعار الصرف</h3><div class="note">السعر الحالي المعتمد: <b>${syp(curRate())}</b>. بيتعبّى تلقائياً بخانة سعر الصرف حسب تاريخ الشراء والبيع.</div>
- <div class="list">${l.map(r=>`<div class="row"><div class="main"><b>${fmtD(r.date)}</b><small>${syp(r.rate)}</small></div><button class="btn ghost sm" data-r="${r.id}" aria-label="تعديل">${ic('edit',18)}</button></div>`).join('')||'<p class="empty">ما في أسعار مسجلة. بيتم استعمال السعر الافتراضي من الإعدادات.</p>'}</div>
+ const all=D.rates.slice().sort((a,b)=>b.date.localeCompare(a.date)),l=all.slice(0,15).map((r,i)=>({r,d:all[i+1]?num(r.rate)-num(all[i+1].rate):null}));
+ dlg().innerHTML=`<div class="dl"><h3>${ic('dollar',22)} أسعار الصرف</h3><div class="kpis" style="grid-template-columns:1fr 1fr"><div class="kpi"><small>السعر الحالي المعتمد</small><b>${syp(curRate())}</b></div><div class="kpi"><small>عدد الأسعار المسجلة</small><b>${all.length}</b></div></div><small class="lh">بيتعبّى تلقائياً بخانة سعر الصرف حسب تاريخ الشراء والبيع.</small>
+ <div class="list">${l.map(({r,d})=>`<div class="row"><div class="ico">${ic('dollar',20)}</div><div class="main"><b>${fmtD(r.date)}</b></div><div class="amt"><b>${syp(r.rate)}</b>${d!==null&&Math.abs(d)>0.0001?`<span class="pill ${d>0?'late':'pay'}">${ic('trend',13)}${d>0?'+':''}${Math.round(d*100)/100}</span>`:''}</div><button class="btn ghost sm ebtn" data-r="${r.id}" aria-label="تعديل">${ic('edit',18)}</button></div>`).join('')||'<p class="empty">ما في أسعار مسجلة. بنستعمل الافتراضي.</p>'}</div>
  <div class="acts stk"><button class="btn" id="rf">${ic('refresh',18)} جلب سعر اليوم</button><button class="btn gold" id="ra">${ic('plus',18)} سعر جديد</button><button class="btn ghost" id="rc">إغلاق</button></div></div>`;
  $('#rf',dlg()).onclick=()=>openFetchRate();$('#rc',dlg()).onclick=()=>dlg().close();$('#ra',dlg()).onclick=()=>openForm('rates');
  dlg().onclick=e=>{const b=e.target.closest('[data-r]');if(b)openForm('rates',D.rates.find(x=>x.id==b.dataset.r))};showDlg()}
 export function openFetchRate(){
  dlg().innerHTML=`<form class="dl" autocomplete="off"><h3>${ic('refresh',22)} جلب سعر الدولار</h3>
  <div class="note">المصدر: SPToday (سوق دمشق). الطلبات المجانية 100 بالشهر، فبنخزّن آخر سعر ولا نطلب إلا بالضغط.</div>
- <div class="f"><label>مفتاح SPToday (بيتخزّن على جهازك بس، ومو داخل النسخة الاحتياطية)</label><input name="key" type="password" autocomplete="off" value="${esc(S.spKey||'')}" placeholder="الصق المفتاح هون"></div>
+ <div class="f"><label>مفتاح SPToday (على جهازك بس)</label><input name="key" type="password" autocomplete="off" value="${esc(S.spKey||'')}" placeholder="الصق المفتاح هون"></div>
  <div id="spo"></div>
  <div class="acts stk"><button class="btn" id="spg" type="submit">${ic('refresh',18)} جلب السعر</button><button class="btn ghost" type="button" id="spc">رجوع</button></div></form>`;
  const f=$('form',dlg()),o=$('#spo',dlg());

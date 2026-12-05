@@ -17,7 +17,7 @@ export function weightsOf(a){const l=D.weights.filter(w=>w.tag===a.tag).map(w=>(
 export function adg(a){const l=weightsOf(a);if(l.length<2)return null;const d=dayDiff(l[0].date,l[l.length-1].date);return d>0?(l[l.length-1].w-l[0].w)/d:null}
 export const lastW=a=>{const l=weightsOf(a);return l.length?l[l.length-1]:null};
 export const present=(a,d)=>(!a.buyDate||a.buyDate<=d)&&(!a.saleDate||a.saleDate>=d);
-export const treatUSDa=a=>treatUSD(a.tag)+D.treatments.filter(t=>t.tag==='الكل'&&tKind(t)!=='دفعة على الحساب'&&present(a,t.date)).reduce((s,t)=>s+num(t.costUSD)/Math.max(1,D.animals.filter(x=>present(x,t.date)).length),0);
+export const treatUSDa=a=>treatUSD(a.tag)+D.inseminations.filter(i=>i.tag===a.tag).reduce((s,i)=>s+num(i.costUSD),0)+D.treatments.filter(t=>t.tag==='الكل'&&tKind(t)!=='دفعة على الحساب'&&present(a,t.date)).reduce((s,t)=>s+num(t.costUSD)/Math.max(1,D.animals.filter(x=>present(x,t.date)).length),0);
 export const profitBeforeFeed=a=>isSold(a)?saleUSD(a)-buyUSD(a)-treatUSDa(a):null;
 export function withdrawInfo(a){let best=null,nm='';D.treatments.forEach(t=>{const w=num(t.withdrawDays);if(!(w>0)||tKind(t)==='دفعة على الحساب')return;
  if(!(t.tag===a.tag||(t.tag==='الكل'&&present(a,t.date))))return;const u=addDays(t.date,w);if(!best||u>best){best=u;nm=t.name}});return best?{until:best,name:nm}:null}

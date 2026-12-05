@@ -2,7 +2,7 @@
 import {dbAll,dbPut,req,tx} from '../data/db.js';
 import {ic} from '../ui/icons.js';
 import {byNo,isSold,noOf} from '../domain/animals.js';
-import {esc,today} from '../domain/format.js';
+import {esc,stamp,today} from '../domain/format.js';
 import {preloadPhotos} from '../services/images.js';
 import {qrBlob,qrFor,qrName,zipQR} from '../services/qr-cards.js';
 import {downloadBlob,printDlg,shareFiles} from '../services/share.js';
@@ -12,12 +12,12 @@ import {$,dlg,toast} from '../ui/dom.js';
 import {openAnimal} from './animal.js';
 export async function openQR(a,fresh){
  await preloadPhotos([a]);const c=qrFor(a,720);
- dlg().innerHTML=`<div class="dl" id="qrd"><h3>${ic('qr',22)} باركود ${esc(a.tag)}</h3>${fresh?'<div class="note">تم حفظ الحيوان وهاد باركوده (بيتولّد تلقائياً لكل حيوان).</div>':''}
+ dlg().innerHTML=`<div class="dl" id="qrd"><h3>${ic('qr',22)} باركود ${esc(a.tag)}</h3>${fresh?'<div class="note">انحفظ الحيوان. هاد باركوده.</div>':''}
  <img class="qrimg" alt="QR" src="${c.toDataURL('image/png')}">
- <small class="noprint">الباركود فيه رقم الحيوان بس. معلوماته الكاملة بتطلع لما تمسحه من التطبيق (زر «مسح» بصفحة الحيوانات). ${a.photo?'':'أضف صورة الحيوان من «تعديل» وبتظهر بنص الباركود. '}</small>
+ <small class="noprint">الباركود فيه الرقم بس. المعلومات بتطلع لما تمسحو من التطبيق. ${a.photo?'':'أضف صورة الحيوان من «تعديل» وبتظهر بنص الباركود. '}</small>
  <div class="acts stk"><button class="btn" id="qs">${ic('share',18)} مشاركة</button><button class="btn gold" id="qd">${ic('download',18)} حفظ صورة</button><button class="btn ghost" id="qp">${ic('print',18)} طباعة</button><button class="btn ghost" id="qc">إغلاق</button></div></div>`;
  $('#qc',dlg()).onclick=()=>dlg().close();$('#qp',dlg()).onclick=printDlg;
- $('#qd',dlg()).onclick=async()=>downloadBlob(await qrBlob(a),qrName(a));
+ $('#qd',dlg()).onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;setTimeout(()=>{b.disabled=false},2000);downloadBlob(await qrBlob(a),qrName(a));toast('انحفظت صورة الباركود «'+qrName(a)+'» بمجلد التنزيلات')};
  $('#qs',dlg()).onclick=async()=>{const b=await qrBlob(a);const f=new File([b],qrName(a),{type:'image/png'});const r=await shareFiles([f],'باركود '+a.tag);if(r===false){downloadBlob(b,qrName(a));toast('المشاركة غير متاحة هون، انحفظت الصورة')}};
  showDlg()}
 export async function openQRSheet(){
@@ -43,11 +43,11 @@ export async function openQRSheet(){
  const setMark=async(v,part)=>{const rest=part?selList().filter(a=>!part.includes(a)).map(a=>a.tag):[];for(const a of (part||selList())){const o=await req(tx('animals').get(a.id));if(v)o.qrPrinted=today();else delete o.qrPrinted;await dbPut('animals',o)}D.animals=await dbAll('animals');st.sel=new Set(rest);openQRSheet()};
  $('#qp',d).onclick=()=>{if(!st.sel.size)return toast('حدد باركود واحد على الأقل');printDlg();setTimeout(()=>{if(confirm('هل انطبعت الباركودات المحددة؟ (بعلّمها «مطبوع»، وبتقدر ترجّع)'))setMark(true)},900)};
  $('#qun',d).onclick=()=>{if(!st.sel.size)return toast('حدد الباركودات اللي بدك تشيل منها علامة «مطبوع»');setMark(false)};
- $('#qzp',d).onclick=async()=>{if(!st.sel.size)return toast('حدد باركود واحد على الأقل');toast('جارٍ التجهيز…');downloadBlob(await zipQR(selList()),'barcodes-'+today()+'.zip');toast('انحفظ ملف ZIP')};
+ $('#qzp',d).onclick=async()=>{if(!st.sel.size)return toast('حدد باركود واحد على الأقل');toast('جارٍ التجهيز…');const zn='barcodes-'+today()+'-'+stamp()+'.zip';downloadBlob(await zipQR(selList()),zn);toast('انحفظ الملف «'+zn+'» بمجلد التنزيلات')};
  $('#qsa',d).onclick=async()=>{if(!st.sel.size)return toast('حدد باركود واحد على الأقل');const all=selList(),sl=all.slice(0,10);
   const blobs=await Promise.all(sl.map(qrBlob)),files=sl.map((a,i)=>new File([blobs[i]],qrName(a),{type:'image/png'}));
   const r=await shareFiles(files,'باركودات المزرعة');
-  if(r==='ok'){await setMark(true,sl);if(all.length>10)toast('انشارك '+sl.length+' باركود (كروم بيسمح بـ 10 بالمرة). باقي '+(all.length-10)+' محدد — اضغط مشاركة مرة تانية')}else if(r===false){if(confirm('المشاركة المباشرة مو متاحة على هالجهاز/المتصفح. تحفظهم كملف ZIP؟'))$('#qzp',d).click()}};
+  if(r==='ok'){await setMark(true,sl);if(all.length>10)toast('انشارك '+sl.length+' باركود (كروم بيسمح بـ 10 بالمرة). باقي '+(all.length-10)+' محدد — اضغط مشاركة مرة تانية')}else if(r===false){if(confirm('المشاركة مو متاحة هون. تحفظهم ZIP؟'))$('#qzp',d).click()}};
  showDlg();
  (async()=>{for(const a of list){if(!d.open)return;await qrBlob(a);await new Promise(r=>setTimeout(r,0))}})()}
 let scanStream=null;
@@ -65,8 +65,8 @@ export async function openScan(){
  $('#scn',dlg()).onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#scg',dlg()).click()}};
  dlg().addEventListener('close',stopScan,{once:true});
  showDlg();const msg=$('#scmsg',dlg()),hv=()=>{$('#scv',dlg()).style.display='none'};
- if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg.textContent='مسح الكاميرا بيشتغل لما التطبيق يكون على رابط HTTPS (بعد الرفع على GitHub Pages). هلق اكتب الرقم.';hv();return}
- if(!('BarcodeDetector' in window)){msg.textContent='هالمتصفح ما بيدعم قراءة الباركود. استعمل Chrome على الموبايل، أو اكتب الرقم.';hv();return}
+ if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg.textContent='الكاميرا بتشتغل بس على رابط HTTPS. اكتب الرقم.';hv();return}
+ if(!('BarcodeDetector' in window)){msg.textContent='المتصفح ما بيقرأ الباركود. استعمل Chrome أو اكتب الرقم.';hv();return}
  try{const det=new BarcodeDetector({formats:['qr_code']});const st=await camP;if(!st)throw new Error('cam');if(!dlg().open){st.getTracks().forEach(t=>t.stop());return}scanStream=st;
   const v=$('#scv',dlg());v.srcObject=scanStream;await v.play();msg.textContent='وجّه الكاميرا عالباركود';
   const tick=async()=>{if(!scanStream)return;try{const r=await det.detect(v);if(r.length){const a=find(r[0].rawValue);if(a)return go(a);msg.textContent='باركود غير معروف: '+r[0].rawValue}}catch(e){}setTimeout(tick,300)};tick()}

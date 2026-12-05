@@ -2,6 +2,7 @@
 import {D} from '../state.js';
 import {pharmData,supplierBalances} from './accounts.js';
 import {adg,buyUSD,byNo,isSold,lastW,noOf,profitBeforeFeed,saleUSD,treatUSDa} from './animals.js';
+import {calvingDue} from './breeding.js';
 import {ENT} from './entities.js';
 import {num} from './format.js';
 function exportRows(k,extraCols){const E=ENT[k];const F=E.fields.filter(f=>f.k!=='docFee');
@@ -19,5 +20,7 @@ export function exportSheets(){
   {name:'الصيدليات',rows:ph},
   {name:'العلف',rows:exportRows('feed')},
   {name:'الموردين',rows:sp},
+  {name:'التلقيح',rows:exportRows('inseminations',[['الولادة المتوقعة',i=>calvingDue(i.date)]])},
+  {name:'الولادات',rows:exportRows('calvings')},
   {name:'أسعار الصرف',rows:exportRows('rates')}];
  return sheets}

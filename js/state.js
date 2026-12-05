@@ -1,6 +1,6 @@
 /* الحالة المشتركة: بيانات الذاكرة (D)، الإعدادات (S)، وحالة العرض (V). لا يوجد هنا أي منطق. */
-export const STORES=['animals','weights','treatments','rates','feed'];
-export const D={animals:[],weights:[],treatments:[],rates:[],feed:[]};
+export const STORES=['animals','weights','treatments','rates','feed','inseminations','calvings'];
+export const D={animals:[],weights:[],treatments:[],rates:[],feed:[],inseminations:[],calvings:[]};
 export const S={farmName:'',ownerName:'',rate:154.75};
 export const stack=[];
 export const sel=new Set();

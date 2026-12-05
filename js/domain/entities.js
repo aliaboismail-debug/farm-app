@@ -21,6 +21,16 @@ export const ENT={
   {k:'date',l:'التاريخ',t:'date',req:1,d:today},{k:'supplier',l:'المورد / التاجر',t:'text',req:1,sup:1},
   {k:'kind',l:'نوع الحركة',t:'select',o:['شراء نقدي','شراء دين','دفعة','سلفة'],req:1},{k:'item',l:'المادة (علف / خضير...)',t:'text'},
   {k:'kg',l:'الكمية (كغ)',t:'number'},{k:'totalUSD',l:'المبلغ ($)',t:'number',req:1},{k:'notes',l:'ملاحظات',t:'textarea'}]},
+ inseminations:{title:'التلقيح',one:'تلقيح',fields:[
+  {k:'date',l:'تاريخ التلقيح',t:'date',req:1,d:today},{k:'tag',l:'رقم البقرة / البكيرة',t:'tag',req:1},
+  {k:'method',l:'الطريقة',t:'select',o:['تلقيح صناعي','فحل (طبيعي)'],d:()=>'تلقيح صناعي'},{k:'semen',l:'اسم الفحل / نوع الحقنة',t:'text'},
+  {k:'inseminator',l:'اللي لقّح (الدكتور)',t:'text'},{k:'costUSD',l:'التكلفة ($)',t:'number'},
+  {k:'checkDays',l:'فحص الحمل بعد كم يوم؟ (فاضي = بدون تنبيه)',t:'number',d:()=>60},
+  {k:'result',l:'نتيجة الفحص',t:'select',o:['بانتظار الفحص','حامل','فاضية'],d:()=>'بانتظار الفحص'},{k:'notes',l:'ملاحظات',t:'textarea'}]},
+ calvings:{title:'الولادات',one:'ولادة',fields:[
+  {k:'date',l:'تاريخ الولادة',t:'date',req:1,d:today},{k:'tag',l:'رقم الأم',t:'tag',req:1},
+  {k:'sex',l:'جنس المولود',t:'select',o:['ذكر','أنثى']},{k:'calfTag',l:'وسم المولود (إذا كتبتو بينضاف كحيوان جديد)',t:'text'},
+  {k:'calfWeight',l:'وزن المولود (كغ)',t:'number'},{k:'status',l:'حالة المولود',t:'select',o:['حي','نافق'],d:()=>'حي'},{k:'notes',l:'ملاحظات',t:'textarea'}]},
  rates:{title:'أسعار الصرف',one:'سعر',fields:[
   {k:'date',l:'التاريخ',t:'date',req:1,d:today},{k:'rate',l:'ل.س مقابل 1$',t:'number',req:1}]}
 };
