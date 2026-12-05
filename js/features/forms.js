@@ -7,7 +7,7 @@ import {ENT} from '../domain/entities.js';
 import {addDays,esc,fmtD,num,today,usd} from '../domain/format.js';
 import {rateInfo} from '../domain/rates.js';
 import {resizePhoto} from '../services/images.js';
-import {D,V,sel} from '../state.js';
+import {D,S,V,sel} from '../state.js';
 import {showDlg} from '../ui/dialog.js';
 import {$,dlg,toast} from '../ui/dom.js';
 import {dateBad,fieldHTML,wireDt} from '../ui/fields.js';
@@ -43,8 +43,8 @@ export function openBulk(k){
 export function openForm(k,item){
  if(k==='feed'&&item&&(item.kind==='دفعة'||item.kind==='سلفة'))return openFeedPay(item.supplier,item);
  if(k==='treatments'&&item&&tKind(item)==='دفعة على الحساب')return openPay(item.pharmacy,item);
- const E=ENT[k],o=item||{};const FL=E.fields.filter(f=>!(f.k==='docFee'&&item));
- dlg().innerHTML=`<form class="dl" method="dialog" autocomplete="off"><h3>${item?'تعديل':'إضافة'} ${E.one}</h3>${k==='animals'?`<div class="phb"><img id="phv" class="phv" alt=""><div class="phc"><label class="btn sm">${ic('camera',16)} تصوير<input type="file" accept="image/*" capture="environment" id="phc" hidden></label><label class="btn ghost sm">${ic('image',16)} من المعرض<input type="file" accept="image/*" id="phg" hidden></label><button type="button" class="btn ghost sm" id="phd">${ic('trash',16)} حذف الصورة</button><button type="button" class="btn ghost sm" id="phu">${ic('undo',16)} الصورة السابقة</button></div><div id="phs" class="phs" hidden><img id="phsi" alt=""><div class="phc"><button type="button" class="btn sm" id="pha">${ic('check',16)} اعتماد</button><button type="button" class="btn ghost sm" id="phr">${ic('refresh',16)} إعادة التصوير</button><button type="button" class="btn ghost sm" id="phx">إلغاء</button></div></div></div>`:''}<div class="f2">${FL.map(f=>fieldHTML(f,item?(f.k==='no'&&(o.no===undefined)?noOf(o):o[f.k]):(f.k==='no'&&k==='animals'?nextNo():(f.d?f.d():'')),k)).join('')}</div>${ATT[k]?attachHTML(ATT[k]):''}
+ const E=ENT[k],o=item||{};const nd=(!item&&k==='animals')?(()=>{const t=today(),ri=rateInfo(t);return {buyDate:t,buyRate:ri?ri.rate:(num(S.rate)||'')}})():{};const FL=E.fields.filter(f=>!(f.k==='docFee'&&item));
+ dlg().innerHTML=`<form class="dl" method="dialog" autocomplete="off"><h3>${item?'تعديل':'إضافة'} ${E.one}</h3>${k==='animals'?`<div class="phb"><img id="phv" class="phv" alt=""><div class="phc"><label class="btn sm">${ic('camera',16)} تصوير<input type="file" accept="image/*" capture="environment" id="phc" hidden></label><label class="btn ghost sm">${ic('image',16)} من المعرض<input type="file" accept="image/*" id="phg" hidden></label><button type="button" class="btn ghost sm" id="phd">${ic('trash',16)} حذف الصورة</button><button type="button" class="btn ghost sm" id="phu">${ic('undo',16)} الصورة السابقة</button></div><div id="phs" class="phs" hidden><img id="phsi" alt=""><div class="phc"><button type="button" class="btn sm" id="pha">${ic('check',16)} اعتماد</button><button type="button" class="btn ghost sm" id="phr">${ic('refresh',16)} إعادة التصوير</button><button type="button" class="btn ghost sm" id="phx">إلغاء</button></div></div></div>`:''}<div class="f2">${FL.map(f=>fieldHTML(f,item?(f.k==='no'&&(o.no===undefined)?noOf(o):o[f.k]):(f.k==='no'&&k==='animals'?nextNo():(f.d?f.d():(nd[f.k]!==undefined?nd[f.k]:''))),k)).join('')}</div>${ATT[k]?attachHTML(ATT[k]):''}
  <div class="acts"><button class="btn" value="ok">${ic('save',18)} حفظ</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button>${item?'<button class="btn red" type="button" id="del" style="margin-inline-start:auto">'+ic('trash',18)+' حذف</button>':''}</div></form>`;
  const form=$('form',dlg());
  let phCur=(item&&item.photo)||'',phOrig=phCur,phStage=null;
@@ -69,8 +69,8 @@ export function openForm(k,item){
     else if(ri&&!inp.value)h='السعر المقترح من الجدول: '+ri.rate+' ('+fmtD(ri.date)+') ';
     if(pr>0&&rt>0)h+='<b>= '+usd(pr/rt)+'</b> (ثابت)';box.innerHTML=h};
    inp.addEventListener('input',upd);form[priceName].addEventListener('input',upd);dateEl.addEventListener('change',upd);return upd};
-  const u1=hint(br,bd,'buyPriceSYP'),u2=hint(sr,sd,'salePriceSYP');
-  bd.onchange=()=>{const ri=bd.value?rateInfo(bd.value):null;if(!br.value&&ri&&ri.gap<=7)br.value=ri.rate;u1()};sd.onchange=()=>{const ri=sd.value?rateInfo(sd.value):null;if(!sr.value&&ri&&ri.gap<=7)sr.value=ri.rate;u2()};u1();u2()}
+  let rateDirty=!!item;br.addEventListener('input',()=>{rateDirty=true});const u1=hint(br,bd,'buyPriceSYP'),u2=hint(sr,sd,'salePriceSYP');
+  bd.onchange=()=>{const ri=bd.value?rateInfo(bd.value):null;if((!br.value||!rateDirty)&&ri&&ri.gap<=7)br.value=ri.rate;u1()};sd.onchange=()=>{const ri=sd.value?rateInfo(sd.value):null;if(!sr.value&&ri&&ri.gap<=7)sr.value=ri.rate;u2()};u1();u2()}
  form.onsubmit=async e=>{if(e.submitter&&e.submitter.value!=='ok')return;
   for(const f of FL.filter(x=>x.t==='date')){const w=form.querySelector('.dt[data-k="'+f.k+'"]');const anyv=[...w.querySelectorAll('input,select')].some(x=>x.value);
    if(!form[f.k].value&&(f.req||anyv)){e.preventDefault();return toast('تاريخ غير صالح — اكتب اليوم والشهر والسنة: '+f.l)}}

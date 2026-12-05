@@ -157,3 +157,10 @@ a.btn{display:inline-flex}
 .dl .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .dl .grid .card{cursor:default;padding:10px 8px}.dl .grid .card .n{font-size:21px}.dl .grid .card .l{font-size:12.5px;line-height:1.4}
 [hidden]{display:none!important}
+
+/* ===== ترويسة وتحديد بالضغط الطويل (v2.9) ===== */
+header#top>div{min-width:0;flex:1;gap:1px}
+header#top #farmTitle,header#top #ownerTitle{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:480px){header#top{gap:8px;padding:8px 10px}header#top button{padding:0 8px}#btnUndo span{display:none}}
+.row{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.row.sel{outline:2px solid var(--g);background:var(--gc)}

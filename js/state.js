@@ -4,4 +4,4 @@ export const D={animals:[],weights:[],treatments:[],rates:[],feed:[]};
 export const S={farmName:'',ownerName:'',rate:154.75};
 export const stack=[];
 export const sel=new Set();
-export const V={tab:'home',query:'',skipPop:0,popClosing:false,lbPop:false,selMode:false,selTab:'',negOnly:false,aFilter:'in',tFilter:'all',fFilter:'all'};
+export const V={tab:'home',query:'',skipPop:0,popClosing:false,lbPop:false,selMode:false,selTab:'',negOnly:false,aFilter:'in',tFilter:'all',longTap:0,fFilter:'all'};

@@ -25,6 +25,8 @@ function treatRow(o){const kd=tKind(o),x=DUE.get(o.id),isPay=kd==='دفعة عل
  <div class="meta">${meta('calendar',fmtD(o.date))}${o.pharmacy?meta('building',esc(o.pharmacy)+(o.pharmLoc?' ('+esc(o.pharmLoc)+')':'')):''}${o.doctor?meta('user',esc(o.doctor)):''}${o.nextDue&&!isPay&&(!x||o.remindOff)?meta('bell',(o.remindOff?'ملغى: ':'القادمة ')+fmtD(o.nextDue)):''}</div>${badge?'<div class="meta">'+badge+'</div>':''}</div>
  <div class="amt"><b>${usd(o.costUSD)}</b>${isPay&&o.paySYP?'<small>'+syp(o.paySYP)+'</small>':''}<span class="pill ${KCLS[kd]||''}">${esc(kd.replace('شراء ','').replace(' على الحساب',''))}</span></div>`}
 const PI={animals:'cow',weights:'scale',treatments:'syringe',feed:'wheat',rates:'dollar'};
+const SK={animals:['tag','no','type','breed','seller','notes']};
+const hay=(k,o)=>(SK[k]?SK[k].map(f=>o[f]):Object.entries(o).filter(([f,v])=>f!=='id'&&f!=='att'&&f!=='photo'&&v!==null&&typeof v!=='object'&&!String(v).startsWith('data:')).map(([,v])=>v)).join(' ').toLowerCase();
 let WPREV=new Map();
 function animalRow(o){const w=lastW(o),g=adg(o),sold=isSold(o),wi=withdrawInfo(o),lock=wi&&wi.until>today()&&!sold;
  const av=o.photo?`<img class="th av" data-tag="${esc(o.tag)}" src="${o.photo}" alt="" loading="lazy">`:`<div class="ico av">${ic('cow',22)}</div>`;
@@ -45,14 +47,14 @@ export function listView(k){
  if(V.selTab!==k){V.selTab=k;V.selMode=false;V.negOnly=false;sel.clear()}
  const E=ENT[k];let items=D[k].slice().sort((a,b)=>(b.date||b.buyDate||'').localeCompare(a.date||a.buyDate||'')||b.id-a.id);
  if(k==='animals')items=D.animals.filter(a=>V.aFilter==='all'||(V.aFilter==='sold'?isSold(a):!isSold(a))).sort(byNo);
- if(V.query)items=items.filter(o=>JSON.stringify(o).includes(V.query));
+ if(V.query){const q=V.query.trim().toLowerCase();items=items.filter(o=>hay(k,o).includes(q))}
  if(V.negOnly&&(k==='treatments'||k==='feed')){const ids=new Set(negRows(k).map(r=>r.id));items=items.filter(o=>ids.has(o.id))}
  DUE=new Map(dueAll().map(t=>[t.id,t]));
  if(k==='treatments'&&V.tFilter!=='all'){const f=V.tFilter;items=items.filter(o=>{const kd=tKind(o),x=DUE.get(o.id);return f==='late'?x&&x.late>0:f==='soon'?x&&x.late<=0:f==='debt'?kd==='شراء دين':f==='cash'?kd==='شراء نقدي':kd==='دفعة على الحساب'})}
  if(k==='weights'){WPREV=new Map();const by={};D.weights.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')||a.id-b.id).forEach(w=>{const l=by[w.tag]=by[w.tag]||[];if(l.length){const p=l[l.length-1];WPREV.set(w.id,{w:num(p.weight),date:p.date})}l.push(w)})}
  if(k==='feed'&&V.fFilter!=='all')items=items.filter(o=>FACC.cls(o)===V.fFilter);
  let extra='';
- if(k==='animals'){const fx=badBuyRates();if(fx.length)extra+=`<div class="note red">${ic('alert',18)} <b>${fx.length}</b> حيوان سعر الصرف المسجّل لهم يختلف عن سعر يوم الشراء حسب جدول الأسعار (نفس قاعدة الشيت: آخر سعر مسجّل بتاريخ الشراء أو قبله). مثال: ${esc(fx[0].a.tag)} اشتريته ${fmtD(fx[0].a.buyDate)} سعر الجدول ${fx[0].ri.rate} وعندك ${num(fx[0].a.buyRate)||'فاضي'}. <button class="btn sm" id="fxr">${ic('refresh',16)}صحّحها من جدول الأسعار</button></div><br>`}
+ if(k==='animals'){const fx=badBuyRates();if(fx.length)extra+=`<div class="note red">${ic('alert',18)} <b>${fx.length}</b> حيوان سعر الصرف المسجّل لهم يختلف عن سعر يوم الشراء حسب جدول الأسعار (نفس قاعدة الشيت: آخر سعر مسجّل بتاريخ الشراء أو قبله). مثال: ${esc(fx[0].a.tag)} اشتريته ${fmtD(fx[0].a.buyDate)} سعر الجدول بذاك اليوم ${fx[0].ri.rate} وإنت مسجّل ${num(fx[0].a.buyRate)||'فاضي'}. إذا تاريخ الشراء غلط صحّحو من تعديل الحيوان، وإذا صح اضغط الزر. <button class="btn sm" id="fxr">${ic('refresh',16)}صحّحها من جدول الأسعار</button></div><br>`}
  if(k==='feed'){const b=supplierBalances();const ks=Object.keys(b);if(ks.length)extra='<div class="note"><b>حساب الموردين:</b> '+ks.map(s=>`${esc(s)}: ${b[s]>0?'عليّ '+usd(b[s]):b[s]<0?'لي عنده '+usd(-b[s]):'مسدد'}`).join(' · ')+'</div><br>'}
 
  if(k==='treatments'||k==='feed'){const ng=negRows(k);
@@ -99,7 +101,13 @@ export function listView(k){
    else if(!confirm('حذف '+sel.size+' سجل نهائياً؟'))return;
    for(const id of [...sel]){const r=D[k].find(x=>String(x.id)===id);if(r)await dbDel(k,r.id)}
    D[k]=await dbAll(k);const c=sel.size;sel.clear();V.selMode=false;toast('تم حذف '+c);render()}}
+ let lp=null;const lpx=()=>{if(lp){clearTimeout(lp.t);lp=null}};
+ $('#view').onpointerdown=e=>{const r=e.target.closest('.row');if(!r||!r.dataset.id||V.selMode||e.target.closest('[data-e]'))return;lpx();const id=r.dataset.id;
+  lp={x:e.clientX,y:e.clientY,t:setTimeout(()=>{lp=null;V.longTap=1;V.selMode=true;sel.clear();sel.add(id);if(navigator.vibrate)navigator.vibrate(25);listView(k)},450)}};
+ $('#view').onpointermove=e=>{if(lp&&(Math.abs(e.clientX-lp.x)>10||Math.abs(e.clientY-lp.y)>10))lpx()};
+ const lpe=()=>{lpx();if(V.longTap)setTimeout(()=>{V.longTap=0},80)};$('#view').onpointerup=lpe;$('#view').onpointercancel=lpe;$('#view').oncontextmenu=e=>{if(e.target.closest('.row'))e.preventDefault()};
  $('#view').onclick=e=>{const r=e.target.closest('.row');
+  if(V.longTap)return;
   if(V.selMode){if(r&&r.dataset.id){const id=r.dataset.id;sel.has(id)?sel.delete(id):sel.add(id);listView(k)}return}
   const b=e.target.closest('[data-e]');
   if(b)return openForm(k,D[k].find(x=>x.id==b.dataset.e));

@@ -53,19 +53,21 @@ export async function openQRSheet(){
 let scanStream=null;
 function stopScan(){if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}}
 export async function openScan(){
- dlg().innerHTML=`<div class="dl"><h3>${ic('camera',22)} مسح باركود حيوان</h3><div id="scmsg" class="note">...</div><video id="scv" playsinline muted style="width:100%;border-radius:12px;background:#000;display:none"></video>
+ const canCam=window.isSecureContext&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&('BarcodeDetector' in window);
+ const camP=canCam?navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}}).catch(()=>null):null;
+ dlg().innerHTML=`<div class="dl"><h3>${ic('camera',22)} مسح باركود حيوان</h3><div id="scmsg" class="note">جارٍ تشغيل الكاميرا...</div><video id="scv" playsinline muted style="width:100%;border-radius:12px;background:#000;aspect-ratio:4/3;object-fit:cover"></video>
  <div class="f"><label>أو اكتب رقم الحيوان (مثلاً 16 أو E116)</label><input id="scn" autocomplete="off"></div>
- <div class="acts stk"><button class="btn" id="scg">${ic('search',18)} فتح</button><button class="btn ghost" id="scc">إغلاق</button></div></div>`;
+ <div class="acts stk"><button class="btn" id="scg" autofocus>${ic('search',18)} فتح</button><button class="btn ghost" id="scc">إغلاق</button></div></div>`;
  const find=txt=>{const m=String(txt).match(/^FARM:(.+)$/);const t=(m?m[1]:String(txt)).trim();return D.animals.find(a=>a.tag===t)||D.animals.find(a=>String(noOf(a))===t)||D.animals.find(a=>a.tag.toLowerCase()===t.toLowerCase())};
  const go=a=>{stopScan();openAnimal(a)};
  $('#scc',dlg()).onclick=()=>dlg().close();
  $('#scg',dlg()).onclick=()=>{const a=find($('#scn',dlg()).value);a?go(a):toast('ما لقيت هالرقم')};
  $('#scn',dlg()).onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#scg',dlg()).click()}};
  dlg().addEventListener('close',stopScan,{once:true});
- showDlg();const msg=$('#scmsg',dlg());
- if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg.textContent='مسح الكاميرا بيشتغل لما التطبيق يكون على رابط HTTPS (بعد الرفع على GitHub Pages). هلق اكتب الرقم.';return}
- if(!('BarcodeDetector' in window)){msg.textContent='هالمتصفح ما بيدعم قراءة الباركود. استعمل Chrome على الموبايل، أو اكتب الرقم.';return}
- try{const det=new BarcodeDetector({formats:['qr_code']});scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
-  const v=$('#scv',dlg());v.srcObject=scanStream;v.style.display='block';await v.play();msg.textContent='وجّه الكاميرا عالباركود';
+ showDlg();const msg=$('#scmsg',dlg()),hv=()=>{$('#scv',dlg()).style.display='none'};
+ if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg.textContent='مسح الكاميرا بيشتغل لما التطبيق يكون على رابط HTTPS (بعد الرفع على GitHub Pages). هلق اكتب الرقم.';hv();return}
+ if(!('BarcodeDetector' in window)){msg.textContent='هالمتصفح ما بيدعم قراءة الباركود. استعمل Chrome على الموبايل، أو اكتب الرقم.';hv();return}
+ try{const det=new BarcodeDetector({formats:['qr_code']});const st=await camP;if(!st)throw new Error('cam');if(!dlg().open){st.getTracks().forEach(t=>t.stop());return}scanStream=st;
+  const v=$('#scv',dlg());v.srcObject=scanStream;await v.play();msg.textContent='وجّه الكاميرا عالباركود';
   const tick=async()=>{if(!scanStream)return;try{const r=await det.detect(v);if(r.length){const a=find(r[0].rawValue);if(a)return go(a);msg.textContent='باركود غير معروف: '+r[0].rawValue}}catch(e){}setTimeout(tick,300)};tick()}
- catch(e){msg.textContent='ما قدرت أفتح الكاميرا. تأكد إنك سمحت للتطبيق باستعمال الكاميرا.'}}
+ catch(e){hv();msg.textContent='ما قدرت أفتح الكاميرا. تأكد إنك سمحت للتطبيق باستعمال الكاميرا.'}}
