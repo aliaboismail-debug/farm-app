@@ -34,7 +34,7 @@ export function home(){
  ${K('animals','cow',X.inF.length,'في المزرعة')}${K('animals','check',X.sold.length,'المباعة','gold')}
  ${K('weights','trend',X.avgAdg===null?'—':sgn(X.avgAdg)+' كغ','متوسط الزيادة اليومية')}${K('animals','wallet',X.sold.length?usd(X.pf):'—','ربح المباع قبل العلف','gold')}</div>
  <div class="sec">المصاريف</div><div class="kgrid">
- ${K('animals','wallet',usd(X.total),'إجمالي المصاريف (شراء + علف + علاج + تلقيح)','gold')}${K('animals','tag',usd(X.buy),'قيمة الشراء','gold')}
+ ${K('animals','wallet',usd(X.total),'إجمالي المصاريف (شراء + علف + علاج + تلقيح + عمال)','gold')}${K('animals','tag',usd(X.buy),'قيمة الشراء','gold')}
  ${K('feed','wheat',usd(X.feedT),'مشتريات العلف','gold')}${K('treatments','flask',usd(X.tr),'العلاجات (نقد + دين)','gold')}</div>
  <div class="sec">الديون والمدفوعات</div><div class="kgrid">
  ${K('feed','wallet',usd(X.debts),'إجمالي الديون','red')}${K('feed','wheat',usd(X.owed),'عليّ للموردين','red')}

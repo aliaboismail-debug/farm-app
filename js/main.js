@@ -14,7 +14,7 @@ import {fabInit,fabUpdate} from './ui/fab.js';
 import {render,routes} from './ui/shell.js';
 import {doUndo} from './ui/undo.js';
 import {closeSheet,moreOpen} from './ui/more.js';
-routes.home=home;routes.animals=routes.weights=routes.treatments=routes.feed=routes.inseminations=routes.calvings=routes.milk=routes.mixes=routes.rations=listView;
+routes.home=home;routes.animals=routes.weights=routes.treatments=routes.feed=routes.inseminations=routes.calvings=routes.milk=routes.mixes=routes.rations=routes.workers=routes.wlog=listView;
 (async function(){
  try{await openDB();await loadAll()}catch(e){document.body.insertAdjacentHTML('afterbegin','<p class="note">تعذّر فتح قاعدة البيانات. جرّب متصفح آخر.</p>')}
  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();

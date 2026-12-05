@@ -31,6 +31,7 @@ function targetAt(x,y){const t=$('#tabs'),tr=t.getBoundingClientRect(),col=getCo
   bs.forEach((b,i)=>{const r=b.getBoundingClientRect(),c=col?r.top+r.height/2:r.left+r.width/2,d=Math.abs((col?y:x)-c);if(d<best){best=d;idx=i}});
   const el=bs[idx];
   if(el.dataset.s==='more')return drag.from==='bar'?{zone:'more',el}:(NAV.bar.length<BAR_MAX?{zone:'bar',index:NAV.bar.length,el}:null);
+  if(el.dataset.s==='home')return null;
   return{zone:'bar',index:idx,el}}
  if(drag.from==='bar'&&sh&&(inR(sh.getBoundingClientRect(),x,y)||open))return{zone:'more',el:sh};
  return null}
@@ -48,7 +49,7 @@ function endDrag(drop){if(!drag)return;const d=drag;drag=null;clearTimeout(d.t);
    if(nx===NAV||JSON.stringify(nx)===JSON.stringify(NAV)){if(d.tg.zone==='more'&&NAV.bar.length<=1&&NAV.bar.includes(d.id))toast('لازم يضل قسم وحدة على الأقل بالشريط')}
    else{NAV=nx;saveNav(NAV);H.refresh();if(open)paintSheet()}}}}
 export function initNavDrag(){
- document.addEventListener('pointerdown',e=>{if(e.button>0)return;const el=e.target.closest('#tabs button[data-s]:not([data-s=more]),.mtile');if(!el||drag)return;
+ document.addEventListener('pointerdown',e=>{if(e.button>0)return;const el=e.target.closest('#tabs button[data-s]:not([data-s=more]):not([data-s=home]),.mtile');if(!el||drag)return;
   drag={el,id:el.dataset.s,from:el.classList.contains('mtile')?'more':'bar',x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,on:false,mouse:e.pointerType==='mouse'};
   drag.t=setTimeout(()=>{if(drag){document.addEventListener('touchmove',stopTouch,{passive:false});startDrag()}},350);
   document.addEventListener('touchmove',stopTouch,{passive:false})});

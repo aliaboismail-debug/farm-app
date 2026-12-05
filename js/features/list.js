@@ -3,6 +3,9 @@ import {dbAll,dbDel,dbPut,req,tx} from '../data/db.js';
 import {FACC,TACC,feedGroups,negRows,pharmCalc,pharmGroups,supplierBalances,tKind} from '../domain/accounts.js';
 import {adg,buyUSD,byNo,isSold,lastW,noOf,withdrawInfo} from '../domain/animals.js';
 import {breedAll,calvingDue,activeIns} from '../domain/breeding.js';
+import {laborMonthUSD,statusToday,workerBalance,workerMonth} from '../domain/workers.js';
+import {openCows} from './cows.js';
+import {openPayroll} from './payroll.js';
 import {feedMonth,mixCost,rationDay} from '../domain/mixes.js';
 import {milkStats,milkSYP,milkUSD} from '../domain/milk.js';
 import {dueAll} from '../domain/dashboard.js';
@@ -27,7 +30,7 @@ function treatRow(o){const kd=tKind(o),x=DUE.get(o.id),isPay=kd==='دفعة عل
  return `<div class="ico ${KCLS[kd]||''}">${ic(isPay?'wallet':'syringe',20)}</div><div class="main"><b>${isPay?'دفعة على الحساب':esc(o.name)+' <span class="tg">'+esc(o.tag)+'</span>'}${clip(o)}</b>
  <div class="meta">${meta('calendar',fmtD(o.date))}${o.pharmacy?meta('building',esc(o.pharmacy)+(o.pharmLoc?' ('+esc(o.pharmLoc)+')':'')):''}${o.doctor?meta('user',esc(o.doctor)):''}${o.nextDue&&!isPay&&(!x||o.remindOff)?meta('bell',(o.remindOff?'ملغى: ':'القادمة ')+fmtD(o.nextDue)):''}</div>${badge?'<div class="meta">'+badge+'</div>':''}</div>
  <div class="amt"><b>${usd(o.costUSD)}</b>${isPay&&o.paySYP?'<small>'+syp(o.paySYP)+'</small>':''}<span class="pill ${KCLS[kd]||''}">${esc(kd.replace('شراء ','').replace(' على الحساب',''))}</span></div>`}
-const PI={mixes:'flask',rations:'wheat',milk:'drop',inseminations:'heart',calvings:'cow',animals:'cow',weights:'scale',treatments:'syringe',feed:'wheat',rates:'dollar'};
+const PI={workers:'user',wlog:'clock',mixes:'flask',rations:'wheat',milk:'drop',inseminations:'heart',calvings:'cow',animals:'cow',weights:'scale',treatments:'syringe',feed:'wheat',rates:'dollar'};
 const SK={animals:['tag','no','type','breed','seller','notes']};
 const hay=(k,o)=>(SK[k]?SK[k].map(f=>o[f]):Object.entries(o).filter(([f,v])=>f!=='id'&&f!=='att'&&f!=='photo'&&v!==null&&typeof v!=='object'&&!String(v).startsWith('data:')).map(([,v])=>v)).join(' ').toLowerCase();
 let WPREV=new Map();
@@ -37,7 +40,7 @@ function animalRow(o){const w=lastW(o),g=adg(o),sold=isSold(o),wi=withdrawInfo(o
  <div class="meta">${o.breed?meta('tag',esc(o.breed)):''}${g!==null?meta('trend',sgn(g)+' كغ/يوم'):''}${o.buyDate?meta('calendar',fmtD(o.buyDate)):''}</div>${lock?`<div class="meta"><span class="pill late">${ic('lock',13)}سحب لـ ${fmtD(wi.until)}</span></div>`:''}</div>
  <div class="amt"><b>${w?w.w+' كغ':'—'}</b><span class="pill ${sold?'':'cash'}">${sold?'مباع':'في المزرعة'}</span></div>`}
 function weightRow(o){const pv=WPREV.get(o.id),d=pv?num(o.weight)-pv.w:null,days=pv?dayDiff(pv.date,o.date):0;
- return `<div class="ico">${ic('scale',20)}</div><div class="main"><b><span class="tg">${esc(o.tag)}</span>${clip(o)}</b><div class="meta">${meta('calendar',fmtD(o.date))}${d!==null?`<span class="pill ${d>=0?'pay':'late'}">${ic('trend',13)}${sgn(d)} كغ${days>0?' خلال '+days+' يوم':''}</span>`:''}</div></div><div class="amt"><b>${num(o.weight)} كغ</b></div>`}
+ return `<div class="ico">${ic('scale',20)}</div><div class="main"><b><span class="tg">${esc(o.tag)}</span>${clip(o)}</b><div class="meta">${meta('calendar',fmtD(o.date))}${d!==null?`<span class="pill ${d>=0?'pay':'late'}">${ic('trend',13)}${sgn(d)} كغ${days>0?' خلال '+days+' يوم':''}</span>`:''}</div></div><div class="amt"><b>${num(o.weight)} كغ</b>${o.est?'<small>تقديري ±2</small>':''}</div>`}
 function feedRow(o){const c=FACC.cls(o),kg=num(o.kg);
  return `<div class="ico ${c}">${ic('wheat',20)}</div><div class="main"><b>${esc(o.supplier)}${o.item?' <span class="tg">'+esc(o.item)+'</span>':''}${clip(o)}</b><div class="meta">${meta('calendar',fmtD(o.date))}${kg?meta('scale',num(kg)+' كغ'):''}${kg&&num(o.totalUSD)&&c!=='pay'?meta('dollar',usd(num(o.totalUSD)/kg)+'/كغ'):''}</div></div><div class="amt"><b>${usd(o.totalUSD)}</b>${o.paySYP?'<small>'+syp(o.paySYP)+'</small>':''}<span class="pill ${c}">${esc(String(o.kind||'').replace('شراء ',''))}</span></div>`}
 const BAL=()=>new Map(breedAll().map(x=>[x.kind+x.id,x]));
@@ -52,7 +55,12 @@ function calvRow(o){return `<div class="ico pay">${ic('cow',20)}</div><div class
 function milkRow(o){return `<div class="ico cash">${ic('drop',20)}</div><div class="main"><b>${num(o.kg)} كغ <span class="tg">${esc(o.tag||'الكل')}</span></b><div class="meta">${meta('calendar',fmtD(o.date))}${meta('dollar',syp(o.priceSYP)+'/كغ')}${o.buyer?meta('building',esc(o.buyer)):''}</div></div><div class="amt"><b>${usd(milkUSD(o))}</b><small>${syp(milkSYP(o))}</small></div>`}
 function mixRow(o){const m=mixCost(o);return `<div class="ico gold">${ic('flask',20)}</div><div class="main"><b>${esc(o.name)}</b><div class="meta">${meta('calendar',fmtD(o.date))}${meta('list',(o.ing||[]).length+' مكوّن')}${meta('scale',Math.round(m.kg*100)/100+' كغ')}</div><div class="meta">${esc((o.ing||[]).map(i=>i.item).filter(Boolean).join('، '))}</div></div><div class="amt"><b>${usd(m.perKg)}/كغ</b><small>${usd(m.usd)}</small></div>`}
 function ratRow(o){const x=rationDay(o,o.date||today()),stop=!(num(o.kgPerDay)>0);return `<div class="ico ${stop?'':'pay'}">${ic('wheat',20)}</div><div class="main"><b><span class="tg">${esc(o.tag)}</span> ${esc(o.mix||'')}</b><div class="meta">${meta('calendar','من '+fmtD(o.date))}${stop?'':meta('scale',num(o.kgPerDay)+' كغ/يوم')}</div></div><div class="amt">${stop?'<span class="pill late">توقف</span>':'<b>'+usd(x.usd)+'</b><small>باليوم للرأس</small>'}</div>`}
+function workerRow(o){const b=workerBalance(o),st=statusToday(o),m=workerMonth(o,today().slice(0,7));
+ return `<div class="ico ${st==='حاضر'?'pay':''}">${ic('user',20)}</div><div class="main"><b>${esc(o.name)}${o.age?' <span class="tg">'+esc(o.age)+'</span>':''}</b><div class="meta">${meta('dollar',syp(o.salary)+'/شهر')}${meta('calendar','من '+fmtD(o.startDate))}<span class="pill ${st==='حاضر'?'pay':'late'}">${esc(st)}</span></div><div class="meta">هالشهر: ${syp(m.accrual)}</div></div><div class="amt"><b>${syp(Math.abs(b.bal))}</b><small>${b.bal<0?'سلفة عليه':'مستحق له'}</small></div>`}
+function wlogRow(o){const money=o.kind==='خصم'||o.kind==='دفعة';return `<div class="ico ${o.kind==='دفعة'?'pay':o.kind==='خصم'?'late':''}">${ic(o.kind==='دفعة'?'wallet':o.kind==='عطلة'?'calendar':'clock',20)}</div><div class="main"><b><span class="tg">${esc(o.worker)}</span> ${esc(o.kind)}</b><div class="meta">${meta('calendar',fmtD(o.date))}${o.kind==='يوم جزئي'?meta('clock','اشتغل '+num(o.frac)*100+'%'):''}${o.notes?meta('list',esc(o.notes)):''}</div></div><div class="amt">${money?'<b>'+syp(o.amount)+'</b>':''}</div>`}
 function rowHTML(k,o){
+ if(k==='workers')return workerRow(o);
+ if(k==='wlog')return wlogRow(o);
  if(k==='mixes')return mixRow(o);
  if(k==='rations')return ratRow(o);
  if(k==='milk')return milkRow(o);
@@ -93,8 +101,10 @@ export function listView(k){
  if(k==='feed'){const mo=today().slice(0,7),B=supplierBalances(),owe=Object.values(B).filter(x=>x>0).reduce((m,x)=>m+x,0),mon=D.feed.filter(o=>FACC.cls(o)!=='pay'&&(o.date||'').startsWith(mo)),mc=mon.reduce((m,o)=>m+num(o.totalUSD),0),mk=mon.reduce((m,o)=>m+num(o.kg),0);
   const F=[['all','الكل'],['debt','دين'],['cash','نقدي'],['pay','دفعات']];
   hdr=`<div class="kpis"><div class="kpi"><small>تكلفة هذا الشهر</small><b>${usd(mc)}</b></div><div class="kpi ${owe>0.005?'bad':''}"><small>عليّ للموردين</small><b>${usd(owe)}</b></div><div class="kpi"><small>كمية الشهر</small><b>${Math.round(mk).toLocaleString('en-US')} كغ</b></div></div><div class="fchips">${F.map(([v,l])=>`<button type="button" class="chip ${V.fFilter===v?'on':''}" data-ff="${v}">${l}</button>`).join('')}</div>`}
+ if(k==='workers'||k==='wlog'){const ym=today().slice(0,7),ws=D.workers.filter(w=>statusToday(w)==='حاضر').length,acc=D.workers.reduce((s,w)=>s+workerMonth(w,ym).accrual,0),bal=D.workers.reduce((s,w)=>s+workerBalance(w).bal,0);
+  hdr=`<div class="kpis"><div class="kpi"><small>عمال حاليين</small><b>${ws}</b></div><div class="kpi"><small>مستحق هالشهر</small><b>${syp(acc)}</b></div><div class="kpi"><small>الرصيد المستحق</small><b>${syp(bal)}</b></div></div><div class="kpis"><div class="kpi"><small>تكلفة الشهر بالدولار</small><b>${usd(laborMonthUSD())}</b></div></div><button type="button" class="btn ghost" id="prl" style="width:100%;margin:8px 0">${ic('table',18)} كشف الرواتب</button><div class="seg">${[['workers','العمال ('+D.workers.length+')'],['wlog','السجل ('+D.wlog.length+')']].map(([v,l])=>`<button type="button" data-bk="${v}" class="${k===v?'on':''}">${l}</button>`).join('')}</div>`}
  if(k==='mixes'||k==='rations'){const F=feedMonth();hdr=`<div class="kpis"><div class="kpi"><small>خلطات</small><b>${new Set(D.mixes.map(m=>m.name)).size}</b></div><div class="kpi"><small>علف موزّع هالشهر</small><b>${Math.round(F.kg).toLocaleString('en-US')} كغ</b></div><div class="kpi"><small>تكلفته</small><b>${usd(F.usd)}</b></div></div>`}
- if(k==='milk'){const M=milkStats();hdr=`<div class="kpis"><div class="kpi"><small>كمية هالشهر</small><b>${Math.round(M.kg).toLocaleString('en-US')} كغ</b></div><div class="kpi"><small>دخل هالشهر</small><b>${usd(M.usd)}</b></div><div class="kpi"><small>متوسط سعر الكغ</small><b>${M.avgSYP?syp(M.avgSYP):'—'}</b></div></div>`}
+ if(k==='milk'){const M=milkStats();hdr=`<div class="kpis"><div class="kpi"><small>كمية هالشهر</small><b>${Math.round(M.kg).toLocaleString('en-US')} كغ</b></div><div class="kpi"><small>دخل هالشهر</small><b>${usd(M.usd)}</b></div><div class="kpi"><small>متوسط سعر الكغ</small><b>${M.avgSYP?syp(M.avgSYP):'—'}</b></div></div><button type="button" class="btn ghost" id="cwl" style="width:100%;margin:8px 0">${ic('chart',18)} ربحية الأبقار (حليب مقابل علف)</button>`}
  if(k==='inseminations'||k==='calvings'||k==='milk'){const ac=activeIns(),al=[...BA.values()],cl=al.filter(x=>x.kind==='calving'),late=al.filter(x=>x.late>0).length,soon=cl.filter(x=>x.late<=0&&x.late>=-30).length,yr=today().slice(0,4);
   if(k!=='milk')hdr=k==='inseminations'?`<div class="kpis"><div class="kpi"><small>حوامل / منتظرة</small><b>${ac.length}</b></div><div class="kpi ${late?'bad':''}"><small>تنبيهات متأخرة</small><b>${late}</b></div><div class="kpi"><small>ولادات خلال 30 يوم</small><b>${soon}</b></div></div>`:`<div class="kpis"><div class="kpi"><small>إجمالي الولادات</small><b>${D.calvings.length}</b></div><div class="kpi"><small>ولادات هالسنة</small><b>${D.calvings.filter(c=>(c.date||'').startsWith(yr)).length}</b></div><div class="kpi"><small>مواليد نافقة</small><b>${D.calvings.filter(c=>c.status==='نافق').length}</b></div></div>`;
   hdr+=`<div class="seg">${[['inseminations','تلقيحات ('+D.inseminations.length+')'],['calvings','ولادات ('+D.calvings.length+')'],['milk','حليب ('+D.milk.length+')']].map(([v,l])=>`<button type="button" data-bk="${v}" class="${k===v?'on':''}">${l}</button>`).join('')}</div>`}
@@ -105,6 +115,8 @@ export function listView(k){
  <div class="list">${items.map(o=>{const on=sel.has(String(o.id));return `<div class="row ${on?'sel':''}" data-id="${o.id}">${V.selMode?`<input type="checkbox" class="ck" ${on?'checked':''} tabindex="-1">`:''}${rowHTML(k,o)}${V.selMode?'':`<button class="btn ghost sm ebtn" data-e="${o.id}" aria-label="تعديل">${ic('edit',18)}</button>`}</div>`}).join('')||'<p class="empty">ما في سجلات بعد</p>'}</div>`;
  $('#q').oninput=e=>{V.query=e.target.value;const p=e.target.selectionStart;listView(k);const q=$('#q');q.focus();q.setSelectionRange(p,p)};
  $('#add').onclick=()=>openForm(k);
+ const cwl=document.getElementById('cwl');if(cwl)cwl.onclick=()=>openCows();
+ const prl=document.getElementById('prl');if(prl)prl.onclick=()=>openPayroll();
  document.querySelectorAll('[data-bk]').forEach(b=>b.onclick=()=>{if(V.tab===b.dataset.bk)return;V.tab=b.dataset.bk;V.query='';render()});
  document.querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>{V.tFilter=b.dataset.tf;listView(k)});
  document.querySelectorAll('[data-ff]').forEach(b=>b.onclick=()=>{V.fFilter=b.dataset.ff;listView(k)});

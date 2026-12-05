@@ -10,7 +10,8 @@ export const ENT={
   {k:'saleDate',l:'تاريخ البيع (فاضي = بالمزرعة)',t:'date'},{k:'saleWeight',l:'وزن البيع (كغ)',t:'number'},
   {k:'buyer',l:'المشتري',t:'text'},{k:'salePriceSYP',l:'سعر البيع (ل.س)',t:'number'},{k:'saleRate',l:'سعر الصرف يوم البيع',t:'number'},{k:'notes',l:'ملاحظات',t:'textarea'}]},
  weights:{title:'الأوزان',one:'وزنة',fields:[
-  {k:'date',l:'التاريخ',t:'date',req:1,d:today},{k:'tag',l:'رقم الحيوان',t:'tag',req:1},{k:'weight',l:'الوزن (كغ)',t:'number',req:1}]},
+  {k:'date',l:'التاريخ',t:'date',req:1,d:today},{k:'tag',l:'رقم الحيوان',t:'tag',req:1},{k:'weight',l:'الوزن بالميزان (كغ) — اتركو فاضي إذا بدك المعادلة',t:'number'},
+  {k:'chest',l:'محيط الصدر (سم) — للمعادلة',t:'number'},{k:'len',l:'طول الحيوان (سم) — للمعادلة',t:'number'}]},
  treatments:{title:'العلاجات واللقاحات',one:'علاج',fields:[
   {k:'date',l:'التاريخ',t:'date',req:1,d:today},{k:'kind',l:'نوع الحركة',t:'select',o:['شراء نقدي','شراء دين','دفعة على الحساب'],d:()=>'شراء دين',nb:1},
   {k:'tag',l:'رقم الحيوان (أو الكل)',t:'tag',all:1},{k:'name',l:'اللقاح / الدواء',t:'text'},
@@ -39,6 +40,15 @@ export const ENT={
  rations:{title:'توزيع العلف',one:'توزيع',fields:[
   {k:'date',l:'من تاريخ',t:'date',req:1,d:today},{k:'tag',l:'الحيوان (أو الكل)',t:'tag',all:1,req:1},
   {k:'mix',l:'الخلطة',t:'mix',req:1},{k:'kgPerDay',l:'كغ باليوم للرأس (0 = توقف)',t:'number',req:1}]},
+ workers:{title:'العمال',one:'عامل',fields:[
+  {k:'name',l:'اسم العامل',t:'text',req:1},{k:'age',l:'العمر / الفئة (مثلاً 10-15 أو 20-30)',t:'text'},
+  {k:'salary',l:'الراتب الشهري (ل.س) — لشهر كامل بدون أيام عطلة',t:'number',req:1},{k:'startDate',l:'تاريخ البدء',t:'date',req:1,d:today},
+  {k:'offPaid',l:'الجمعة والأعياد مدفوعة؟',t:'select',o:['لا','نعم'],d:()=>'لا'},{k:'notes',l:'ملاحظات',t:'textarea'}]},
+ wlog:{title:'سجل العمال',one:'سجل',fields:[
+  {k:'date',l:'التاريخ',t:'date',req:1,d:today},{k:'worker',l:'العامل (أو الكل للعطلة)',t:'worker',req:1},
+  {k:'kind',l:'نوع السجل',t:'select',o:['حالة: حاضر','حالة: إجازة','حالة: انتهت الخدمة','يوم جزئي','خصم','دفعة','عطلة'],d:()=>'يوم جزئي'},
+  {k:'frac',l:'الجزء اللي اشتغلو من اليوم (0 = غياب)',t:'select',o:['0','0.25','0.5','0.75'],d:()=>'0.5'},
+  {k:'amount',l:'المبلغ (ل.س)',t:'number'},{k:'notes',l:'ملاحظات / السبب',t:'text'}]},
  rates:{title:'أسعار الصرف',one:'سعر',fields:[
   {k:'date',l:'التاريخ',t:'date',req:1,d:today},{k:'rate',l:'ل.س مقابل 1$',t:'number',req:1}]}
 };

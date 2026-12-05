@@ -1,5 +1,6 @@
 /* بطاقة الحيوان */
 import {adg,buyUSD,isSold,profitBeforeFeed,saleUSD,treatUSDa,weightsOf,withdrawInfo} from '../domain/animals.js';
+import {cowMilk} from '../domain/milk.js';
 import {feedOf} from '../domain/mixes.js';
 import {calvingDue,activeIns} from '../domain/breeding.js';
 import {ic} from '../ui/icons.js';
@@ -22,6 +23,7 @@ export function openAnimal(a){
  ${a.notes?'<div class="note">'+esc(a.notes)+'</div>':''}
  <small>الأوزان: ${w.map(x=>fmtD(x.date)+' = '+x.w).join(' ، ')||'لا يوجد'}</small>
  ${(()=>{const ins=D.inseminations.filter(i=>i.tag===a.tag).sort((x,y)=>x.date.localeCompare(y.date)),cv=D.calvings.filter(c=>c.tag===a.tag),ac=activeIns().filter(i=>i.tag===a.tag);return (ins.length||cv.length)?'<small>التلقيح: '+(ins.map(i=>fmtD(i.date)+' ('+esc(i.result||'بانتظار الفحص')+')').join(' ، ')||'لا يوجد')+'</small>'+(ac.length?'<div class="note">'+ic('heart',16)+' الولادة المتوقعة: '+fmtD(calvingDue(ac[ac.length-1].date))+'</div>':'')+(cv.length?'<small>الولادات: '+cv.map(c=>fmtD(c.date)+(c.calfTag?' ← '+esc(c.calfTag):'')).join(' ، ')+'</small>':''):''})()}
+ ${(()=>{const c=cowMilk(a);return c?'<div class="note">'+ic('drop',16)+' <b>الحليب والعلف:</b> '+Math.round(c.kg)+' كغ حليب = '+usd(c.inc)+(c.hasFeed?' · علف موزّع '+usd(c.feed)+' · <b>الصافي '+usd(c.net)+'</b> · تكلفة علف الكغ '+usd(c.perKg):' · (سجّل توزيع علف لهالبقرة لحساب الصافي)')+'</div>':''})()}
  <small>العلاجات: ${tr.map(t=>fmtD(t.date)+' '+esc(t.name)).join(' ، ')||'لا يوجد'}</small>
  <div class="acts"><button class="btn" id="e1">${ic('edit',18)} تعديل</button><button class="btn gold" id="w1">${ic('scale',18)} وزنة</button><button class="btn ghost" id="q1">${ic('qr',18)} QR</button><button class="btn ghost" id="c1">إغلاق</button></div></div>`;
  $('#c1',dlg()).onclick=()=>dlg().close();$('#q1',dlg()).onclick=()=>openQR(a);$('#e1',dlg()).onclick=()=>openForm('animals',a);

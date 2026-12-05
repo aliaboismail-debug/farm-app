@@ -14,6 +14,7 @@ import {dateBad,fieldHTML,wireDt} from '../ui/fields.js';
 import {render} from '../ui/shell.js';
 import {openPhoto} from './photos.js';
 import {ATT,attachHTML,wireAttach} from '../ui/attach.js';
+import {estWeight,FORMULA_TOL} from '../domain/formula.js';
 import {openMix} from './mixes.js';
 import {openQR} from './qr.js';
 import {openFeedPay,openPay} from './statements.js';
@@ -63,6 +64,9 @@ export function openForm(k,item){
  const att=[...((item&&item.att)||[])];if(ATT[k])wireAttach(form,att,ATT[k]);
  if(k==='treatments'){const PER=[[/طباق/,90],[/دمي/,90],[/رباعي/,90],[/فيتامين/,30]];const nm=form.name,rd=form.remindDays;if(!item)nm.addEventListener('change',()=>{if(rd.value)return;const m=PER.find(p=>p[0].test(nm.value));if(m){rd.value=m[1];toast('اقترحت تنبيه بعد '+m[1]+' يوم (تقدر تعدّله أو تمسحه)')}});
   const ph=form.pharmacy;const fill=()=>{const r=D.treatments.filter(t=>(t.pharmacy||'').trim()===ph.value.trim()).pop();if(r){if(!form.pharmLoc.value)form.pharmLoc.value=r.pharmLoc||'';if(!form.pharmPhone.value)form.pharmPhone.value=r.pharmPhone||''}};ph.addEventListener('change',fill);ph.addEventListener('blur',fill)}
+ if(k==='wlog'){const vis=()=>{const kd=form.kind.value;form.frac.closest('.f').hidden=kd!=='يوم جزئي';form.amount.closest('.f').hidden=!(kd==='خصم'||kd==='دفعة')};form.kind.onchange=vis;vis()}
+ if(k==='weights'){const box=document.createElement('div');box.className='note';box.id='estw';form.chest.closest('.f').parentNode.insertBefore(box,form.len.closest('.f').nextSibling);
+  const up=()=>{const ew=estWeight(form.chest.value,form.len.value);box.innerHTML=ew?`الوزن بالمعادلة: <b>${ew} كغ</b> (±${FORMULA_TOL} كغ)${num(form.weight.value)>0?' — بيننحفظ وزن الميزان':''}`:'اكتب محيط الصدر والطول بالسنتيمتر وبتشوف الوزن التقديري هون';};form.chest.oninput=form.len.oninput=form.weight.oninput=up;up()}
  if(k==='milk'&&!item){const l=D.milk.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')||a.id-b.id).pop();if(l){if(!form.priceSYP.value)form.priceSYP.value=l.priceSYP||'';if(!form.buyer.value)form.buyer.value=l.buyer||''}}
  if(k==='animals'){form.tag.addEventListener('input',()=>{const n=parseNo(form.tag.value);if(n!==null)form.no.value=n});const bd=form.buyDate,br=form.buyRate,sd=form.saleDate,sr=form.saleRate;
   const hint=(inp,dateEl,priceName)=>{const box=document.createElement('small');box.className='rh';inp.closest('.f').appendChild(box);
@@ -84,8 +88,19 @@ export function openForm(k,item){
    if(n.saleDate&&n.buyDate&&n.saleDate<n.buyDate){e.preventDefault();return toast('تاريخ البيع أقدم من تاريخ الشراء — راجع اليوم والشهر')}
    if(n.saleDate){const wi=withdrawInfo(n);if(wi&&wi.until>n.saleDate&&!confirm('فترة سحب «'+wi.name+'» بتنتهي '+fmtD(wi.until)+'، وتاريخ البيع '+fmtD(n.saleDate)+' قبلها. أكمل؟')){e.preventDefault();return}}}
   if(k==='weights'){const a=D.animals.find(x=>x.tag===n.tag);
+   if(!(num(n.weight)>0)){const ew=estWeight(n.chest,n.len);if(!ew){e.preventDefault();return toast('اكتب الوزن بالميزان، أو محيط الصدر وطول الحيوان للمعادلة')}n.weight=ew;n.est=1}else n.est=0;
    if(a&&a.buyDate&&n.date<a.buyDate){e.preventDefault();return toast('تاريخ الوزنة ('+fmtD(n.date)+') أقدم من تاريخ شراء الحيوان ('+fmtD(a.buyDate)+') — راجع اليوم والشهر')}
    if(n.date>today()&&!confirm('تاريخ الوزنة بالمستقبل. متأكد؟')){e.preventDefault();return}}
+  if(k==='workers'){if(!n.name){e.preventDefault();return toast('اكتب اسم العامل')}
+   if(D.workers.some(x=>x.name===n.name&&x.id!==o.id)){e.preventDefault();return toast('في عامل بنفس الاسم — فرّق بينهم (مثلاً أضف حرف)')}
+   if(!(num(n.salary)>0)){e.preventDefault();return toast('اكتب الراتب الشهري')}
+   if(item&&o.name!==n.name)for(const r of D.wlog.filter(x=>x.worker===o.name)){r.worker=n.name;await dbPut('wlog',r)}}
+  if(k==='wlog'){if(!n.worker){e.preventDefault();return toast('اختر العامل')}
+   if(n.kind==='عطلة'){}else if(n.worker==='الكل'){e.preventDefault();return toast('«الكل» للعطلة بس — اختر عامل')}
+   else if(!D.workers.some(x=>x.name===n.worker)){e.preventDefault();return toast('العامل غير موجود')}
+   const wk=D.workers.find(x=>x.name===n.worker);if(wk&&n.date<wk.startDate&&n.kind!=='دفعة'){e.preventDefault();return toast('التاريخ أقدم من تاريخ بدء العامل ('+fmtD(wk.startDate)+')')}
+   if(n.kind==='خصم'||n.kind==='دفعة'){if(!(num(n.amount)>0)){e.preventDefault();return toast('اكتب المبلغ')}n.frac=''}
+   else{n.amount='';if(n.kind==='يوم جزئي'){if(n.frac===''||n.frac===undefined){e.preventDefault();return toast('اختر الجزء اللي اشتغلو')}}else n.frac=''}}
   if(k==='rations'&&!D.mixes.length){e.preventDefault();return toast('سجّل خلطة أول (من زر الخلطات)')}
   if((k==='inseminations'||k==='calvings')&&!n.tag){e.preventDefault();return toast('اختر الحيوان')}
   if(k==='calvings'){const mo=D.animals.find(x=>x.tag===n.tag);if(mo&&mo.buyDate&&n.date<mo.buyDate){e.preventDefault();return toast('تاريخ الولادة أقدم من تاريخ شراء الأم — راجع اليوم والشهر')}}
@@ -105,5 +120,5 @@ export function openForm(k,item){
   if(fee>0&&!item){await dbPut('treatments',{date:n.date,kind:n.kind,tag:'الكل',name:'أجرة الدكتور',doctor:n.doctor||'',costUSD:fee,pharmacy:n.pharmacy||'',pharmLoc:n.pharmLoc||'',pharmPhone:n.pharmPhone||''})}
   let calfMsg='';if(k==='calvings'&&!item&&n.calfTag&&n.status!=='نافق'&&!D.animals.some(x=>x.tag===n.calfTag)){const ri=rateInfo(n.date);await dbPut('animals',{tag:n.calfTag,no:parseNo(n.calfTag)??nextNo(),type:n.sex==='أنثى'?'بكيرة':'عجل',buyDate:n.date,buyWeight:n.calfWeight||'',buyRate:ri?ri.rate:(num(S.rate)||''),notes:'مولود من '+n.tag});calfMsg=' وانضاف «'+n.calfTag+'» كحيوان جديد';D.animals=await dbAll('animals')}
   D[k]=await dbAll(k);if(k==='animals'){D.weights=await dbAll('weights');D.treatments=await dbAll('treatments')}toast('تم الحفظ'+calfMsg);render();if(k==='animals'&&!item){const na=D.animals.find(x=>x.tag===n.tag);if(na)setTimeout(()=>openQR(na,true),450)}};
- const del=$('#del',dlg());if(del)del.onclick=async()=>{await dbDel(k,o.id);D[k]=await dbAll(k);dlg().close();toast('تم الحذف');render()};
+ const del=$('#del',dlg());if(del)del.onclick=async()=>{if(k==='workers')for(const r of D.wlog.filter(x=>x.worker===o.name))await dbDel('wlog',r.id);await dbDel(k,o.id);D.wlog=await dbAll('wlog');D[k]=await dbAll(k);dlg().close();toast('تم الحذف');render()};
  showDlg()}
