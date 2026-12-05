@@ -13,6 +13,7 @@ import {$,dlg} from './ui/dom.js';
 import {fabInit,fabUpdate} from './ui/fab.js';
 import {render,routes} from './ui/shell.js';
 import {doUndo} from './ui/undo.js';
+import {closeSheet,moreOpen} from './ui/more.js';
 routes.home=home;routes.animals=routes.weights=routes.treatments=routes.feed=routes.inseminations=routes.calvings=routes.milk=routes.mixes=routes.rations=listView;
 (async function(){
  try{await openDB();await loadAll()}catch(e){document.body.insertAdjacentHTML('afterbegin','<p class="note">تعذّر فتح قاعدة البيانات. جرّب متصفح آخر.</p>')}
@@ -20,7 +21,7 @@ routes.home=home;routes.animals=routes.weights=routes.treatments=routes.feed=rou
  $('#btnSettings').onclick=()=>openSettings(false);$('#btnUndo').onclick=doUndo;$('#btnBack').onclick=goBack;
  dlg().addEventListener('close',()=>{dlg().dataset.first='';if(V.popClosing){V.popClosing=false;syncBack();return}V.skipPop++;history.back();syncBack()});
  lbInit();
- window.addEventListener('popstate',()=>{if(V.skipPop){V.skipPop--;return}if($('#lb').open){V.lbPop=true;$('#lb').close();return}if(dlg().open){V.popClosing=true;dlg().close();return}if(stack.length){V.tab=stack.pop();V.query='';render()}syncBack()});
+ window.addEventListener('popstate',()=>{if(V.skipPop){V.skipPop--;return}if(moreOpen()){closeSheet(true);return}if($('#lb').open){V.lbPop=true;$('#lb').close();return}if(dlg().open){V.popClosing=true;dlg().close();return}if(stack.length){V.tab=stack.pop();V.query='';render()}syncBack()});
  render();fabInit();fabUpdate();
  requestAnimationFrame(()=>$('#splash').classList.add('hide'));
  if(!S.farmName)setTimeout(()=>openSettings(true),500);

@@ -2,6 +2,7 @@
 import {APPV} from '../config.js';
 import {ic} from '../ui/icons.js';
 import {makeBackup,parseBackup,restoreBackup} from '../data/backup.js';
+import {resetNavOrder} from '../ui/more.js';
 import {setSet} from '../data/db.js';
 import {downloadBlob} from '../services/share.js';
 import {esc,num,stamp,today} from '../domain/format.js';
@@ -19,10 +20,11 @@ export function openSettings(first){dlg().dataset.first=first?'1':'';
  ${first?'':`<label class="chk"><input type="checkbox" name="sa" ${S.spAuto===false?'':'checked'}> تحديث الدولار تلقائياً مرتين باليوم (بعد 6 ص و2 ظ)</label>`}
  <div class="acts"><button class="btn" value="ok">${ic('save',18)} حفظ</button>${first?'':'<button class="btn ghost" value="cancel" formnovalidate>إلغاء</button>'}</div>
  ${first?'':`<hr><div class="acts"><button type="button" class="btn ghost" id="rt">${ic('dollar',18)} أسعار الصرف</button><button type="button" class="btn ghost" id="hp">ℹ️ مساعدة وتواصل</button><button type="button" class="btn ghost" id="ex">${ic('download',18)} نسخة احتياطية</button><button type="button" class="btn ghost" id="xl">${ic('table',18)} تصدير Excel</button><label class="btn ghost" style="margin:0">${ic('upload',18)} استرجاع<input type="file" id="im" accept=".json" hidden></label></div><small>البيانات محفوظة على هالجهاز. خد نسخة احتياطية دورياً.</small>`}
+ ${first?'':`<button type="button" class="btn ghost" id="nvr" style="width:100%;margin-top:10px">${ic('refresh',18)} استعادة ترتيب الأقسام الافتراضي</button>`}
  <small>الإصدار ${APPV} · تطوير: م. علي إسماعيل شريدة</small></form>`;
  const f=$('form',dlg());
  f.onsubmit=async e=>{if(e.submitter&&e.submitter.value!=='ok')return;await setSet('farmName',f.farm.value.trim());await setSet('ownerName',f.owner.value.trim());await setSet('rate',num(f.rate.value)||154.75);if(f.sa)await setSet('spAuto',f.sa.checked);renderHeader();toast('تم الحفظ');render()};
- if(!first){$('#rt',dlg()).onclick=()=>openRates();$('#hp',dlg()).onclick=openHelp;$('#xl',dlg()).onclick=exportXlsx;
+ if(!first){$('#rt',dlg()).onclick=()=>openRates();$('#hp',dlg()).onclick=openHelp;$('#nvr',dlg()).onclick=()=>{resetNavOrder();toast('رجع ترتيب الأقسام الافتراضي')};$('#xl',dlg()).onclick=exportXlsx;
   $('#ex',dlg()).onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;setTimeout(()=>{b.disabled=false},2500);const out=await makeBackup(),n='farm-backup-'+today()+'-'+stamp()+'.json';
    downloadBlob(new Blob([JSON.stringify(out)],{type:'application/json'}),n);toast('انحفظت النسخة الاحتياطية «'+n+'» بمجلد التنزيلات')};
   $('#im',dlg()).onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const j=parseBackup(await file.text());if(!confirm('استرجاع النسخة بيستبدل كل البيانات الحالية. متأكد؟'))return;
