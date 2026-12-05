@@ -171,3 +171,4 @@ header#top #farmTitle,header#top #ownerTitle{display:block;white-space:nowrap;ov
 .lh{display:block;color:var(--mut);font-size:12px;line-height:1.5;margin-top:5px}
 .dl .f.full .lh{margin-top:6px}
 .dt{grid-template-columns:56px 1fr 74px;gap:6px}.dt select{padding-inline:8px}.dt input{padding-inline:8px;text-align:center}
+.ingr{display:grid;grid-template-columns:1fr 70px 70px 40px;gap:6px;margin:6px 0}.ingr input{min-width:0}

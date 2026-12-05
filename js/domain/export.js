@@ -3,6 +3,8 @@ import {D} from '../state.js';
 import {pharmData,supplierBalances} from './accounts.js';
 import {adg,buyUSD,byNo,isSold,lastW,noOf,profitBeforeFeed,saleUSD,treatUSDa} from './animals.js';
 import {calvingDue} from './breeding.js';
+import {milkSYP,milkUSD} from './milk.js';
+import {mixCost} from './mixes.js';
 import {ENT} from './entities.js';
 import {num} from './format.js';
 function exportRows(k,extraCols){const E=ENT[k];const F=E.fields.filter(f=>f.k!=='docFee');
@@ -22,5 +24,8 @@ export function exportSheets(){
   {name:'الموردين',rows:sp},
   {name:'التلقيح',rows:exportRows('inseminations',[['الولادة المتوقعة',i=>calvingDue(i.date)]])},
   {name:'الولادات',rows:exportRows('calvings')},
+  {name:'الحليب',rows:exportRows('milk',[['الإجمالي ل.س',o=>Math.round(milkSYP(o))],['الإجمالي $',o=>rnd(milkUSD(o))]])},
+  {name:'الخلطات',rows:[['الخلطة','التاريخ','المادة','كغ','$/كغ','المجموع $']].concat(D.mixes.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')).flatMap(m=>(m.ing||[]).map(i=>[m.name,m.date,i.item,num(i.kg),num(i.usd),rnd(num(i.kg)*num(i.usd))]).concat([[m.name,m.date,'الإجمالي',rnd(mixCost(m).kg),rnd(mixCost(m).perKg),rnd(mixCost(m).usd)]])))},
+  {name:'توزيع العلف',rows:exportRows('rations')},
   {name:'أسعار الصرف',rows:exportRows('rates')}];
  return sheets}

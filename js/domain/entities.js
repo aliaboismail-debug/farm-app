@@ -31,6 +31,14 @@ export const ENT={
   {k:'date',l:'تاريخ الولادة',t:'date',req:1,d:today},{k:'tag',l:'رقم الأم',t:'tag',req:1},
   {k:'sex',l:'جنس المولود',t:'select',o:['ذكر','أنثى']},{k:'calfTag',l:'وسم المولود (إذا كتبتو بينضاف كحيوان جديد)',t:'text'},
   {k:'calfWeight',l:'وزن المولود (كغ)',t:'number'},{k:'status',l:'حالة المولود',t:'select',o:['حي','نافق'],d:()=>'حي'},{k:'notes',l:'ملاحظات',t:'textarea'}]},
+ milk:{title:'الحليب',one:'تسجيل حليب',fields:[
+  {k:'date',l:'التاريخ',t:'date',req:1,d:today},{k:'tag',l:'رقم البقرة (أو الكل)',t:'tag',all:1},
+  {k:'kg',l:'الكمية (كغ)',t:'number',req:1},{k:'priceSYP',l:'سعر الكغ (ل.س)',t:'number',req:1},
+  {k:'buyer',l:'المشتري / المعمل',t:'text'},{k:'notes',l:'ملاحظات',t:'textarea'}]},
+ mixes:{title:'الخلطات',one:'خلطة',fields:[{k:'name',l:'اسم الخلطة',t:'text',req:1},{k:'date',l:'التاريخ',t:'date',req:1,d:today},{k:'notes',l:'ملاحظات',t:'textarea'}]},
+ rations:{title:'توزيع العلف',one:'توزيع',fields:[
+  {k:'date',l:'من تاريخ',t:'date',req:1,d:today},{k:'tag',l:'الحيوان (أو الكل)',t:'tag',all:1,req:1},
+  {k:'mix',l:'الخلطة',t:'mix',req:1},{k:'kgPerDay',l:'كغ باليوم للرأس (0 = توقف)',t:'number',req:1}]},
  rates:{title:'أسعار الصرف',one:'سعر',fields:[
   {k:'date',l:'التاريخ',t:'date',req:1,d:today},{k:'rate',l:'ل.س مقابل 1$',t:'number',req:1}]}
 };
