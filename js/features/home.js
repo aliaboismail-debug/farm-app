@@ -10,6 +10,7 @@ import {ic,ltr} from '../ui/icons.js';
 import {nav} from '../ui/shell.js';
 import {openScan} from './qr.js';
 import {openAlerts} from './alerts.js';
+import {stockAlerts} from '../domain/stock.js';
 import {openFetchRate,openRates} from './rates.js';
 import {openHelp} from './settings.js';
 const ODL0=()=>overdue();
@@ -29,7 +30,7 @@ export function home(){
   if(X.F.some(v=>v>0))charts+=CH('مشتريات الأعلاف','شهرياً بالدولار',barChart({title:'مشتريات الأعلاف',labels:L,fmt:m2,series:[{n:'علف',c:Y,v:X.F}]}));
   if(X.cnt.some(v=>v>0))charts+=CH('تطور أعداد الحيوانات','عدد الرؤوس بنهاية كل شهر',lineChart({title:'أعداد الحيوانات',labels:L,values:X.cnt,unit:'رأس'}));
   if(X.S.some(v=>v>0))charts+=CH('المبيعات مقابل المشتريات','شهرياً بالدولار',barChart({title:'المبيعات مقابل المشتريات',labels:L,fmt:m2,series:[{n:'مشتريات',c:G,v:X.B},{n:'مبيعات',c:Y,v:X.S}]}),legend([[G,'مشتريات'],[Y,'مبيعات']]))}
- $('#view').innerHTML=`<h2>لوحة القيادة</h2><button type="button" class="scanbar" data-go="scan">${ic('qr',22)}<span>مسح باركود حيوان</span><small>فتح الكاميرا</small></button>${hero}${rateCard}${ODL.length?`<div class="alert" data-go="alerts">${ic('alert',26)}<div><b>${ODL.length} جرعة / دواء متأخر عن موعده</b><small>التفاصيل</small></div></div>`:''}${BR.length?`<div class="alert" data-go="alerts">${ic('heart',26)}<div><b>${BR.length} تنبيه تكاثر (فحص حمل / ولادة)</b><small>التفاصيل</small></div></div>`:''}
+ $('#view').innerHTML=`<h2>لوحة القيادة</h2><button type="button" class="scanbar" data-go="scan">${ic('qr',22)}<span>مسح باركود حيوان</span><small>فتح الكاميرا</small></button>${hero}${rateCard}${ODL.length?`<div class="alert" data-go="alerts">${ic('alert',26)}<div><b>${ODL.length} جرعة / دواء متأخر عن موعده</b><small>التفاصيل</small></div></div>`:''}${stockAlerts().length?`<div class="alert" data-go="stock">${ic('flask',26)}<div><b>${stockAlerts().length} تنبيه مخزون أدوية (نقص / انتهاء)</b><small>التفاصيل</small></div></div>`:''}${BR.length?`<div class="alert" data-go="alerts">${ic('heart',26)}<div><b>${BR.length} تنبيه تكاثر (فحص حمل / ولادة)</b><small>التفاصيل</small></div></div>`:''}
  <div class="sec">الحيوانات</div><div class="kgrid">
  ${K('animals','cow',X.inF.length,'في المزرعة')}${K('animals','check',X.sold.length,'المباعة','gold')}
  ${K('weights','trend',X.avgAdg===null?'—':sgn(X.avgAdg)+' كغ','متوسط الزيادة اليومية')}${K('animals','wallet',X.sold.length?usd(X.pf):'—','ربح المباع قبل العلف','gold')}</div>

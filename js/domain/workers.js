@@ -1,12 +1,11 @@
-/* العمال (مطابق لملف الشيت v30): الاستحقاق اليومي، الحالات، التأخير، المكافآت، السلف، الخصومات، الدفعات، التكلفة بالدولار (بدون واجهة).
-   أنواع الدوام: «مع عطلة» (الراتب لشهر كامل ÷ أيام الشهر، الجمعة والأعياد بدون أجر) · «طول الشهر بدون عطلة» (كل الأيام مدفوعة)
-   · «أيام العمل فقط» (الراتب مقابل أيام العمل: ÷ (أيام الشهر − الجمعة − الأعياد)) · «مياومة» (الحقل = أجر اليوم).
-   «حالة: إجازة/انتهت الخدمة» توقف الأجر لحد ما ترجع «حاضر» · «حالة: مرضي» أجرها نسبة (افتراضياً 0) · «يوم جزئي» (0 .. 1) بيحل مكان اليوم (1 = دوام يوم جمعة/عيد)
-   · «تأخير» (ساعات) بيخصم نسبة من أجر اليوم نفسه حسب الجدول · «تعديل الراتب» (الراتب الجديد من تاريخ معيّن، الأيام القديمة بسعرها القديم)
-   · ما في استحقاق للمستقبل ولا قبل تاريخ البدء */
+/* العمال (مطابق للشيت v30 مع توضيح صاحب المزرعة): الراتب الشهري يتقسم حسب أيام الشهر الفعلية (28/30/31) وحسب نوع الدوام:
+   «مع عطلة»: الراتب ÷ أيام العمل بالشهر (بدون الجمع والأعياد) · «بدون عطلة»: الراتب ÷ كل أيام الشهر وكل الأيام دوام · «مياومة»: الحقل = أجر اليوم.
+   الدوام الكامل = الراتب الكامل بأي شهر. «حالة: إجازة/انتهت الخدمة» توقف الأجر لحد ما ترجع «حاضر» · «حالة: مرضي» أجرها نسبة (إعدادات)
+   · «يوم جزئي» (0 .. 1) بيحل مكان اليوم (1 = دوام يوم جمعة/عيد) · «تأخير» (ساعات) بيخصم نسبة من أجر اليوم حسب الجدول (إعدادات)
+   · «تعديل الراتب» (الراتب الجديد من تاريخ معيّن، الأيام القديمة بسعرها القديم) · ما في استحقاق للمستقبل ولا قبل تاريخ البدء */
 import {D,S} from '../state.js';
 import {addDays,num,today} from './format.js';
-export const MODES=['مع عطلة','أيام العمل فقط','طول الشهر بدون عطلة','مياومة'];
+export const MODES=['مع عطلة','بدون عطلة','مياومة'];
 export const KINDS=['حالة: حاضر','حالة: إجازة','حالة: مرضي','حالة: انتهت الخدمة','يوم جزئي','تأخير','مكافأة','خصم','سلفة','خصم سلفة','دفعة','تعديل الراتب','عطلة'];
 export const MONEY_KINDS=['مكافأة','خصم','سلفة','خصم سلفة','دفعة','تعديل الراتب'];
 export const LATE_DEFAULT='1:10, 2:20, 3:35, 4:50';
@@ -18,7 +17,7 @@ const ymOf=d=>d.slice(0,7);
 const dim=ym=>{const[y,m]=ym.split('-').map(Number);return new Date(y,m,0).getDate()};
 const lastDay=ym=>ym+'-'+String(dim(ym)).padStart(2,'0');
 export const isFriday=d=>new Date(d+'T00:00:00').getDay()===5;
-export const modeOf=w=>w.offMode||(w.offPaid==='نعم'?'طول الشهر بدون عطلة':'مع عطلة');
+export const modeOf=w=>{const m=w.offMode;if(m==='أيام العمل فقط')return 'مع عطلة';if(m==='طول الشهر بدون عطلة')return 'بدون عطلة';return m||(w.offPaid==='نعم'?'بدون عطلة':'مع عطلة')};
 export function months(from,to){const out=[];let y=+from.slice(0,4),m=+from.slice(5,7);const ye=+to.slice(0,4),me=+to.slice(5,7);while(y<ye||(y===ye&&m<=me)){out.push(y+'-'+String(m).padStart(2,'0'));if(++m>12){m=1;y++}}return out}
 export const latePct=h=>{let p=0;for(const[a,b]of lateTable())if(h>=a)p=b;return p};
 /* فهرس سجلات عامل */
@@ -35,11 +34,11 @@ function workDays(ym,ix){let c=ix.wd.get(ym);if(c!==undefined)return c;const n=d
 export function dayInfo(w,d,ix=index(w)){const none={f:0,pay:0,rate:0,k:''};if(!w.startDate||d<w.startDate||d>today())return none;
  const mode=modeOf(w),stt=statusOn(ix,d);if(stt==='انتهت الخدمة')return{...none,k:'انتهت الخدمة'};
  let f,why='';if(ix.part.has(d)){f=ix.part.get(d);why='غياب'}
- else if(mode!=='طول الشهر بدون عطلة'&&(isFriday(d)||ix.hol.has(d))){f=0;why=ix.hol.has(d)?'عطلة رسمية':'جمعة'}
+ else if(mode!=='بدون عطلة'&&(isFriday(d)||ix.hol.has(d))){f=0;why=ix.hol.has(d)?'عطلة رسمية':'جمعة'}
  else if(stt==='إجازة'){f=0;why='إجازة'}else if(stt==='مرضي'){f=sickPct();why='مرضي'}else f=1;
  if(!f)return{...none,k:why};
  const ym=ymOf(d),sal=salaryOn(w,d,ix);let rate;
- if(mode==='مياومة')rate=sal;else if(mode==='أيام العمل فقط')rate=sal/(workDays(ym,ix)||dim(ym));else rate=sal/dim(ym);
+ if(mode==='مياومة')rate=sal;else if(mode==='مع عطلة')rate=sal/(workDays(ym,ix)||dim(ym));else rate=sal/dim(ym);
  const h=ix.late.get(d)||0;return{f,pay:f*rate*(1-(h>0?latePct(h):0)),rate,k:f===1?'دوام':(why==='مرضي'?'مرضي':'دوام جزئي'),late:h}}
 export const dayPay=(w,d,ix=index(w))=>dayInfo(w,d,ix).pay;
 const sumIn=(L,ym)=>L.filter(r=>ymOf(r.date||'')===ym).reduce((s,r)=>s+num(r.amount),0);

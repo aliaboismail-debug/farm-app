@@ -3,7 +3,7 @@ export const SECTIONS=[
  {id:'home',icon:'home',label:'الرئيسية',tab:'home',tabs:['home']},
  {id:'animals',icon:'cow',label:'عجول وبقر',tab:'animals',tabs:['animals']},
  {id:'weights',icon:'scale',label:'الأوزان',tab:'weights',tabs:['weights']},
- {id:'treatments',icon:'flask',label:'العلاجات',tab:'treatments',tabs:['treatments']},
+ {id:'treatments',icon:'flask',label:'العلاجات',tab:'treatments',tabs:['treatments','stock']},
  {id:'production',icon:'heart',label:'الإنتاج',tab:'inseminations',tabs:['inseminations','calvings','milk']},
  {id:'workers',icon:'user',label:'العمال',tab:'workers',tabs:['workers','wlog']},
  {id:'feed',icon:'wheat',label:'العلف',tab:'feed',tabs:['feed','rations']}];

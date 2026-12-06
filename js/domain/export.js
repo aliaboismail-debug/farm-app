@@ -5,6 +5,7 @@ import {adg,buyUSD,byNo,isSold,lastW,noOf,profitBeforeFeed,saleUSD,treatUSDa} fr
 import {calvingDue} from './breeding.js';
 import {milkSYP,milkUSD} from './milk.js';
 import {mixCost} from './mixes.js';
+import {stockSummary} from './stock.js';
 import {workerBalance,workerMonth} from './workers.js';
 import {ENT} from './entities.js';
 import {num,today} from './format.js';
@@ -21,6 +22,8 @@ export function exportSheets(){
   {name:'الأوزان',rows:exportRows('weights')},
   {name:'العلاجات',rows:exportRows('treatments',[['سعر الصرف يوم الدفع',t=>t.payRate||''],['المدفوع بالليرة',t=>t.paySYP||'']])},
   {name:'الصيدليات',rows:ph},
+  {name:'مخزون الأدوية',rows:[['الصنف','الرصيد','الوحدة','حد أدنى','متوسط التكلفة $','قيمة المخزون $','أقرب انتهاء']].concat(stockSummary().map(x=>[x.item,rnd(x.qty),x.unit,x.min||'',rnd(x.avg),rnd(x.valueUSD),x.nextExp]))},
+  {name:'حركات المخزون',rows:exportRows('stock')},
   {name:'العلف',rows:exportRows('feed')},
   {name:'الموردين',rows:sp},
   {name:'التلقيح',rows:exportRows('inseminations',[['الولادة المتوقعة',i=>calvingDue(i.date)]])},
