@@ -2,6 +2,7 @@
 import {byNo,isSold} from '../domain/animals.js';
 import {MONTHS,esc} from '../domain/format.js';
 import {D} from '../state.js';
+import {feedItems} from '../domain/mixes.js';
 import {$} from './dom.js';
 export function wireDt(form){form.querySelectorAll('.dt').forEach(w=>{const h=form[w.dataset.k],dd=$('.dd',w),mm=$('.mm',w),yy=$('.yy',w);
   const upd=()=>{const d=+dd.value,m=+mm.value,y=+yy.value;let v='';
@@ -19,8 +20,9 @@ export function fieldHTML(f,v,k){const [LM,LH]=splitL(f.l||'');
   return `<div class="f"><label>${esc(LM)}</label><input name="${f.k}" type="${f.t==='tel'?'tel':'text'}" autocomplete="off" list="dl_${f.k}" value="${esc(val)}"><datalist id="dl_${f.k}">${L.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>${lh(LH)}</div>`}
  if(f.t==='select')inp=`<select name="${f.k}"><option value=""></option>${f.o.map(o=>`<option ${o===val?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
  else if(f.t==='tag'){const tags=D.animals.filter(a=>!isSold(a)||a.tag===val).sort(byNo).map(a=>a.tag);inp=`<select name="${f.k}"><option value=""></option>${f.all?'<option '+(val==='الكل'?'selected':'')+'>الكل</option>':''}${tags.map(t=>`<option ${t===val?'selected':''}>${esc(t)}</option>`).join('')}</select>`}
+ else if(f.t==='breed'){const L=[...new Set([...f.list,...D.animals.map(a=>(a.breed||'').trim()).filter(Boolean),...(val?[String(val)]:[])])];inp=`<select name="${f.k}"><option value=""></option>${L.map(t=>`<option ${t===val?'selected':''}>${esc(t)}</option>`).join('')}<option value="__new">＋ سلالة جديدة…</option></select><input name="breedNew" autocomplete="off" placeholder="اكتب اسم السلالة الجديدة" hidden style="margin-top:6px">`}
  else if(f.t==='worker'){const nm=[...new Set(D.workers.map(w=>w.name))].concat(['الكل']);inp=`<select name="${f.k}"><option value=""></option>${nm.map(t=>`<option ${t===val?'selected':''}>${esc(t)}</option>`).join('')}</select>`}
- else if(f.t==='mix'){const nm=[...new Set(D.mixes.map(m=>m.name))];inp=`<select name="${f.k}"><option value=""></option>${nm.map(t=>`<option ${t===val?'selected':''}>${esc(t)}</option>`).join('')}</select>`}
+ else if(f.t==='mix'){const nm=[...new Set([...feedItems(),...D.mixes.map(m=>m.name),...(val?[String(val)]:[])])];inp=`<select name="${f.k}"><option value=""></option>${nm.map(t=>`<option ${t===val?'selected':''}>${esc(t)}</option>`).join('')}</select>`}
  else if(f.t==='textarea')inp=`<textarea name="${f.k}" rows="2" autocomplete="off">${esc(val)}</textarea>`;
- else inp=`<input name="${f.k}" autocomplete="off" type="${f.t==='number'?'number':f.t}" ${f.t==='number'?'min="0" step="any" inputmode="decimal"':''} value="${esc(val)}" ${f.list?'list="dl_'+f.k+'"':''} ${f.sup?'list="dl_sup"':''} ${f.req?'required':''}>`+(f.list?`<datalist id="dl_${f.k}">${f.list.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`:'')+(f.sup?`<datalist id="dl_sup">${[...new Set(D.feed.map(x=>x.supplier))].map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`:'');
+ else inp=`<input name="${f.k}" autocomplete="off" type="${f.t==='number'?'number':f.t}" ${f.t==='number'?'min="0" step="any" inputmode="decimal"':''} value="${esc(val)}" ${f.list?'list="dl_'+f.k+'"':''} ${f.sup?'list="dl_sup"':''} ${f.itm?'list="dl_itm"':''} ${f.req?'required':''}>`+(f.list?`<datalist id="dl_${f.k}">${f.list.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`:'')+(f.itm?`<datalist id="dl_itm">${[...new Set(D.feed.map(x=>String(x.item||'').trim()).filter(Boolean))].map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`:'')+(f.sup?`<datalist id="dl_sup">${[...new Set(D.feed.map(x=>x.supplier))].map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`:'');
  return `<div class="f"><label>${esc(LM)}${f.req?' *':''}</label>${inp}${lh(LH)}</div>`}

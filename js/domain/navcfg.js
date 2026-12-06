@@ -6,7 +6,7 @@ export const SECTIONS=[
  {id:'treatments',icon:'flask',label:'العلاجات',tab:'treatments',tabs:['treatments']},
  {id:'production',icon:'heart',label:'الإنتاج',tab:'inseminations',tabs:['inseminations','calvings','milk']},
  {id:'workers',icon:'user',label:'العمال',tab:'workers',tabs:['workers','wlog']},
- {id:'feed',icon:'wheat',label:'العلف',tab:'feed',tabs:['feed','mixes','rations']}];
+ {id:'feed',icon:'wheat',label:'العلف',tab:'feed',tabs:['feed','rations']}];
 export const BAR_MAX=4;
 export const DEFAULT_NAV={bar:['home','animals','weights','treatments'],more:['production','feed']};
 const IDS=SECTIONS.map(s=>s.id);

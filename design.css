@@ -193,3 +193,7 @@ nav#tabs button.dropt::after{content:attr(data-hint);position:absolute;top:-26px
 body.navdrag nav#tabs{overflow:visible}
 @media(min-width:760px){#msh{inset-inline:auto;inset-inline-start:112px;width:420px;border-radius:24px;bottom:20px}}
 .dgh:not(.mtile){border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:700 11.5px inherit;font-family:inherit;color:var(--g);background:#fff}
+
+/* لا سحب-للتحديث: التطبيق مو متصفح */
+html,body{overscroll-behavior-y:none}
+#view,#more .msh{overscroll-behavior-y:contain}

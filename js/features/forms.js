@@ -4,8 +4,9 @@ import {ic} from '../ui/icons.js';
 import {tKind} from '../domain/accounts.js';
 import {nextNo,noOf,parseNo,withdrawInfo} from '../domain/animals.js';
 import {ENT} from '../domain/entities.js';
-import {addDays,esc,fmtD,num,today,usd} from '../domain/format.js';
-import {rateInfo} from '../domain/rates.js';
+import {addDays,esc,fmtD,num,syp,today,usd} from '../domain/format.js';
+import {curRate,rateInfo,rateOn} from '../domain/rates.js';
+import {modeOf,MONEY_KINDS} from '../domain/workers.js';
 import {resizePhoto} from '../services/images.js';
 import {D,S,V,sel} from '../state.js';
 import {showDlg} from '../ui/dialog.js';
@@ -16,6 +17,7 @@ import {openPhoto} from './photos.js';
 import {ATT,attachHTML,wireAttach} from '../ui/attach.js';
 import {estWeight,FORMULA_TOL} from '../domain/formula.js';
 import {openMix} from './mixes.js';
+import {feedItems,feedPrice,rationPrice} from '../domain/mixes.js';
 import {openQR} from './qr.js';
 import {openFeedPay,openPay} from './statements.js';
 export function openBulk(k){
@@ -42,6 +44,7 @@ export function openBulk(k){
   for(const r of recs)await dbPut(k,r);
   D[k]=await dbAll(k);sel.clear();V.selMode=false;dlg().close();toast('تم تعديل '+recs.length);render()}
  showDlg()}
+const fullNote=b=>{const w=document.createElement('div');w.className='f full';w.appendChild(b);return w};
 export function openForm(k,item){
  if(k==='mixes')return openMix(item);
  if(k==='feed'&&item&&(item.kind==='دفعة'||item.kind==='سلفة'))return openFeedPay(item.supplier,item);
@@ -64,9 +67,22 @@ export function openForm(k,item){
  const att=[...((item&&item.att)||[])];if(ATT[k])wireAttach(form,att,ATT[k]);
  if(k==='treatments'){const PER=[[/طباق/,90],[/دمي/,90],[/رباعي/,90],[/فيتامين/,30]];const nm=form.name,rd=form.remindDays;if(!item)nm.addEventListener('change',()=>{if(rd.value)return;const m=PER.find(p=>p[0].test(nm.value));if(m){rd.value=m[1];toast('اقترحت تنبيه بعد '+m[1]+' يوم (تقدر تعدّله أو تمسحه)')}});
   const ph=form.pharmacy;const fill=()=>{const r=D.treatments.filter(t=>(t.pharmacy||'').trim()===ph.value.trim()).pop();if(r){if(!form.pharmLoc.value)form.pharmLoc.value=r.pharmLoc||'';if(!form.pharmPhone.value)form.pharmPhone.value=r.pharmPhone||''}};ph.addEventListener('change',fill);ph.addEventListener('blur',fill)}
- if(k==='wlog'){const vis=()=>{const kd=form.kind.value;form.frac.closest('.f').hidden=kd!=='يوم جزئي';form.amount.closest('.f').hidden=!(kd==='خصم'||kd==='دفعة')};form.kind.onchange=vis;vis()}
+ if(k==='wlog'){const lab=form.amount.closest('.f').querySelector('label,span,small');const vis=()=>{const kd=form.kind.value;form.frac.closest('.f').hidden=kd!=='يوم جزئي';const am=kd==='تأخير'||MONEY_KINDS.includes(kd);form.amount.closest('.f').hidden=!am;
+   const t=kd==='تأخير'?'ساعات التأخير (1 = خصم 10% · 2 = 20% · 3 = 35% · 4+ = 50% من أجر اليوم)':kd==='تعديل الراتب'?'الراتب الجديد (ل.س) — من هذا التاريخ':'المبلغ (ل.س)';if(lab)lab.firstChild.textContent=t};form.kind.onchange=vis;vis()}
+ if(k==='rations'){const box=document.createElement('div');box.className='note';form.price.closest('.f').after(fullNote(box));const up=()=>{const it=form.mix.value,d=form.date.value||today(),man=num(form.price.value),f=it?feedPrice(it,d):null,kg=num(form.kgPerDay.value);const pk=man>0?man:it?rationPrice({mix:it},d):0;box.innerHTML=it?(pk>0?'سعر الكغ <b>'+usd(pk)+'</b> '+(man>0?'(يدوي)':f?'(آخر تسجيل '+fmtD(f.date)+(f.supplier?' — '+esc(f.supplier):'')+')':'(من خلطة قديمة)')+(kg>0?' · كلفة الرأس باليوم <b>'+usd(pk*kg)+'</b>':''):'ما في سعر لهالمادة — سجّل شراءها بتبويب خلطات أو اكتب سعر يدوي'):'اختر العلف وبتشوف سعر الكغ هون'};form.mix.onchange=form.date.onchange=form.price.oninput=form.kgPerDay.oninput=up;up()}
+ if(k==='animals'&&form.breed){const bn=form.breedNew;form.breed.onchange=()=>{bn.hidden=form.breed.value!=='__new';if(!bn.hidden)bn.focus()}}
+ if(k==='workers'){if(item&&!item.offMode)form.offMode.value=modeOf(item);
+  const box=document.createElement('div');box.className='note';box.id='wsal';form.salary.closest('.f').after(fullNote(box));
+  const up=()=>{const sal=num(form.salary.value),r=curRate()||1,md=form.offMode.value,dm=new Date(+today().slice(0,4),+today().slice(5,7),0).getDate();
+   if(!(sal>0)){box.textContent='اكتب الراتب وبتشوف قيمته بالدولار هون';return}
+   const mon=md==='مياومة'?sal*30:sal;let h='';
+   if(md==='مياومة')h='أجر اليوم '+Math.round(sal).toLocaleString('en-US')+' ل.س ≈ '+usd(sal/r)+' · شهر 30 يوم ≈ '+usd(mon/r);
+   else h='الراتب الشهري ≈ <b>'+usd(sal/r)+'</b> (بسعر اليوم '+r+') · أجر اليوم ≈ '+Math.round(sal/(md==='أيام العمل فقط'?26:dm)).toLocaleString('en-US')+' ل.س';
+   if(sal>=500000&&r<1000)h+='<br>⚠️ المبلغ كبير بالنسبة لسعر الصرف ('+r+' ل.س للدولار، ليرة جديدة). إذا قصدك بالليرة القديمة اكتب المبلغ ÷ 100 ('+Math.round(sal/100).toLocaleString('en-US')+')';
+   box.innerHTML=h};form.salary.oninput=form.offMode.onchange=up;up()}
  if(k==='weights'){const box=document.createElement('div');box.className='note';box.id='estw';form.chest.closest('.f').parentNode.insertBefore(box,form.len.closest('.f').nextSibling);
   const up=()=>{const ew=estWeight(form.chest.value,form.len.value);box.innerHTML=ew?`الوزن بالمعادلة: <b>${ew} كغ</b> (±${FORMULA_TOL} كغ)${num(form.weight.value)>0?' — بيننحفظ وزن الميزان':''}`:'اكتب محيط الصدر والطول بالسنتيمتر وبتشوف الوزن التقديري هون';};form.chest.oninput=form.len.oninput=form.weight.oninput=up;up()}
+ if(k==='milk'){const box=document.createElement('div');box.className='note';form.priceSYP.closest('.f').after(fullNote(box));const up=()=>{const d=form.date.value||today(),r=rateOn(d)||curRate()||1,p=num(form.priceSYP.value),kg=num(form.kg.value);if(!(p>0)){box.textContent='اكتب سعر الكغ بالليرة السورية (الجديدة، نفس مقياس جدول الأسعار) وبتشوف قيمته بالدولار';return}let h='سعر الكغ ≈ <b>'+usd(p/r)+'</b> (بسعر صرف '+r+')'+(kg>0?' · الإجمالي '+syp(p*kg)+' ≈ <b>'+usd(p*kg/r)+'</b>':'');if(p/r>3)h+='<br>⚠️ السعر عالي كتير ('+usd(p/r)+' للكغ). إذا قصدك بالليرة القديمة اكتب '+Math.round(p/100).toLocaleString('en-US')+' (÷100)';box.innerHTML=h};form.priceSYP.oninput=form.kg.oninput=form.date.onchange=up;up()}
  if(k==='milk'&&!item){const l=D.milk.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')||a.id-b.id).pop();if(l){if(!form.priceSYP.value)form.priceSYP.value=l.priceSYP||'';if(!form.buyer.value)form.buyer.value=l.buyer||''}}
  if(k==='animals'){form.tag.addEventListener('input',()=>{const n=parseNo(form.tag.value);if(n!==null)form.no.value=n});const bd=form.buyDate,br=form.buyRate,sd=form.saleDate,sr=form.saleRate;
   const hint=(inp,dateEl,priceName)=>{const box=document.createElement('small');box.className='rh';inp.closest('.f').appendChild(box);
@@ -91,6 +107,7 @@ export function openForm(k,item){
    if(!(num(n.weight)>0)){const ew=estWeight(n.chest,n.len);if(!ew){e.preventDefault();return toast('اكتب الوزن بالميزان، أو محيط الصدر وطول الحيوان للمعادلة')}n.weight=ew;n.est=1}else n.est=0;
    if(a&&a.buyDate&&n.date<a.buyDate){e.preventDefault();return toast('تاريخ الوزنة ('+fmtD(n.date)+') أقدم من تاريخ شراء الحيوان ('+fmtD(a.buyDate)+') — راجع اليوم والشهر')}
    if(n.date>today()&&!confirm('تاريخ الوزنة بالمستقبل. متأكد؟')){e.preventDefault();return}}
+  if(k==='animals'&&n.breed==='__new'){n.breed=(form.breedNew.value||'').trim().replace(/\s+/g,' ');if(!n.breed){e.preventDefault();return toast('اكتب اسم السلالة الجديدة أو اختر من القائمة')}}
   if(k==='workers'){if(!n.name){e.preventDefault();return toast('اكتب اسم العامل')}
    if(D.workers.some(x=>x.name===n.name&&x.id!==o.id)){e.preventDefault();return toast('في عامل بنفس الاسم — فرّق بينهم (مثلاً أضف حرف)')}
    if(!(num(n.salary)>0)){e.preventDefault();return toast('اكتب الراتب الشهري')}
@@ -99,9 +116,9 @@ export function openForm(k,item){
    if(n.kind==='عطلة'){}else if(n.worker==='الكل'){e.preventDefault();return toast('«الكل» للعطلة بس — اختر عامل')}
    else if(!D.workers.some(x=>x.name===n.worker)){e.preventDefault();return toast('العامل غير موجود')}
    const wk=D.workers.find(x=>x.name===n.worker);if(wk&&n.date<wk.startDate&&n.kind!=='دفعة'){e.preventDefault();return toast('التاريخ أقدم من تاريخ بدء العامل ('+fmtD(wk.startDate)+')')}
-   if(n.kind==='خصم'||n.kind==='دفعة'){if(!(num(n.amount)>0)){e.preventDefault();return toast('اكتب المبلغ')}n.frac=''}
+   if(n.kind==='تأخير'||MONEY_KINDS.includes(n.kind)){if(!(num(n.amount)>0)){e.preventDefault();return toast(n.kind==='تأخير'?'اكتب ساعات التأخير':'اكتب المبلغ')}n.frac=''}
    else{n.amount='';if(n.kind==='يوم جزئي'){if(n.frac===''||n.frac===undefined){e.preventDefault();return toast('اختر الجزء اللي اشتغلو')}}else n.frac=''}}
-  if(k==='rations'&&!D.mixes.length){e.preventDefault();return toast('سجّل خلطة أول (من زر الخلطات)')}
+  if(k==='rations'){if(!feedItems().length&&!D.mixes.length){e.preventDefault();return toast('سجّل شراء علف أول (تبويب خلطات) مع الكمية والمبلغ')}if(n.price!==''&&!(num(n.price)>0)){e.preventDefault();return toast('السعر اليدوي لازم يكون أكبر من صفر أو اتركو فاضي')}}
   if((k==='inseminations'||k==='calvings')&&!n.tag){e.preventDefault();return toast('اختر الحيوان')}
   if(k==='calvings'){const mo=D.animals.find(x=>x.tag===n.tag);if(mo&&mo.buyDate&&n.date<mo.buyDate){e.preventDefault();return toast('تاريخ الولادة أقدم من تاريخ شراء الأم — راجع اليوم والشهر')}}
   if(k==='treatments'){const kd=n.kind||'شراء دين';n.kind=kd;

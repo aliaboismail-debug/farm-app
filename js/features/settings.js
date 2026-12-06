@@ -7,6 +7,7 @@ import {setSet} from '../data/db.js';
 import {downloadBlob} from '../services/share.js';
 import {esc,num,stamp,today} from '../domain/format.js';
 import {S} from '../state.js';
+import {LATE_DEFAULT,lateTable} from '../domain/workers.js';
 import {showDlg} from '../ui/dialog.js';
 import {$,dlg,toast} from '../ui/dom.js';
 import {render,renderHeader} from '../ui/shell.js';
@@ -17,13 +18,14 @@ export function openSettings(first){dlg().dataset.first=first?'1':'';
  <div class="f"><label>اسم المزرعة</label><input name="farm" autocomplete="off" value="${esc(S.farmName)}" placeholder="مثلاً: مزرعة الشريدة" ${first?'required':''}></div>
  <div class="f"><label>اسم المالك</label><input name="owner" autocomplete="off" value="${esc(S.ownerName)}"></div>
  <div class="f"><label>سعر الصرف الافتراضي (ل.س مقابل 1$)</label><input name="rate" autocomplete="off" type="number" step="any" value="${esc(S.rate)}"></div>
+ ${first?'':`<div class="f"><label>أجر يوم المرضي (% من أجر اليوم)</label><input name="wsick" type="number" min="0" max="100" step="any" inputmode="decimal" value="${esc(S.wSickPct||0)}"><small class="lh">0 = بدون أجر، 100 = أجر كامل</small></div><div class="f"><label>خصم التأخير (ساعات:نسبة%)</label><input name="wlate" value="${esc(S.wLate||LATE_DEFAULT)}"><small class="lh">مثال: 1:10, 2:20, 3:35, 4:50 — يعني ساعة تأخير = خصم 10% من أجر اليوم</small></div>`}
  ${first?'':`<label class="chk"><input type="checkbox" name="sa" ${S.spAuto===false?'':'checked'}> تحديث الدولار تلقائياً مرتين باليوم (بعد 6 ص و2 ظ)</label>`}
  <div class="acts"><button class="btn" value="ok">${ic('save',18)} حفظ</button>${first?'':'<button class="btn ghost" value="cancel" formnovalidate>إلغاء</button>'}</div>
  ${first?'':`<hr><div class="acts"><button type="button" class="btn ghost" id="rt">${ic('dollar',18)} أسعار الصرف</button><button type="button" class="btn ghost" id="hp">ℹ️ مساعدة وتواصل</button><button type="button" class="btn ghost" id="ex">${ic('download',18)} نسخة احتياطية</button><button type="button" class="btn ghost" id="xl">${ic('table',18)} تصدير Excel</button><label class="btn ghost" style="margin:0">${ic('upload',18)} استرجاع<input type="file" id="im" accept=".json" hidden></label></div><small>البيانات محفوظة على هالجهاز. خد نسخة احتياطية دورياً.</small>`}
  ${first?'':`<button type="button" class="btn ghost" id="nvr" style="width:100%;margin-top:10px">${ic('refresh',18)} استعادة ترتيب الأقسام الافتراضي</button>`}
  <small>الإصدار ${APPV} · تطوير: م. علي إسماعيل شريدة</small></form>`;
  const f=$('form',dlg());
- f.onsubmit=async e=>{if(e.submitter&&e.submitter.value!=='ok')return;await setSet('farmName',f.farm.value.trim());await setSet('ownerName',f.owner.value.trim());await setSet('rate',num(f.rate.value)||154.75);if(f.sa)await setSet('spAuto',f.sa.checked);renderHeader();toast('تم الحفظ');render()};
+ f.onsubmit=async e=>{if(e.submitter&&e.submitter.value!=='ok')return;if(f.wlate&&f.wlate.value.trim()&&lateTable(f.wlate.value).length<2){e.preventDefault();return toast('جدول التأخير غير صالح: اكتبو هيك 1:10, 2:20')}await setSet('farmName',f.farm.value.trim());await setSet('ownerName',f.owner.value.trim());await setSet('rate',num(f.rate.value)||154.75);if(f.sa)await setSet('spAuto',f.sa.checked);if(f.wsick){const v=parseFloat(f.wsick.value);await setSet('wSickPct',v>=0&&v<=100?v:0);await setSet('wLate',f.wlate.value.trim()||LATE_DEFAULT)}renderHeader();toast('تم الحفظ');render()};
  if(!first){$('#rt',dlg()).onclick=()=>openRates();$('#hp',dlg()).onclick=openHelp;$('#nvr',dlg()).onclick=()=>{resetNavOrder();toast('رجع ترتيب الأقسام الافتراضي')};$('#xl',dlg()).onclick=exportXlsx;
   $('#ex',dlg()).onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;setTimeout(()=>{b.disabled=false},2500);const out=await makeBackup(),n='farm-backup-'+today()+'-'+stamp()+'.json';
    downloadBlob(new Blob([JSON.stringify(out)],{type:'application/json'}),n);toast('انحفظت النسخة الاحتياطية «'+n+'» بمجلد التنزيلات')};
