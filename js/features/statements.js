@@ -10,7 +10,7 @@ import {showDlg} from '../ui/dialog.js';
 import {$,dlg,toast} from '../ui/dom.js';
 import {dateBad,fieldHTML,wireDt} from '../ui/fields.js';
 import {render} from '../ui/shell.js';
-const pm={mode:'last',custom:''};
+const pm={mode:'last',custom:'',cmp:false};
 const pmLabel=R=>R.mode==='day'?'سعر يوم كل حركة':R.mode==='custom'?'سعر محدد وقت الحساب: '+syp(R.vr):'آخر سعر: '+syp(R.vr);
 const ST={
  pharm:{title:ic('building',22)+' كشف حساب صيدلية',noun:'الصيدلية',allTxt:'كل الصيدليات',acc:TACC,groups:pharmGroups,empty:'ما في حركات صيدليات بعد',
@@ -38,14 +38,15 @@ function openStmt(key,sel){
  <div class="pt"><b>${esc(farmName())}</b><br>${all?'<b>'+cf.allTxt+'</b>':cf.noun+': <b>'+esc(p.name)+'</b> '+(p.loc?'· '+esc(p.loc):'')+' '+(p.phone?'· '+ic('phone',13)+' '+esc(p.phone):'')}<br><small>تاريخ الكشف: ${fmtD(today())} · أساس السعر: ${esc(pmLabel(R))}</small></div>
  ${rows.some(t=>cf.acc.amt(t)<0)?'<div class="note red">'+ic('alert',16)+' في سجلات بمبلغ سالب بهالكشف، فالأرقام غير دقيقة. صحّحها من القائمة (زر «عرض السالبة»).</div>':''}
  <div class="tbw"><table class="tb"><tr><th>التاريخ</th><th>البيان</th><th>النوع</th><th>$</th><th>السعر</th><th>ل.س</th></tr>
- ${rows.map(t=>{const pay=cf.acc.cls(t)==='pay';return `<tr><td>${fmtD(t.date)}</td><td>${cf.desc(t,pay)}${all?' <small>('+esc(cf.who(t))+')</small>':''}</td><td>${esc(cf.kind(t).replace('شراء ','').replace(' على الحساب',''))}</td><td>${cf.acc.amt(t).toFixed(2)}</td><td>${num(R.rowRate[t.id]).toLocaleString('en-US',{maximumFractionDigits:2})}</td><td>${Math.round(num(R.rowSYP[t.id])).toLocaleString('en-US')}</td></tr>`}).join('')}</table></div>
+ ${rows.map(t=>{const pay=cf.acc.cls(t)==='pay';return `<tr><td>${fmtD(t.date)}</td><td>${cf.desc(t,pay)}${all?' <small>('+esc(cf.who(t))+')</small>':''}</td><td>${esc(cf.kind(t).replace('شراء ','').replace(' على الحساب',''))}</td><td>${cf.acc.amt(t).toFixed(2)}</td><td>${num(R.rowRate[t.id]).toLocaleString('en-US',{maximumFractionDigits:2})}</td><td>${num(R.rowSYP[t.id]).toLocaleString('en-US',{maximumFractionDigits:2})}</td></tr>`}).join('')}</table></div>
  <div class="sum"><div>إجمالي التكلفة (نقد + دين): <b>${usd(R.cashUSD+R.debtUSD)}</b> ≈ ${syp(R.buySYP)}</div><div>مدفوع نقداً: <b>${usd(R.cashUSD)}</b></div><div>مشتريات دين: <b>${usd(R.debtUSD)}</b></div><div>دفعات على الحساب: <b>${usd(R.paidUSD)}</b> (دفعت فعلياً ${syp(R.paidSYP)})</div>
  <div class="due">${owedTxt}</div></div>
- ${R.debtUSD>0?`<div class="cmp"><b>مقارنة: نقدي مقابل دين</b><br>لو دفعت الدين نقداً يوم كل شراء: <b>${syp(R.wouldCashSYP)}</b><br>كدين فعلياً (المسدد بسعر يوم الدفع + المتبقي بسعر الحساب): <b>${syp(R.debtSYP)}</b><br><b>${R.diffSYP>0.5?'الدين كلّفني زيادة':R.diffSYP<-0.5?'الدين وفّر عليّ':'ما في فرق'}: ${syp(Math.abs(R.diffSYP))} ≈ ${usd(Math.abs(R.diffUSD))}</b></div>`:''}
+ ${R.debtUSD>0?`<label class="chk noprint"><input type="checkbox" id="pcmp" ${pm.cmp?'checked':''}> طباعة مقارنة نقدي/دين بالكشف (للمالك فقط — بدونها لما تعطي الكشف للمورد أو الصيدلية)</label><div class="cmp ${pm.cmp?'':'noprint'}" id="cmpbox"><b>مقارنة: نقدي مقابل دين</b><br>لو دفعت الدين نقداً يوم كل شراء: <b>${syp(R.wouldCashSYP)}</b><br>كدين فعلياً (المسدد بسعر يوم الدفع + المتبقي بسعر الحساب): <b>${syp(R.debtSYP)}</b><br><b>${R.diffSYP>0.5?'الدين كلّفني زيادة':R.diffSYP<-0.5?'الدين وفّر عليّ':'ما في فرق'}: ${syp(Math.abs(R.diffSYP))} ≈ ${usd(Math.abs(R.diffUSD))}</b></div>`:''}
  <div class="acts noprint"><button class="btn gold" id="ppay">${ic('wallet',18)} تسجيل دفعة</button><button class="btn" id="pp">${ic('print',18)} طباعة</button><button class="btn ghost" id="pc">إغلاق</button></div></div>`;
  $('#psel',dlg()).onchange=e=>cf.open(e.target.value);$('#pc',dlg()).onclick=()=>dlg().close();
  $('#pmode',dlg()).onchange=e=>{pm.mode=e.target.value;if(pm.mode==='custom'&&!pm.custom)pm.custom=String(R.last);cf.open(sel)};
  $('#pcus',dlg()).onchange=e=>{pm.custom=e.target.value;cf.open(sel)};
+ if($('#pcmp',dlg()))$('#pcmp',dlg()).onchange=e=>{pm.cmp=e.target.checked;$('#cmpbox',dlg()).classList.toggle('noprint',!pm.cmp)};
  $('#ppay',dlg()).onclick=()=>cf.pay(all?'':sel);
  $('#pp',dlg()).onclick=printDlg;
  showDlg()}

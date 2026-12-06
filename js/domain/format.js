@@ -5,7 +5,8 @@ export const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return
 export const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 export const num=v=>{const n=parseFloat(v);return isNaN(n)?0:n};
 export const usd=v=>'$'+num(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-export const syp=v=>num(v).toLocaleString('en-US',{maximumFractionDigits:Math.abs(num(v))<1000?2:0})+' ل.س';
+/* بدون تقريب: الأرقام الحقيقية لحد خانتين عشريتين (الجمع بيظل دقيق) */
+export const syp=v=>num(v).toLocaleString('en-US',{maximumFractionDigits:2})+' ل.س';
 export const dayDiff=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
 export const MONTHS=['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'];
 export const fmtD=d=>{if(!d)return '';const p=String(d).split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:d};

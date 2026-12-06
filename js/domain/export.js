@@ -28,10 +28,10 @@ export function exportSheets(){
   {name:'الموردين',rows:sp},
   {name:'التلقيح',rows:exportRows('inseminations',[['الولادة المتوقعة',i=>calvingDue(i.date)]])},
   {name:'الولادات',rows:exportRows('calvings')},
-  {name:'الحليب',rows:exportRows('milk',[['الإجمالي ل.س',o=>Math.round(milkSYP(o))],['الإجمالي $',o=>rnd(milkUSD(o))]])},
+  {name:'الحليب',rows:exportRows('milk',[['الإجمالي ل.س',o=>rnd(milkSYP(o))],['الإجمالي $',o=>rnd(milkUSD(o))]])},
   {name:'الخلطات',rows:[['الخلطة','التاريخ','المادة','كغ','$/كغ','المجموع $']].concat(D.mixes.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')).flatMap(m=>(m.ing||[]).map(i=>[m.name,m.date,i.item,num(i.kg),num(i.usd),rnd(num(i.kg)*num(i.usd))]).concat([[m.name,m.date,'الإجمالي',rnd(mixCost(m).kg),rnd(mixCost(m).perKg),rnd(mixCost(m).usd)]])))},
   {name:'توزيع العلف',rows:exportRows('rations')},
-  {name:'العمال',rows:exportRows('workers',[['المستحق هالشهر',w=>Math.round(workerMonth(w,today().slice(0,7)).accrual)],['الرصيد',w=>Math.round(workerBalance(w).due)]])},
+  {name:'العمال',rows:exportRows('workers',[['المستحق هالشهر',w=>rnd(workerMonth(w,today().slice(0,7)).accrual)],['الرصيد',w=>rnd(workerBalance(w).due)]])},
   {name:'سجل العمال',rows:exportRows('wlog')},
   {name:'أسعار الصرف',rows:exportRows('rates')}];
  return sheets}

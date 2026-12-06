@@ -63,7 +63,7 @@ header#top #btnBack[hidden]{display:none}
 .selbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--soft);border:1px solid var(--gold);border-radius:12px;padding:8px;margin-bottom:10px;position:sticky;top:56px;z-index:5}
 .row.sel{background:#fff7e0;border-color:var(--gold)}.ck{width:20px;height:20px;pointer-events:none;flex:none}
 .btn[disabled]{opacity:.4}.cmp{background:#fff7e0;border:1px solid var(--gold);border-radius:12px;padding:8px 10px;margin:8px 0;line-height:1.8}
-#stm .tb{font-size:12.5px;width:100%}#stm .tb td,#stm .tb th{padding:4px 3px}.tbw{overflow-x:auto}
+#stm .tb{font-size:12.5px;width:100%}#stm .tb td,#stm .tb th{padding:4px 3px}.tbw{overflow-x:auto;flex-shrink:0}
 .qrimg{width:100%;max-width:440px;align-self:center}.qrg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.qrc img{width:100%;display:block;border:1px solid var(--line);border-radius:8px}@media print{.qrg{grid-template-columns:repeat(3,1fr)}.qrc{break-inside:avoid}.qrimg{max-width:360px}}
 #fab{position:fixed;left:10px;bottom:78px;display:none;flex-direction:column;gap:8px;z-index:15}#fab button{width:44px;height:44px;border-radius:50%;border:1px solid var(--gold);background:#fff;box-shadow:0 2px 8px #0003;font-size:18px;cursor:pointer}@media print{#fab{display:none!important}}
 .ratecard{display:flex;align-items:center;justify-content:space-between;gap:10px;background:linear-gradient(135deg,#fff7e0,#fff);border:1px solid var(--gold);border-radius:16px;padding:10px 14px;margin-bottom:12px;cursor:pointer}.ratecard>div{display:flex;flex-direction:column}.ratecard b{font-size:26px;color:var(--gd)}.ratecard small{color:var(--mut)}.ratecard.old{border-color:var(--red);background:#fff1f0}
