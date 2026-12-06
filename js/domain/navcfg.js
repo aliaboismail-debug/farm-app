@@ -6,9 +6,11 @@ export const SECTIONS=[
  {id:'treatments',icon:'flask',label:'العلاجات',tab:'treatments',tabs:['treatments','stock']},
  {id:'production',icon:'heart',label:'الإنتاج',tab:'inseminations',tabs:['inseminations','calvings','milk']},
  {id:'workers',icon:'user',label:'العمال',tab:'workers',tabs:['workers','wlog']},
- {id:'feed',icon:'wheat',label:'العلف',tab:'feed',tabs:['feed','rations']}];
+ {id:'feed',icon:'wheat',label:'العلف',tab:'feed',tabs:['feed','rations']},
+ {id:'reports',icon:'chart',label:'الملخصات',tab:'reports',tabs:['reports']},
+ {id:'guide',icon:'book',label:'الدليل',tab:'guide',tabs:['guide']}];
 export const BAR_MAX=4;
-export const DEFAULT_NAV={bar:['home','animals','weights','treatments'],more:['production','feed']};
+export const DEFAULT_NAV={bar:['home','animals','weights','treatments'],more:['production','feed','reports','guide']};
 const IDS=SECTIONS.map(s=>s.id);
 export const sec=id=>SECTIONS.find(s=>s.id===id);
 export const sectionOfTab=tab=>(SECTIONS.find(s=>s.tabs.includes(tab))||SECTIONS[0]).id;
