@@ -2,9 +2,14 @@
 import {BREEDS,GAINS,FRAMES,DMI,TDNREQ,CPREQ,STAGES} from './feedtables.js';
 import {libItem} from './mixcalc.js';
 import {num} from './format.js';
+import {S} from '../state.js';
 export const CLIMATES=['بارد','معتدل','حار'];
-export const BREED_NAMES=BREEDS.map(b=>b[0]);
-const breedRow=n=>BREEDS.find(b=>b[0]===n);
+/* السلالات = جدول الشيت + تعديلاتك/إضافاتك (S.breedsCustom: [اسم، وزن البالغة، أفضل زيادة، ملاحظة]) بجدول الإعدادات */
+export const customBreeds=()=>Array.isArray(S.breedsCustom)?S.breedsCustom:[];
+export const breedList=()=>{const c=customBreeds(),m=new Map(c.map(x=>[x[0],x]));return BREEDS.map(b=>m.get(b[0])||b).concat(c.filter(x=>!BREEDS.some(b=>b[0]===x[0])))};
+export const isBuiltinBreed=n=>BREEDS.some(b=>b[0]===n);
+export const breedNames=()=>breedList().map(b=>b[0]);
+const breedRow=n=>breedList().find(b=>b[0]===n);
 /* مطابقة أسماء السلالات من سجل الحيوانات مع جدول السلالات */
 export function matchBreed(n){const t=String(n||'').trim();if(!t)return '';if(breedRow(t))return t;
  const m=[['هولشتاين','هولشتاين / فريزيان'],['فريزيان','هولشتاين / فريزيان'],['شامي','شامي / بلدي (محلي)'],['بلدي','شامي / بلدي (محلي)'],['محلي','شامي / بلدي (محلي)'],['ليموزين','ليموزين (أوروبي لحم)'],['شاروليه','شاروليه (أوروبي لحم)'],['سمنتال','سمنتال / سيمنتال (أوروبي)'],['سيمنتال','سمنتال / سيمنتال (أوروبي)'],['أنغوس','أنغوس / هيرفورد'],['هيرفورد','أنغوس / هيرفورد'],['براهمن','براهمن / خلطات هندية'],['أجنبي','أجنبي (غير محدد)']].find(([k])=>t.includes(k));return m?m[1]:''}

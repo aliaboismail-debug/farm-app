@@ -4,7 +4,7 @@ const TYPES=['عجل','بكيرة','بقرة','ثور'];
 const BREEDS=['هولشتاين','فريزيان','سمنتال','بلدي (عكشي)','شامي','براون سويس','جيرسي','شاروليه','ليموزين','أنجوس','هجين','أخرى'];
 export const ENT={
  animals:{title:'عجول وبقر',one:'حيوان',fields:[
-  {k:'tag',l:'الوسم (مثل E116)',t:'text',req:1},{k:'no',l:'رقم الحيوان بالمزرعة (بيتحسب من الوسم)',t:'number'},{k:'type',l:'النوع',t:'select',o:TYPES},{k:'breed',l:'السلالة',t:'breed',list:BREEDS},
+  {k:'tag',l:'الوسم (مثل E116)',t:'text',req:1},{k:'no',l:'رقم الحيوان بالمزرعة (بيتحسب من الوسم)',t:'number'},{k:'type',l:'النوع',t:'select',o:TYPES},{k:'breed',l:'السلالة',t:'breed',list:BREEDS},{k:'fatStart',l:'تاريخ بدء التسمين (للي بتسمّنو، فاضي = مو مسمَّن)',t:'date'},{k:'fatWeight',l:'وزن بدء التسمين (كغ) (فاضي = وزن الشراء)',t:'number'},
   {k:'buyDate',l:'تاريخ الشراء / الولادة',t:'date'},{k:'buyWeight',l:'وزن الشراء (كغ)',t:'number'},
   {k:'seller',l:'البائع',t:'text'},{k:'buyPriceSYP',l:'سعر الشراء (ل.س)',t:'number'},{k:'buyRate',l:'سعر الصرف يوم الشراء (ثابت، ما بيتغير مع سعر اليوم)',t:'number'},
   {k:'saleDate',l:'تاريخ البيع (فاضي = بالمزرعة)',t:'date'},{k:'saleWeight',l:'وزن البيع (كغ)',t:'number'},

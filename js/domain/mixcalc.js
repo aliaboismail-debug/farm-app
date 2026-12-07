@@ -1,9 +1,14 @@
 /* حاسبة الخلطات: تحليل غذائي لخلطة مركزة (نفس معادلات الشيت v30). كل النسب % من المادة الجافة ما عدا ما ذكر. */
 import {FEEDLIB} from './feedlib.js';
 import {num} from './format.js';
-const F=n=>FEEDLIB.find(x=>x[0]===n);
-export const libNames=()=>FEEDLIB.map(x=>x[0]);
-export const libGroups=()=>[...new Set(FEEDLIB.map(x=>x[1]))];
+import {S} from '../state.js';
+/* المكتبة = مواد الشيت + «موادي» (S.feedCustom محفوظة بجدول الإعدادات، بدون تغيير قاعدة البيانات). الصف: [اسم، مجموعة، مادة جافة، بروتين، RDP، TDN، NDF، ADF، Ca، P، حد آمن، ملاحظة] */
+export const customItems=()=>Array.isArray(S.feedCustom)?S.feedCustom:[];
+export const lib=()=>FEEDLIB.concat(customItems());
+export const isCustom=n=>customItems().some(x=>x[0]===n);
+const F=n=>lib().find(x=>x[0]===n);
+export const libNames=()=>lib().map(x=>x[0]);
+export const libGroups=()=>[...new Set(lib().map(x=>x[1]))];
 export const libItem=F;
 /* rows: [{name, kg, price? ($/كغ)}] */
 export function analyze(rows){

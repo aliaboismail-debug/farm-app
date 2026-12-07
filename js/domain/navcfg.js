@@ -7,12 +7,15 @@ export const SECTIONS=[
  {id:'production',icon:'heart',label:'الإنتاج',tab:'inseminations',tabs:['inseminations','calvings','milk']},
  {id:'workers',icon:'user',label:'العمال',tab:'workers',tabs:['workers','wlog']},
  {id:'feed',icon:'wheat',label:'العلف',tab:'feed',tabs:['feed','rations']},
+ {id:'premix',icon:'flask',label:'البريمكس',tab:'premix',tabs:['premix']},
+ {id:'fat',icon:'cow',label:'بكاكير التسمين',tab:'fat',tabs:['fat']},
+ {id:'check',icon:'check',label:'فحص البيانات',tab:'check',tabs:['check']},
  {id:'needs',icon:'scale',label:'احتياج العجل',tab:'needs',tabs:['needs']},
  {id:'calc',icon:'flask',label:'حاسبة الخلطات',tab:'calc',tabs:['calc']},
  {id:'reports',icon:'chart',label:'الملخصات',tab:'reports',tabs:['reports']},
  {id:'guide',icon:'book',label:'الدليل',tab:'guide',tabs:['guide']}];
 export const BAR_MAX=4;
-export const DEFAULT_NAV={bar:['home','animals','weights','treatments'],more:['production','feed','needs','calc','reports','guide']};
+export const DEFAULT_NAV={bar:['home','animals','weights','treatments'],more:['production','feed','premix','fat','check','needs','calc','reports','guide']};
 const IDS=SECTIONS.map(s=>s.id);
 export const sec=id=>SECTIONS.find(s=>s.id===id);
 export const sectionOfTab=tab=>(SECTIONS.find(s=>s.tabs.includes(tab))||SECTIONS[0]).id;
