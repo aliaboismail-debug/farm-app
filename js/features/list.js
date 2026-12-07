@@ -19,6 +19,7 @@ import {ic} from '../ui/icons.js';
 import {render} from '../ui/shell.js';
 import {openAnimal} from './animal.js';
 import {openSaleInvoice} from './invoice.js';
+import {integrityKeys} from '../domain/integrity.js';
 import {openBulk,openForm} from './forms.js';
 import {openQRSheet,openScan} from './qr.js';
 import {openFeedPay,openFeedStmt,openPay,openPharm} from './statements.js';
@@ -120,6 +121,7 @@ export function listView(k){
  const selBar=V.selMode?`<div class="selbar"><b>محدد: ${n} من ${items.length}</b><button class="btn sm" id="sa">${ic('select',16)}تحديد الكل</button><button class="btn ghost sm" id="sn">إلغاء التحديد</button><button class="btn gold sm" id="sb" ${n?'':'disabled'}>${ic('edit',16)}تعديل (${n})</button><button class="btn red sm" id="sd" ${n?'':'disabled'}>${ic('trash',16)}حذف</button><button class="btn ghost sm" id="sx">${ic('x',16)}خروج</button></div>`:'';
  $('#view').innerHTML=`<h2 class="ph">${ic(PI[k]||'list',26)}${E.title}</h2>${hdr}${extra}${k==='animals'?`<div class="seg">${[['in','الحالية ('+D.animals.filter(a=>!isSold(a)).length+')'],['sold','المباعة ('+D.animals.filter(isSold).length+')'],['all','الكل ('+D.animals.length+')']].map(([v,l])=>`<button type="button" data-af="${v}" class="${V.aFilter===v?'on':''}">${l}</button>`).join('')}</div>`:''}<div class="bar"><input id="q" name="farmsearch" autocomplete="off" enterkeyhint="search" placeholder="بحث..." value="${esc(V.query)}"><button class="btn gold" id="add">${ic('plus',18)}إضافة</button>${k==='treatments'?`<button class="btn ghost" id="ph">${ic('building',18)}كشف الصيدليات</button><button class="btn ghost" id="pay">${ic('wallet',18)}دفعة</button>`:''}${k==='feed'?`<button class="btn ghost" id="fst">${ic('list',18)}كشف حساب</button><button class="btn ghost" id="fpay">${ic('wallet',18)}دفعة</button>`:''}${k==='animals'?`<button class="btn ghost" id="qsh">${ic('qr',18)}QR</button><button class="btn ghost" id="qsc">${ic('camera',18)}مسح</button>`:''}${V.selMode?'':`<button class="btn ghost" id="st">${ic('select',18)}تحديد</button>`}</div>${selBar}
  <div class="list">${items.map(o=>{const on=sel.has(String(o.id));return `<div class="row ${on?'sel':''}" data-id="${o.id}">${V.selMode?`<input type="checkbox" class="ck" ${on?'checked':''} tabindex="-1">`:''}${rowHTML(k,o)}${V.selMode?'':`<button class="btn ghost sm ebtn" data-e="${o.id}" aria-label="تعديل">${ic('edit',18)}</button>`}</div>`}).join('')||'<p class="empty">ما في سجلات بعد</p>'}</div>`;
+ {const bad=integrityKeys();if(bad.size)document.querySelectorAll('#view .row[data-id]').forEach(r=>{if(bad.has(k+':'+r.dataset.id))r.classList.add('bad')})}
  $('#q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}};
  $('#q').oninput=e=>{V.query=e.target.value;const p=e.target.selectionStart;listView(k);const q=$('#q');q.focus();q.setSelectionRange(p,p)};
  $('#add').onclick=()=>openForm(k);

@@ -7,13 +7,13 @@ const bad=v=>v!==undefined&&v!==null&&v!==''&&(typeof v==='string'?!isFinite(Num
 const empty=v=>v===undefined||v===null||String(v).trim()==='';
 const isDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||''))&&!isNaN(Date.parse(v));
 export function integrityChecks(){const t=today(),tags=new Set(D.animals.map(a=>a.tag)),out=[];
- const add=(name,L,fix)=>out.push({name,n:L.length,fix,ex:L.slice(0,5)});
- const d=(k,r,extra)=>LBL[k]+': '+[r.tag||r.name||r.worker||'',r.date||'',extra||''].filter(Boolean).join(' · ');
+ const add=(name,L,fix)=>out.push({name,n:L.length,fix,ex:L.slice(0,5),all:L});
+ const d=(k,r,extra)=>({t:LBL[k]+': '+[r.tag||r.name||r.worker||'',r.date||'',extra||''].filter(Boolean).join(' · '),k,id:r.id});
  /* 1 أرقام غير صالحة */
  const nb=[];Object.entries(NUMF).forEach(([k,fs])=>(D[k]||[]).forEach(r=>fs.forEach(f=>{if(bad(r[f]))nb.push(d(k,r,f+'='+r[f]))})));
  add('أرقام مكتوبة كنص أو غير صالحة',nb,'افتح السجل وأعد كتابة الرقم بدون حروف أو رموز.');
  /* 2 تكرار */
- const seen=new Set(),dup=[];D.animals.forEach(a=>{if(seen.has(a.tag))dup.push('الحيوانات: '+a.tag);seen.add(a.tag)});add('أرقام حيوانات مكررة',dup,'كل رقم لازم يكون وحيد.');
+ const seen=new Set(),dup=[];D.animals.forEach(a=>{if(seen.has(a.tag))dup.push(d('animals',a));seen.add(a.tag)});add('أرقام حيوانات مكررة',dup,'كل رقم لازم يكون وحيد.');
  /* 3 علاقات */
  add('علاج لرقم حيوان غير موجود (وليس «الكل»)',D.treatments.filter(r=>r.tag&&r.tag!=='الكل'&&!tags.has(r.tag)).map(r=>d('treatments',r)),'صحّح رقم الحيوان ليطابق قائمة الحيوانات.');
  add('وزن بدون تاريخ أو رقم، أو لرقم غير موجود',D.weights.filter(r=>empty(r.tag)||!isDate(r.date)||!tags.has(r.tag)).map(r=>d('weights',r)),'كمّل التاريخ ورقم الحيوان، وإلا ما بتنحسب الزيادة اليومية.');
@@ -37,3 +37,7 @@ export function integrityChecks(){const t=today(),tags=new Set(D.animals.map(a=>
  add('عمال: أسطر ناقصة (تاريخ أو نوع أو مبلغ)',D.wlog.filter(r=>!isDate(r.date)||empty(r.kind)||(MK.includes(r.kind)&&!(Number(r.amount)>0))).map(r=>d('wlog',r,r.kind||'بدون نوع')),'كمّل التاريخ والنوع والمبلغ.');
  add('عمال: تاريخ بداية بصيغة غير مفهومة',D.workers.filter(w=>w.startDate&&!isDate(w.startDate)).map(w=>d('workers',w,w.startDate)),'اكتب التاريخ مثل 2026-11-20.');
  return out}
+
+/* مفاتيح السجلات الغلط 'store:id' (لتظليلها بالقوائم) وعدد الأخطاء */
+export function integrityKeys(){const s=new Set();integrityChecks().forEach(c=>c.all.forEach(x=>{if(x.k&&x.id!==undefined)s.add(x.k+':'+x.id)}));return s}
+export const integrityTotal=()=>integrityChecks().reduce((n,c)=>n+c.n,0);

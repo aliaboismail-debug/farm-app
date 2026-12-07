@@ -40,7 +40,7 @@ export async function spAuto(){
   const t=today(),key=t+'#'+slot;if(S.spAutoKey===key)return;
   const ex=D.rates.find(x=>x.date===t);
   if(ex&&!ex.auto){await setSet('spAutoKey',key);return}
-  if(S.spTry&&Date.now()-S.spTry<3*3600e3)return;
+  if(S.spTry&&Date.now()-S.spTry<20*60e3)return;
   await setSet('spTry',Date.now());
   const d=await spFetch(S.spKey);const v=d.sell;if(!(v>=50&&v<=1000))return;
   const rec=D.rates.find(x=>x.date===t)||{};if(rec.id&&!rec.auto){await setSet('spAutoKey',key);return}

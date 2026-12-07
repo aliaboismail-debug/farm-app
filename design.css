@@ -197,3 +197,20 @@ body.navdrag nav#tabs{overflow:visible}
 /* لا سحب-للتحديث: التطبيق مو متصفح */
 html,body{overscroll-behavior-y:none}
 #view,#more .msh{overscroll-behavior-y:contain}
+
+/* عارض الصور بكامل الشاشة + منع تكبير صفحة التطبيق بالقرص */
+html,body{touch-action:pan-x pan-y}dialog{touch-action:pan-x pan-y}
+#lb{inset:0;margin:0;width:100vw;max-width:100vw;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;border-radius:0;background:#000;box-shadow:none;overflow:hidden}
+#lb[open]{display:block}#lb::backdrop{background:#000}
+.lbv{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}
+.lbv img{max-width:100%;max-height:100%;object-fit:contain;transform-origin:center center;user-select:none;-webkit-user-drag:none;will-change:transform}
+.lbt{position:absolute;top:0;left:0;right:0;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 16px;background:linear-gradient(#000b,transparent);color:#fff;font-weight:700;pointer-events:none}
+.lbt .x{pointer-events:auto;background:#0009;color:#fff;border:1px solid #fff5;border-radius:50%;width:46px;height:46px;display:grid;place-items:center;padding:0}
+.lbcap{position:absolute;left:0;right:0;bottom:0;z-index:2;text-align:center;color:#fff;padding:14px 12px calc(env(safe-area-inset-bottom,0px) + 14px);background:linear-gradient(transparent,#000b);font-size:14px;pointer-events:none}
+.lbh{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 46px);text-align:center;color:#fffa;font-size:12px;pointer-events:none;animation:lbh 3s forwards}@keyframes lbh{0%,70%{opacity:1}100%{opacity:0}}
+
+/* أخطاء البيانات */
+.issuecard{display:flex;align-items:center;gap:10px;width:100%;text-align:right;background:#ffecec;border:2px solid #c0392b;color:#7a1f14;border-radius:16px;padding:12px 14px;margin:0 0 10px;font:inherit;cursor:pointer;animation:badp 1.8s ease-in-out infinite}
+.issuecard span{display:flex;flex-direction:column;gap:2px}.issuecard small{color:#8a3a30}
+.row.bad{outline:2px solid #c0392b;background:#ffecec;box-shadow:0 0 0 3px #c0392b33,0 0 14px #c0392b66;animation:badp 1.8s ease-in-out infinite}
+@keyframes badp{0%,100%{box-shadow:0 0 0 2px #c0392b22,0 0 6px #c0392b44}50%{box-shadow:0 0 0 4px #c0392b44,0 0 18px #c0392b99}}

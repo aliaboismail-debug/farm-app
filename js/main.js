@@ -6,10 +6,11 @@ import {loadAll,openDB} from './data/db.js';
 import {home} from './features/home.js';
 import {listView} from './features/list.js';
 import {spAuto} from './features/rates.js';
+import {checkAndNotify,watchErrors} from './services/notify.js';
 import {openSettings} from './features/settings.js';
 import {S,V,stack} from './state.js';
 import {goBack,lbInit,syncBack} from './ui/dialog.js';
-import {$,dlg} from './ui/dom.js';
+import {$,dlg,toast} from './ui/dom.js';
 import {fabInit,fabUpdate} from './ui/fab.js';
 import {reportsView} from './features/reports.js';
 import {calcView} from './features/calc.js';
@@ -33,5 +34,10 @@ routes.home=home;routes.reports=reportsView;routes.calc=calcView;routes.needs=ne
  requestAnimationFrame(()=>$('#splash').classList.add('hide'));
  if(!S.farmName)setTimeout(()=>openSettings(true),500);
  setTimeout(spAuto,2500);
- if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+ watchErrors();setTimeout(checkAndNotify,5000);setInterval(checkAndNotify,15*60e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(checkAndNotify,1500)});
+ /* التطبيق ممكن يبقى مفتوح بالخلفية: جرّب كل 10 دقايق وكل ما رجع للواجهة */
+ setInterval(spAuto,10*60e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(spAuto,800)});
+ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').then(reg=>{const had=!!navigator.serviceWorker.controller;const chk=()=>reg.update().catch(()=>{});setInterval(chk,30*60e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});
+  /* إصدار جديد فعّل نفسه: أعد التحميل لحالو إذا ما في نافذة مفتوحة أو كتابة، وإلا نبّه */
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||V.reloading)return;const busy=dlg().open||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'');if(!busy){V.reloading=1;location.reload()}else toast('نزل إصدار جديد: سكّر النافذة وافتح التطبيق من جديد')})}).catch(()=>{});
 })();
