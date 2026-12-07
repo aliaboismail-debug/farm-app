@@ -12,11 +12,13 @@ import {goBack,lbInit,syncBack} from './ui/dialog.js';
 import {$,dlg} from './ui/dom.js';
 import {fabInit,fabUpdate} from './ui/fab.js';
 import {reportsView} from './features/reports.js';
+import {calcView} from './features/calc.js';
+import {needsView} from './features/needs.js';
 import {guideView} from './features/guide.js';
 import {render,routes} from './ui/shell.js';
 import {doUndo} from './ui/undo.js';
 import {closeSheet,moreOpen} from './ui/more.js';
-routes.home=home;routes.reports=reportsView;routes.guide=guideView;routes.animals=routes.weights=routes.treatments=routes.feed=routes.inseminations=routes.calvings=routes.milk=routes.mixes=routes.rations=routes.workers=routes.wlog=routes.stock=listView;
+routes.home=home;routes.reports=reportsView;routes.calc=calcView;routes.needs=needsView;routes.guide=guideView;routes.animals=routes.weights=routes.treatments=routes.feed=routes.inseminations=routes.calvings=routes.milk=routes.mixes=routes.rations=routes.workers=routes.wlog=routes.stock=listView;
 (async function(){
  try{await openDB();await loadAll()}catch(e){document.body.insertAdjacentHTML('afterbegin','<p class="note">تعذّر فتح قاعدة البيانات. جرّب متصفح آخر.</p>')}
  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();

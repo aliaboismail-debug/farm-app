@@ -18,6 +18,7 @@ import {$,toast} from '../ui/dom.js';
 import {ic} from '../ui/icons.js';
 import {render} from '../ui/shell.js';
 import {openAnimal} from './animal.js';
+import {openSaleInvoice} from './invoice.js';
 import {openBulk,openForm} from './forms.js';
 import {openQRSheet,openScan} from './qr.js';
 import {openFeedPay,openFeedStmt,openPay,openPharm} from './statements.js';
@@ -39,7 +40,7 @@ function animalRow(o){const w=lastW(o),g=adg(o),sold=isSold(o),wi=withdrawInfo(o
  const av=o.photo?`<img class="th av" data-tag="${esc(o.tag)}" src="${o.photo}" alt="" loading="lazy">`:`<div class="ico av">${ic('cow',22)}</div>`;
  return `${av}<div class="main"><b>${noOf(o)!==null?'<span class="no">#'+noOf(o)+'</span> ':''}${esc(o.tag)} <span class="tg">${esc(o.type||'')}</span></b>
  <div class="meta">${o.breed?meta('tag',esc(o.breed)):''}${g!==null?meta('trend',sgn(g)+' كغ/يوم'):''}${o.buyDate?meta('calendar',fmtD(o.buyDate)):''}</div>${lock?`<div class="meta"><span class="pill late">${ic('lock',13)}سحب لـ ${fmtD(wi.until)}</span></div>`:''}</div>
- <div class="amt"><b>${w?w.w+' كغ':'—'}</b><span class="pill ${sold?'':'cash'}">${sold?'مباع':'في المزرعة'}</span></div>`}
+ <div class="amt"><b>${w?w.w+' كغ':'—'}</b><span class="pill ${sold?'':'cash'}">${sold?'مباع':'في المزرعة'}</span>${sold?`<button type="button" class="btn gold" data-inv="${esc(o.tag)}" style="padding:4px 10px;margin-top:4px;font-size:.8rem">${ic('print',14)} فاتورة</button>`:''}</div>`}
 function weightRow(o){const pv=WPREV.get(o.id),d=pv?num(o.weight)-pv.w:null,days=pv?dayDiff(pv.date,o.date):0;
  return `<div class="ico">${ic('scale',20)}</div><div class="main"><b><span class="tg">${esc(o.tag)}</span>${clip(o)}</b><div class="meta">${meta('calendar',fmtD(o.date))}${d!==null?`<span class="pill ${d>=0?'pay':'late'}">${ic('trend',13)}${sgn(d)} كغ${days>0?' خلال '+days+' يوم':''}</span>`:''}</div></div><div class="amt"><b>${num(o.weight)} كغ</b>${o.est?'<small>تقديري ±2</small>':''}</div>`}
 function feedRow(o){const c=FACC.cls(o),kg=num(o.kg);
@@ -146,11 +147,12 @@ export function listView(k){
    for(const id of [...sel]){const r=D[k].find(x=>String(x.id)===id);if(r)await dbDel(k,r.id)}
    D[k]=await dbAll(k);const c=sel.size;sel.clear();V.selMode=false;toast('تم حذف '+c);render()}}
  let lp=null;const lpx=()=>{if(lp){clearTimeout(lp.t);lp=null}};
- $('#view').onpointerdown=e=>{const r=e.target.closest('.row');if(!r||!r.dataset.id||V.selMode||e.target.closest('[data-e]'))return;lpx();const id=r.dataset.id;
+ $('#view').onpointerdown=e=>{const r=e.target.closest('.row');if(!r||!r.dataset.id||V.selMode||e.target.closest('[data-e]')||e.target.closest('[data-inv]'))return;lpx();const id=r.dataset.id;
   lp={x:e.clientX,y:e.clientY,t:setTimeout(()=>{lp=null;V.longTap=1;V.selMode=true;sel.clear();sel.add(id);if(navigator.vibrate)navigator.vibrate(25);listView(k)},450)}};
  $('#view').onpointermove=e=>{if(lp&&(Math.abs(e.clientX-lp.x)>10||Math.abs(e.clientY-lp.y)>10))lpx()};
  const lpe=()=>{lpx();if(V.longTap)setTimeout(()=>{V.longTap=0},80)};$('#view').onpointerup=lpe;$('#view').onpointercancel=lpe;$('#view').oncontextmenu=e=>{if(e.target.closest('.row'))e.preventDefault()};
  $('#view').onclick=e=>{const r=e.target.closest('.row');
+  const iv=e.target.closest('[data-inv]');if(iv&&!V.selMode){openSaleInvoice(iv.dataset.inv);return}
   if(V.longTap)return;
   if(V.selMode){if(r&&r.dataset.id){const id=r.dataset.id;sel.has(id)?sel.delete(id):sel.add(id);listView(k)}return}
   const b=e.target.closest('[data-e]');
