@@ -214,3 +214,9 @@ html,body{touch-action:pan-x pan-y}dialog{touch-action:pan-x pan-y}
 .issuecard span{display:flex;flex-direction:column;gap:2px}.issuecard small{color:#8a3a30}
 .row.bad{outline:2px solid #c0392b;background:#ffecec;box-shadow:0 0 0 3px #c0392b33,0 0 14px #c0392b66;animation:badp 1.8s ease-in-out infinite}
 @keyframes badp{0%,100%{box-shadow:0 0 0 2px #c0392b22,0 0 6px #c0392b44}50%{box-shadow:0 0 0 4px #c0392b44,0 0 18px #c0392b99}}
+.sup{padding:3px 0}
+.mt .mtl{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:4px;margin:6px 0;max-height:200px;overflow:auto}
+.dsec{border:1px solid var(--line,#ddd);border-radius:12px;margin:8px 0;padding:0 10px;background:var(--card,#fff)}
+.dsec>summary{cursor:pointer;padding:10px 0;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:8px}
+.dsec>summary::after{content:'▾';opacity:.6}.dsec[open]>summary::after{content:'▴'}
+.dsec .tbw{margin-bottom:8px}.dsec .it{padding:4px 0;border-top:1px dashed var(--line,#ddd);font-size:.92em}

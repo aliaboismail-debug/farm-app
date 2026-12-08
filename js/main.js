@@ -18,11 +18,12 @@ import {needsView} from './features/needs.js';
 import {checkView} from './features/check.js';
 import {fatView} from './features/fatten.js';
 import {premixView} from './features/premix.js';
+import {mealsView} from './features/meals.js';
 import {guideView} from './features/guide.js';
 import {render,routes} from './ui/shell.js';
 import {doUndo} from './ui/undo.js';
 import {closeSheet,moreOpen} from './ui/more.js';
-routes.home=home;routes.reports=reportsView;routes.calc=calcView;routes.needs=needsView;routes.check=checkView;routes.fat=fatView;routes.premix=premixView;routes.guide=guideView;routes.animals=routes.weights=routes.treatments=routes.feed=routes.inseminations=routes.calvings=routes.milk=routes.mixes=routes.rations=routes.workers=routes.wlog=routes.stock=listView;
+routes.home=home;routes.reports=reportsView;routes.calc=calcView;routes.needs=needsView;routes.check=checkView;routes.fat=fatView;routes.premix=premixView;routes.meals=mealsView;routes.guide=guideView;routes.animals=routes.weights=routes.treatments=routes.feed=routes.inseminations=routes.calvings=routes.milk=routes.mixes=routes.rations=routes.workers=routes.wlog=routes.stock=listView;
 (async function(){
  try{await openDB();await loadAll()}catch(e){document.body.insertAdjacentHTML('afterbegin','<p class="note">تعذّر فتح قاعدة البيانات. جرّب متصفح آخر.</p>')}
  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();

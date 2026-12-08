@@ -2,7 +2,7 @@
 import {dbAll,dbDel,dbPut} from '../data/db.js';
 import {ic} from '../ui/icons.js';
 import {tKind} from '../domain/accounts.js';
-import {nextNo,noOf,parseNo,withdrawInfo} from '../domain/animals.js';
+import {byNo,isSold,nextNo,noOf,parseNo,withdrawInfo} from '../domain/animals.js';
 import {ENT} from '../domain/entities.js';
 import {addDays,esc,fmtD,num,syp,today,usd} from '../domain/format.js';
 import {curRate,rateInfo,rateOn} from '../domain/rates.js';
@@ -54,6 +54,13 @@ export function openForm(k,item){
  dlg().innerHTML=`<form class="dl" method="dialog" autocomplete="off"><h3>${item?'تعديل':'إضافة'} ${E.one}</h3>${k==='animals'?`<div class="phb"><img id="phv" class="phv" alt=""><div class="phc"><label class="btn sm">${ic('camera',16)} تصوير<input type="file" accept="image/*" capture="environment" id="phc" hidden></label><label class="btn ghost sm">${ic('image',16)} من المعرض<input type="file" accept="image/*" id="phg" hidden></label><button type="button" class="btn ghost sm" id="phd">${ic('trash',16)} حذف الصورة</button><button type="button" class="btn ghost sm" id="phu">${ic('undo',16)} الصورة السابقة</button></div><div id="phs" class="phs" hidden><img id="phsi" alt=""><div class="phc"><button type="button" class="btn sm" id="pha">${ic('check',16)} اعتماد</button><button type="button" class="btn ghost sm" id="phr">${ic('refresh',16)} إعادة التصوير</button><button type="button" class="btn ghost sm" id="phx">إلغاء</button></div></div></div>`:''}<div class="f2">${FL.map(f=>fieldHTML(f,item?(f.k==='no'&&(o.no===undefined)?noOf(o):o[f.k]):(f.k==='no'&&k==='animals'?nextNo():(f.d?f.d():(nd[f.k]!==undefined?nd[f.k]:''))),k)).join('')}</div>${ATT[k]?attachHTML(ATT[k]):''}
  <div class="acts"><button class="btn" value="ok">${ic('save',18)} حفظ</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button>${item?'<button class="btn red" type="button" id="del" style="margin-inline-start:auto">'+ic('trash',18)+' حذف</button>':''}</div></form>`;
  const form=$('form',dlg());
+ let MT=null;
+ if(k==='rations'&&!item){const sf=form.tag.closest('.f');form.tag.required=false;const tg=D.animals.filter(a=>!isSold(a)&&!a.arch).sort(byNo).map(a=>a.tag);
+  const bx=document.createElement('div');bx.className='f mt';bx.innerHTML='<label>الحيوانات (اختر واحد أو أكتر أو «الكل»)</label><label class="chk"><input type="checkbox" value="الكل"> <b>الكل (كل الحيوانات)</b></label><div class="mtl">'+tg.map(t=>'<label class="chk"><input type="checkbox" value="'+esc(t)+'"> '+esc(t)+'</label>').join('')+'</div><div class="acts"><button type="button" class="btn ghost sm" id="mta">تحديد كل الحالية</button><button type="button" class="btn ghost sm" id="mtn">إلغاء</button></div>';
+  sf.hidden=true;sf.after(bx);const all=bx.querySelector('input[value="الكل"]'),ins=()=>[...bx.querySelectorAll('.mtl input')];
+  all.onchange=()=>{if(all.checked)ins().forEach(i=>{i.checked=false})};bx.querySelector('.mtl').onchange=()=>{if(ins().some(i=>i.checked))all.checked=false};
+  $('#mta',bx).onclick=()=>{all.checked=false;ins().forEach(i=>{i.checked=true})};$('#mtn',bx).onclick=()=>{all.checked=false;ins().forEach(i=>{i.checked=false})};
+  MT=()=>all.checked?['الكل']:ins().filter(i=>i.checked).map(i=>i.value)}
  let phCur=(item&&item.photo)||'',phOrig=phCur,phStage=null;
  if(k==='animals'){const pv=$('#phv',form),ps=$('#phs',form),psi=$('#phsi',form);
   const show=()=>{pv.src=phCur||'icons/icon-96.png';pv.style.opacity=phCur?1:.35;$('#phd',form).hidden=!phCur;$('#phu',form).hidden=phCur===phOrig};show();
@@ -103,6 +110,7 @@ export function openForm(k,item){
   for(const f of FL.filter(x=>x.t==='date')){const w=form.querySelector('.dt[data-k="'+f.k+'"]');const anyv=[...w.querySelectorAll('input,select')].some(x=>x.value);
    if(!form[f.k].value&&(f.req||anyv)){e.preventDefault();return toast('تاريخ غير صالح — اكتب اليوم والشهر والسنة: '+f.l)}}
   const n={...o};FL.forEach(f=>{let v=form[f.k].value.trim();if(f.t==='number'&&v!=='')v=parseFloat(v);n[f.k]=v});
+  if(MT){const sl=MT();if(!sl.length){e.preventDefault();return toast('اختر حيوان واحد على الأقل أو «الكل»')}n.tag=sl[0]}
   if(k==='animals'){if(phStage&&!confirm('في صورة جديدة ما اعتمدتها. تحفظ الحيوان بدونها؟')){e.preventDefault();return}if(phCur)n.photo=phCur;else delete n.photo}
   if(k==='animals'){if(!n.tag){e.preventDefault();return toast('اكتب رقم الحيوان')}if(n.no===''||n.no===undefined){const pn=parseNo(n.tag);n.no=pn!==null?pn:nextNo()}
    if(n.buyDate&&n.buyDate>today()&&!confirm('تاريخ الشراء بالمستقبل ('+fmtD(n.buyDate)+'). متأكد؟')){e.preventDefault();return}
@@ -143,6 +151,7 @@ export function openForm(k,item){
   if(ATT[k]){if(att.length)n.att=att;else delete n.att}
   let fee=0;if(k==='rates')n.auto=0;if(k==='treatments'){fee=num(n.docFee);delete n.docFee}
   await dbPut(k,n);
+  if(MT){for(const t of MT().slice(1))await dbPut(k,{...n,tag:t})}
   if(fee>0&&!item){await dbPut('treatments',{date:n.date,kind:n.kind,tag:'الكل',name:'أجرة الدكتور',doctor:n.doctor||'',costUSD:fee,pharmacy:n.pharmacy||'',pharmLoc:n.pharmLoc||'',pharmPhone:n.pharmPhone||''})}
   let calfMsg='';if(k==='calvings'&&!item&&n.calfTag&&n.status!=='نافق'&&!D.animals.some(x=>x.tag===n.calfTag)){const ri=rateInfo(n.date);await dbPut('animals',{tag:n.calfTag,no:parseNo(n.calfTag)??nextNo(),type:n.sex==='أنثى'?'بكيرة':'عجل',buyDate:n.date,buyWeight:n.calfWeight||'',buyRate:ri?ri.rate:(num(S.rate)||''),notes:'مولود من '+n.tag});calfMsg=' وانضاف «'+n.calfTag+'» كحيوان جديد';D.animals=await dbAll('animals')}
   D[k]=await dbAll(k);if(k==='animals'){D.weights=await dbAll('weights');D.treatments=await dbAll('treatments')}toast('تم الحفظ'+calfMsg);render();if(k==='animals'&&!item){const na=D.animals.find(x=>x.tag===n.tag);if(na)setTimeout(()=>openQR(na,true),450)}};

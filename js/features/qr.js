@@ -22,7 +22,7 @@ export async function openQR(a,fresh){
  showDlg()}
 export async function openQRSheet(){
  const st=openQRSheet.st||(openQRSheet.st={f:'in',sel:null});
- const list=D.animals.filter(a=>st.f==='all'||(st.f==='sold'?isSold(a):!isSold(a))).sort(byNo);
+ const list=D.animals.filter(a=>!a.arch&&(st.f==='all'||(st.f==='sold'?isSold(a):!isSold(a)))).sort(byNo);
  await preloadPhotos(list);
  if(!st.sel)st.sel=new Set(list.filter(a=>!a.qrPrinted).map(a=>a.tag));
  const vis=new Set(list.map(a=>a.tag));st.sel=new Set([...st.sel].filter(t=>vis.has(t)));
