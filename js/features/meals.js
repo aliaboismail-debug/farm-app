@@ -7,6 +7,8 @@ import {setSet,dbPut,dbAll} from '../data/db.js';
 import {dayDiff,esc,num,today,usd} from '../domain/format.js';
 import {$,toast} from '../ui/dom.js';
 import {ic} from '../ui/icons.js';
+import {planView} from './mealplan.js';
+import {V} from '../state.js';
 const ROUGH=['تبن قمح','سيلاج','دريس','تبن شعير','قصب'];
 const f=(v,d=2)=>(Math.round(v*10**d)/10**d).toLocaleString('en-US',{maximumFractionDigits:d});
 let P=null;
@@ -14,11 +16,11 @@ function load(){if(P)return P;const s=S.mealplan;P=s&&typeof s==='object'?s:{};P
 const save=()=>setSet('mealplan',P);
 const items=()=>[{...P.conc,kind:'conc'},...P.rough.map(r=>({...r,kind:'rough'}))].filter(x=>String(x.name||'').trim()||num(x.kg)>0).map(x=>({...x,name:String(x.name||'').trim()||(x.kind==='conc'?'مركّز':'مالئ')}));
 const auto=n=>{const p=n?feedPrice(n,today()):null;return p?Math.round(p.perKg*10000)/10000:''};
-export function mealsView(){
+function freeView(tabs){
  const p=load(),sp=p.splits[p.meals]||SPLITS[p.meals],tm=p.times[p.meals]||TIMES[p.meals];
  const dl=`<datalist id="mfi">${[...new Set([...feedItems(),...ROUGH])].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
  const cur=D.animals.filter(a=>!isSold(a));
- $('#view').innerHTML=`<h2 class="ph">${ic('wheat',26)}الوجبات والتكلفة</h2>${dl}
+ $('#view').innerHTML=`<h2 class="ph">${ic('wheat',26)}الوجبات والتكلفة</h2>${tabs}${dl}
  <div class="note">اكتب كمية العلف للرأس باليوم وسعر الكغ، وبيقسمها التطبيق على الوجبات وبيحسب تكلفة الوجبة واليوم والفترة. سعر المادة بيجي لحاله من آخر تسجيل بصفحة الأعلاف (وبتقدر تعدّلو).</div>
  <div class="card"><h3>المركّز</h3><div class="fg"><label class="f"><span>الاسم</span><input name="mcn" list="mfi" value="${esc(p.conc.name)}" autocomplete="off"></label><label class="f"><span>كغ للرأس باليوم</span><input name="mck" type="number" inputmode="decimal" step="any" min="0" value="${esc(p.conc.kg)}"></label><label class="f"><span>سعر الكغ ($)</span><input name="mcp" type="number" inputmode="decimal" step="any" min="0" value="${esc(p.conc.price)}"></label></div></div>
  <div class="card"><h3>المالئات (تبن، سيلاج...)</h3>${p.rough.map((r,i)=>`<div class="fg" data-r="${i}"><label class="f"><span>الاسم</span><input name="mrn${i}" list="mfi" value="${esc(r.name)}" autocomplete="off"></label><label class="f"><span>كغ للرأس باليوم</span><input name="mrk${i}" type="number" inputmode="decimal" step="any" min="0" value="${esc(r.kg)}"></label><label class="f"><span>سعر الكغ ($)</span><input name="mrp${i}" type="number" inputmode="decimal" step="any" min="0" value="${esc(r.price)}"></label>${p.rough.length>1?`<button type="button" class="btn ghost sm" data-rx="${i}">${ic('trash',16)}</button>`:''}</div>`).join('')}
@@ -48,7 +50,13 @@ export function mealsView(){
  $('#mra').onclick=()=>{rd();p.rough.push({name:'',kg:'',price:''});save();mealsView()};
  document.querySelectorAll('[data-rx]').forEach(b=>b.onclick=()=>{rd();p.rough.splice(Number(b.dataset.rx),1);save();mealsView()});
  $('#mreg').onclick=async()=>{rd();const it=items().filter(x=>num(x.kg)>0);if(!it.length)return toast('اكتب كمية علف أول');const tag=p.tag||'الكل';
-  if(!confirm('بسجّل '+it.length+' مادة كتوزيع علف ل'+(p.tag?'«'+p.tag+'»':'كل الحيوانات')+' من اليوم؟'))return;
-  for(const x of it){const lib=feedPrice(x.name,today());await dbPut('rations',{date:today(),tag,mix:x.name,kgPerDay:num(x.kg),price:lib?'':(num(x.price)>0?num(x.price):'')})}
+  if(!confirm('بسجّل '+it.length+' مادة كسجل توزيع واحد ل'+(p.tag?'«'+p.tag+'»':'كل الحيوانات')+' من اليوم؟'))return;
+  const parts=it.map(x=>{const lib=feedPrice(x.name,today());return{mix:x.name,kg:num(x.kg),...(lib?{}:(num(x.price)>0?{price:num(x.price)}:{}))}});
+  await dbPut('rations',{date:today(),tag,mix:parts[0].mix,kgPerDay:Math.round(parts.reduce((s,x)=>s+x.kg,0)*100)/100,parts});
   D.rations=await dbAll('rations');toast('تم تسجيل التوزيع (صفحة الأعلاف ← توزيع)')};
  dayInfo();res()}
+
+const tabsHtml=()=>`<div class="seg">${[['plan','حسب العجل'],['free','حاسبة حرة']].map(([k,l])=>`<button type="button" data-mt="${k}" class="${(V.mealsTab||'plan')===k?'on':''}">${l}</button>`).join('')}</div>`;
+const bindTabs=()=>document.querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>{V.mealsTab=b.dataset.mt;mealsView()});
+export function mealsView(){const tabs=tabsHtml(),t=V.mealsTab||'plan';
+ if(t==='free'){freeView(tabs);bindTabs()}else planView({html:tabs,bind:bindTabs})}

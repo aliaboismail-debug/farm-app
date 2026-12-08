@@ -6,6 +6,7 @@ import {loadAll,openDB} from './data/db.js';
 import {home} from './features/home.js';
 import {listView} from './features/list.js';
 import {spAuto} from './features/rates.js';
+import {syncAll} from './services/rplansync.js';
 import {checkAndNotify,watchErrors} from './services/notify.js';
 import {openSettings} from './features/settings.js';
 import {S,V,stack} from './state.js';
@@ -35,6 +36,8 @@ routes.home=home;routes.reports=reportsView;routes.calc=calcView;routes.needs=ne
  requestAnimationFrame(()=>$('#splash').classList.add('hide'));
  if(!S.farmName)setTimeout(()=>openSettings(true),500);
  setTimeout(spAuto,2500);
+ const rps=async()=>{try{const w=await syncAll();if(w.length){toast('زيادة علف تلقائية: '+[...new Set(w.map(x=>x.tag))].join('، '));if(V.tab==='home')render()}}catch{/* تجاهل */}};
+ setTimeout(rps,3500);setInterval(rps,30*60e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(rps,1200)});
  watchErrors();setTimeout(checkAndNotify,5000);setInterval(checkAndNotify,15*60e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(checkAndNotify,1500)});
  /* التطبيق ممكن يبقى مفتوح بالخلفية: جرّب كل 10 دقايق وكل ما رجع للواجهة */
  setInterval(spAuto,10*60e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(spAuto,800)});

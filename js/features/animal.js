@@ -1,7 +1,9 @@
 /* بطاقة الحيوان */
 import {adg,buyUSD,isSold,profitBeforeFeed,saleUSD,treatUSDa,weightsOf,withdrawInfo} from '../domain/animals.js';
 import {cowMilk} from '../domain/milk.js';
-import {feedOf} from '../domain/mixes.js';
+import {feedOf,rationParts} from '../domain/mixes.js';
+import {plans,ROLE_NAMES} from '../domain/rplan.js';
+import {planCalc} from './mealplan.js';
 import {calvingDue,activeIns} from '../domain/breeding.js';
 import {ic} from '../ui/icons.js';
 import {dayDiff,esc,fmtD,num,sgn,today,usd} from '../domain/format.js';
@@ -14,6 +16,7 @@ import {$,dlg} from '../ui/dom.js';
 import {openForm} from './forms.js';
 import {openQR} from './qr.js';
 import {openSaleInvoice} from './invoice.js';
+const f2=v=>(Math.round(v*100)/100).toLocaleString('en-US',{maximumFractionDigits:2});
 export function openAnimal(a){
  const w=weightsOf(a),g=adg(a),tr=D.treatments.filter(t=>t.tag===a.tag),pf=profitBeforeFeed(a),fd=feedOf(a);
  dlg().innerHTML=`<div class="dl"><h3>${esc(a.tag)} — ${esc(a.type||'')} ${esc(a.breed||'')}</h3>${a.photo?`<img class="th thl" data-tag="${esc(a.tag)}" src="${a.photo}" alt="">`:''}
@@ -34,7 +37,8 @@ export function openAnimal(a){
   +sec('العلاجات والتطعيمات',tl.length,tl.length?tl.map(t=>'<div class="it">'+fmtD(t.date)+' · <b>'+esc(t.name||'')+'</b>'+(t.costUSD?' · '+usd(t.costUSD):'')+(t.nextDue?' · الجرعة القادمة '+fmtD(t.nextDue):'')+'</div>').join(''):none)
   +sec('التلقيح والولادات',ins.length+cv.length,(ins.length||cv.length)?ins.map(i=>'<div class="it">تلقيح '+fmtD(i.date)+' ('+esc(i.result||'بانتظار الفحص')+')</div>').join('')+(ac.length?'<div class="note">'+ic('heart',16)+' الولادة المتوقعة: '+fmtD(calvingDue(ac[ac.length-1].date))+'</div>':'')+cv.map(c=>'<div class="it">ولادة '+fmtD(c.date)+(c.calfTag?' ← '+esc(c.calfTag):'')+'</div>').join(''):none)
   +(ml.length||cowMilk(a)?sec('الحليب',ml.length,(()=>{const c=cowMilk(a);return (c?'<div class="note">'+ic('drop',16)+' '+Math.round(c.kg)+' كغ حليب = '+usd(c.inc)+(c.hasFeed?' · علف موزّع '+usd(c.feed)+' · <b>الصافي '+usd(c.net)+'</b> · تكلفة علف الكغ '+usd(c.perKg):' · (سجّل توزيع علف لحساب الصافي)')+'</div>':'')+ml.slice(0,30).map(m=>'<div class="it">'+fmtD(m.date)+' · '+m.kg+' كغ</div>').join('')})()):'')
-  +sec('العلف الموزّع',rt.length,(fd.usd>0?'<div class="note">'+Math.round(fd.kg)+' كغ بتكلفة <b>'+usd(fd.usd)+'</b> لحد '+(isSold(a)?'البيع':'اليوم')+'</div>':'')+(rt.length?rt.map(r=>'<div class="it">من '+fmtD(r.date)+' · '+esc(r.mix||'')+' · '+(num(r.kgPerDay)>0?r.kgPerDay+' كغ/يوم':'توقف')+(r.tag==='الكل'?' (للكل)':'')+'</div>').join(''):none))
+  +(()=>{const pl=plans()[a.tag];if(!pl||!pl.active||isSold(a))return '';const r=planCalc(a,pl,today());if(!r.c.ok)return '';const T=['الأولى','الثانية','الثالثة','الرابعة','الخامسة'];return sec('خطة التغذية',f2(r.c.kg)+' كغ',`<div class="note">وزن ${f2(r.wa.w)} كغ · علف يومي كامل <b>${f2(r.c.kg)} كغ</b> · ${usd(r.dayUSD)}/يوم</div>`+r.ml.map(m=>`<div class="it"><b>الوجبة ${T[m.i]}</b> (${m.time}): ${m.parts.map(x=>ROLE_NAMES[x.role]+' '+f2(x.kg)+' كغ').join(' + ')} — ${usd(m.usd)}</div>`).join(''))})()
+  +sec('العلف الموزّع',rt.length,(fd.usd>0?'<div class="note">'+Math.round(fd.kg)+' كغ بتكلفة <b>'+usd(fd.usd)+'</b> لحد '+(isSold(a)?'البيع':'اليوم')+'</div>':'')+(rt.length?rt.map(r=>'<div class="it">من '+fmtD(r.date)+' · '+(rationParts(r)?rationParts(r).map(x=>esc(x.mix)+' '+x.kg).join(' + '):esc(r.mix||''))+' · '+(num(r.kgPerDay)>0?r.kgPerDay+' كغ/يوم':'توقف')+(r.auto?' (تلقائي)':'')+(r.tag==='الكل'?' (للكل)':'')+'</div>').join(''):none))
   +(a.att&&a.att.length?sec('المرفقات',a.att.length,'<small>'+a.att.length+' مرفق على سجل الحيوان</small>'):'')
  })()}
  <div class="acts"><button class="btn" id="e1">${ic('edit',18)} تعديل</button><button class="btn gold" id="w1">${ic('scale',18)} وزنة</button><button class="btn ghost" id="q1">${ic('qr',18)} QR</button>${isSold(a)?`<button class="btn ghost" id="ar1">${ic('download',18)} ${a.arch?'استرجاع من الأرشيف':'أرشفة'}</button><button class="btn gold" id="iv1">${ic('print',18)} فاتورة بيع</button>`:''}<button class="btn ghost" id="c1">إغلاق</button></div></div>`;
