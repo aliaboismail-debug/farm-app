@@ -18,8 +18,24 @@ export const mealSplit=n=>({1:[100],2:[50,50],3:[40,30,30],4:[30,70/3,70/3,70/3]
 export const MEAL_TIMES={1:['07:00'],2:['07:00','17:00'],3:['06:00','13:00','19:00'],4:['06:00','11:00','16:00','20:00'],5:['06:00','10:00','14:00','18:00','21:00']};
 /* ندعم العجل فقط (النوع «عجل» أو فاضي)، مو بكيرة/بقرة/ثور */
 export const isCalf=a=>!!a&&(!a.type||a.type==='عجل');
-/* الحساب لوزن معيّن. p: {system:'straw'|'silage', over:{intake,conc,kg:{role:kg}}} */
+/* التسمين المكثف: جدول مرجعي (الحد الأعلى لكل مرحلة)، كغ/رأس/يوم مادة جافة، مركّز + تبن قمح فقط. بين وزنين متجاورين بنحسب خطياً */
+export const INT_ROWS=[{w:100,c:2.9,s:0.4},{w:150,c:3.6,s:0.5},{w:200,c:4.7,s:0.6},{w:250,c:5.6,s:0.7},{w:300,c:6.4,s:0.8},{w:350,c:7.1,s:0.9},{w:400,c:8.1,s:1.1},{w:450,c:9.1,s:1.2},{w:500,c:10.1,s:1.3},{w:550,c:11.1,s:1.5},{w:600,c:12.1,s:1.6}];
+export const intRows=()=>Array.isArray(S.rint)&&S.rint.length?S.rint.map(x=>({w:num(x.w),c:num(x.c),s:num(x.s)})).sort((a,b)=>a.w-b.w):INT_ROWS;
+export const intBasis=()=>S.rintBasis==='fed'?'fed':'dm';
+export const regimeDefault=()=>S.rregime==='int'?'int':'norm';
+/* إرشادات المكثف حسب الوزن (من الدليل): بروتين العليقة الكلية، الطاقة، الألياف */
+export const intGuide=w=>({cp:w<200?'16–18%':w<400?'13–15%':w<=550?'13–14%':'11–12% (إنهاء)',me:'12 ميغاجول/كغ مادة جافة أو أكتر (أكتر من 12 بالإنهاء)',fibre:'تبن قمح طويل 10–12% من المادة الجافة'});
+export function calcInt(w,p){
+ const rows=intRows();if(!(w>0))return{ok:false,reason:'ما في وزن مسجّل للعجل.'};
+ if(w<rows[0].w)return{ok:false,reason:'جدول التسمين المكثف يبدأ من '+rows[0].w+' كغ. للأوزان الأقل استعمل النظام العادي.'};
+ let lo=rows[0],hi=rows[0];for(let i=0;i<rows.length;i++)if(w>=rows[i].w){lo=rows[i];hi=rows[i+1]||rows[i]}
+ const t=hi.w>lo.w?Math.min(1,(w-lo.w)/(hi.w-lo.w)):0,cK=lo.c+(hi.c-lo.c)*t,sK=lo.s+(hi.s-lo.s)*t,dm=dmPct(),o=p.over||{},fed=intBasis()==='fed';
+ const per=(role,k)=>{const fo=o.kg&&num(o.kg[role])>0?num(o.kg[role]):null,fresh=fed?k:k/(dm[role]/100);return{role,share:0,dmKg:fed?k*dm[role]/100:k,kg:fo!==null?fo:fresh,auto:fresh,manual:fo!==null}};
+ const parts=[per('conc',cK),per('straw',sK)],dmTot=parts.reduce((s,x)=>s+x.dmKg,0);parts.forEach(x=>{x.share=dmTot?x.dmKg/dmTot*100:0});
+ return{ok:true,regime:'int',stage:{from:lo.w,dm:dmTot/w*100,conc:parts[0].share},intake:dmTot/w*100,dmTot,system:'straw',note:'',parts,kg:parts.reduce((s,x)=>s+x.kg,0)}}
+/* الحساب لوزن معيّن. p: {regime:'norm'|'int', system:'straw'|'silage', over:{intake,conc,kg:{role:kg}}} */
 export function calc(w,p){
+ if(p.regime==='int')return calcInt(w,p);
  const st=stageOf(w);if(!st)return{ok:false,reason:w>0?'الوزن أقل من '+MIN_W+' كغ: العجل غالباً على الحليب والبادئ، النظام ما بينطبق.':'ما في وزن مسجّل للعجل.'};
  const dm=dmPct(),o=p.over||{},intake=num(o.intake)>0?num(o.intake):st.dm;
  let system=p.system==='silage'?'silage':'straw',note='';

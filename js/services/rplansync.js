@@ -5,7 +5,7 @@ import {today,num} from '../domain/format.js';
 import {activeCalf,calc,plans,rationRec,stepDates,weightAt} from '../domain/rplan.js';
 import {lastW} from '../domain/animals.js';
 const same=(a,b)=>a&&b&&a.length===b.length&&a.every((x,i)=>x.mix===b[i].mix&&Math.abs(num(x.kg)-num(b[i].kg))<0.005);
-export const paramsOf=p=>({system:p.system,over:p.over});
+export const paramsOf=p=>({system:p.system,over:p.over,regime:p.regime==='int'?'int':'norm'});
 /* عجل واحد: بيرجّع السجلات الجديدة */
 export async function syncPlan(tag){
  const plan=plans()[tag],a=activeCalf(tag);if(!plan||!plan.active||!a||!lastW(a))return[];
