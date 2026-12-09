@@ -37,7 +37,7 @@ export function planView(tb){
  <div id="mpres"></div>
  <div class="acts"><button class="btn gold" type="button" id="rgo">${ic('save',18)} ${pl.active?'تحديث الخطة':'فعّل الخطة (كتابة سجلات التوزيع)'}</button>${pl.active?`<button class="btn red" type="button" id="rstop">إيقاف الخطة</button>`:''}</div>
  <details class="dsec"><summary><span>جدول المراحل ونسب الجفاف (قابل للتعديل)</span></summary><div id="rstg"></div></details>
- <div class="note">احتياطات: زيادة المركّز تدريجياً خلال 2–3 أسابيع مو دفعة وحدة · قسّم المركّز على وجبتين أو أكتر · ماء نظيف دايماً · تبن غير ناعم · إذا قلّ الاستهلاك أو ظهر انتفاخ أو إسهال أوقف الزيادة واطلب الطبيب البيطري. الأرقام تقدير أولي بدون تحليل علف.</div>`;
+ <div class="note">احتياطات: زيادة المركّز تدريجياً خلال 3–4 أسابيع مو دفعة وحدة · قسّم المركّز على وجبتين أو أكتر · ماء نظيف دايماً · تبن غير ناعم · إذا قلّ الاستهلاك أو ظهر انتفاخ أو إسهال أوقف الزيادة واطلب الطبيب البيطري. الأرقام تقدير أولي بدون تحليل علف.</div>`;
  host.innerHTML=h;TB.bind();bind(a,pl)}
 function bind(a,pl){
  const host=$('#view'),V=n=>host.querySelector('[name='+n+']'),res=$('#mpres');

@@ -1,6 +1,7 @@
 /* قوائم السجلات: بحث، فلترة، تحديد جماعي */
 import {dbAll,dbDel,dbPut,req,tx} from '../data/db.js';
 import {FACC,TACC,feedGroups,negRows,pharmCalc,pharmGroups,supplierBalances,tKind} from '../domain/accounts.js';
+import {fatKind,farmGain} from '../domain/gain.js';
 import {adg,buyUSD,byNo,isSold,lastW,noOf,withdrawInfo} from '../domain/animals.js';
 import {breedAll,calvingDue,activeIns} from '../domain/breeding.js';
 import {laborMonthUSD,modeOf,MONEY_KINDS,statusToday,workerBalance,workerMonth} from '../domain/workers.js';
@@ -37,7 +38,7 @@ const PI={stock:'flask',workers:'user',wlog:'clock',mixes:'flask',rations:'wheat
 const SK={animals:['tag','no','type','breed','seller','notes']};
 const hay=(k,o)=>(SK[k]?SK[k].map(f=>o[f]):Object.entries(o).filter(([f,v])=>f!=='id'&&f!=='att'&&f!=='photo'&&v!==null&&typeof v!=='object'&&!String(v).startsWith('data:')).map(([,v])=>v)).join(' ').toLowerCase();
 let WPREV=new Map();
-function animalRow(o){const w=lastW(o),g=adg(o),sold=isSold(o),wi=withdrawInfo(o),lock=wi&&wi.until>today()&&!sold;
+function animalRow(o){const w=lastW(o),g=fatKind(o)?adg(o):null,sold=isSold(o),wi=withdrawInfo(o),lock=wi&&wi.until>today()&&!sold;
  const av=o.photo?`<img class="th av" data-tag="${esc(o.tag)}" src="${o.photo}" alt="" loading="lazy">`:`<div class="ico av">${ic('cow',22)}</div>`;
  return `${av}<div class="main"><b>${noOf(o)!==null?'<span class="no">#'+noOf(o)+'</span> ':''}${esc(o.tag)} <span class="tg">${esc(o.type||'')}</span></b>
  <div class="meta">${o.breed?meta('tag',esc(o.breed)):''}${g!==null?meta('trend',sgn(g)+' كغ/يوم'):''}${o.buyDate?meta('calendar',fmtD(o.buyDate)):''}</div>${lock?`<div class="meta"><span class="pill late">${ic('lock',13)}سحب لـ ${fmtD(wi.until)}</span></div>`:''}</div>
@@ -100,10 +101,10 @@ export function listView(k){
  if(k==='treatments'){const mo=today().slice(0,7),all=D.treatments,late=[...DUE.values()].filter(t=>t.late>0).length,soon=[...DUE.values()].filter(t=>t.late<=0&&t.late>=-7).length,mc=all.filter(t=>tKind(t)!=='دفعة على الحساب'&&(t.date||'').startsWith(mo)).reduce((m,t)=>m+num(t.costUSD),0);
   const F=[['all','الكل',all.length],['late','متأخرة',late],['soon','قادمة',[...DUE.values()].filter(t=>t.late<=0).length],['debt','دين',0],['cash','نقدي',0],['pay','دفعات',0]];
   hdr=`<div class="kpis"><div class="kpi"><small>تكلفة هذا الشهر</small><b>${usd(mc)}</b></div><div class="kpi ${late?'bad':''}"><small>تنبيهات متأخرة</small><b>${late}</b></div><div class="kpi"><small>خلال 7 أيام</small><b>${soon}</b></div></div><div class="fchips">${F.map(([v,l,c])=>`<button type="button" class="chip ${V.tFilter===v?'on':''}" data-tf="${v}">${l}${c?' '+c:''}</button>`).join('')}</div>`}
- if(k==='animals'){const cur=D.animals.filter(a=>!isSold(a)),tw=cur.reduce((m,a)=>m+(lastW(a)?lastW(a).w:0),0),ag=cur.map(adg).filter(x=>x!==null),av=ag.length?ag.reduce((m,x)=>m+x,0)/ag.length:null;
-  hdr=`<div class="kpis"><div class="kpi"><small>الحالية</small><b>${cur.length}</b></div><div class="kpi"><small>إجمالي الأوزان</small><b>${Math.round(tw).toLocaleString('en-US')} كغ</b></div><div class="kpi"><small>متوسط الزيادة</small><b>${av===null?'—':sgn(av)}</b></div></div>`}
- if(k==='weights'){const cur=D.animals.filter(a=>!isSold(a)),t=today(),stale=cur.filter(a=>{const w=lastW(a);return !w||dayDiff(w.date,t)>30}).length,ag=cur.map(adg).filter(x=>x!==null),av=ag.length?ag.reduce((m,x)=>m+x,0)/ag.length:null;
-  hdr=`<div class="kpis"><div class="kpi"><small>عدد الوزنات</small><b>${D.weights.length}</b></div><div class="kpi ${stale?'bad':''}"><small>بدون وزن +30 يوم</small><b>${stale}</b></div><div class="kpi"><small>متوسط الزيادة كغ/يوم</small><b>${av===null?'—':sgn(av)}</b></div></div>`}
+ if(k==='animals'){const cur=D.animals.filter(a=>!isSold(a)),tw=cur.reduce((m,a)=>m+(lastW(a)?lastW(a).w:0),0),av=farmGain().all.adg;
+  hdr=`<div class="kpis"><div class="kpi"><small>الحالية</small><b>${cur.length}</b></div><div class="kpi"><small>إجمالي الأوزان</small><b>${Math.round(tw).toLocaleString('en-US')} كغ</b></div><div class="kpi"><small>متوسط زيادة التسمين</small><b>${av===null?'—':sgn(av)}</b></div></div>`}
+ if(k==='weights'){const cur=D.animals.filter(a=>!isSold(a)),t=today(),stale=cur.filter(a=>{const w=lastW(a);return !w||dayDiff(w.date,t)>30}).length,av=farmGain().all.adg;
+  hdr=`<div class="kpis"><div class="kpi"><small>عدد الوزنات</small><b>${D.weights.length}</b></div><div class="kpi ${stale?'bad':''}"><small>بدون وزن +30 يوم</small><b>${stale}</b></div><div class="kpi"><small>متوسط زيادة التسمين كغ/يوم</small><b>${av===null?'—':sgn(av)}</b></div></div>`}
  if(k==='feed'){const mo=today().slice(0,7),B=supplierBalances(),owe=Object.values(B).filter(x=>x>0).reduce((m,x)=>m+x,0),mon=D.feed.filter(o=>FACC.cls(o)!=='pay'&&(o.date||'').startsWith(mo)),mc=mon.reduce((m,o)=>m+num(o.totalUSD),0),mk=mon.reduce((m,o)=>m+num(o.kg),0);
   const F=[['all','الكل'],['debt','دين'],['cash','نقدي'],['pay','دفعات']];
   hdr=`<div class="kpis"><div class="kpi"><small>تكلفة هذا الشهر</small><b>${usd(mc)}</b></div><div class="kpi ${owe>0.005?'bad':''}"><small>عليّ للموردين</small><b>${usd(owe)}</b></div><div class="kpi"><small>كمية الشهر</small><b>${Math.round(mk).toLocaleString('en-US')} كغ</b></div></div><div class="fchips">${F.map(([v,l])=>`<button type="button" class="chip ${V.fFilter===v?'on':''}" data-ff="${v}">${l}</button>`).join('')}</div>`}

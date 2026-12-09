@@ -1,7 +1,8 @@
 /* حسابات لوحة القيادة والتنبيهات (بدون واجهة) */
 import {D} from '../state.js';
 import {pharmData,supplierBalances,tKind} from './accounts.js';
-import {adg,buyUSD,isSold,present,profitBeforeFeed,saleUSD} from './animals.js';
+import {farmGain} from './gain.js';
+import {buyUSD,isSold,present,profitBeforeFeed,saleUSD} from './animals.js';
 import {laborUSD} from './workers.js';
 import {dayDiff,num,today} from './format.js';
 export function dashData(){
@@ -13,7 +14,7 @@ export function dashData(){
  const fbuy=D.feed.filter(f=>f.kind==='شراء نقدي'||f.kind==='شراء دين'),feedT=fbuy.reduce((s,f)=>s+num(f.totalUSD),0);
  const owed=Object.values(supplierBalances()).filter(v=>v>0).reduce((s,v)=>s+v,0);
  const paid=PH.reduce((s,p)=>s+num(p.cash)+num(p.paid),0)+D.feed.filter(f=>f.kind==='شراء نقدي'||f.kind==='دفعة'||f.kind==='سلفة').reduce((s,f)=>s+num(f.totalUSD),0);
- const ad=inF.map(adg).filter(v=>v!==null),avgAdg=ad.length?ad.reduce((s,v)=>s+v,0)/ad.length:null;
+ const avgAdg=farmGain().all.adg;
  const pf=sold.reduce((s,a)=>s+(profitBeforeFeed(a)||0),0),dueSoon=dueAll();
  /* سلاسل شهرية للرسوم */
  const mk=d=>d&&String(d).length>=7?String(d).slice(0,7):null,B={},F={},T={},S2={};let neg=false;

@@ -1,6 +1,7 @@
 /* تجهيز بيانات أوراق Excel (بدون تنزيل أو واجهة) */
 import {D} from '../state.js';
 import {pharmData,supplierBalances} from './accounts.js';
+import {fatKind} from './gain.js';
 import {adg,buyUSD,byNo,isSold,lastW,noOf,profitBeforeFeed,saleUSD,treatUSDa} from './animals.js';
 import {calvingDue} from './breeding.js';
 import {milkSYP,milkUSD} from './milk.js';
@@ -18,7 +19,7 @@ export function exportSheets(){
  const M=pharmData(),ph=[['الصيدلية','المكان','الهاتف','نقدي $','دين $','دفعات $','المتبقي عليّ $','الإجمالي $']].concat(Object.values(M).map(o=>[o.name,o.loc,o.phone,rnd(o.cash),rnd(o.debt),rnd(o.paid),rnd(o.owed),rnd(o.total)]));
  const sup=supplierBalances(),sp=[['المورد','الرصيد $ (موجب = عليّ)']].concat(Object.keys(sup).map(s=>[s,rnd(sup[s])]));
  const sheets=[
-  {name:'الحيوانات',rows:exportRows('animals',[['سعر الشراء $',a=>rnd(buyUSD(a))],['سعر البيع $',a=>isSold(a)?rnd(saleUSD(a)):''],['آخر وزن كغ',a=>{const w=lastW(a);return w?w.w:''}],['زيادة يومية كغ',a=>{const g=adg(a);return g===null?'':rnd(g)}],['تكلفة العلاجات $',a=>rnd(treatUSDa(a))],['ربح قبل العلف $',a=>{const p=profitBeforeFeed(a);return p===null?'':rnd(p)}]])},
+  {name:'الحيوانات',rows:exportRows('animals',[['سعر الشراء $',a=>rnd(buyUSD(a))],['سعر البيع $',a=>isSold(a)?rnd(saleUSD(a)):''],['آخر وزن كغ',a=>{const w=lastW(a);return w?w.w:''}],['زيادة يومية كغ',a=>{const g=fatKind(a)?adg(a):null;return g===null?'':rnd(g)}],['تكلفة العلاجات $',a=>rnd(treatUSDa(a))],['ربح قبل العلف $',a=>{const p=profitBeforeFeed(a);return p===null?'':rnd(p)}]])},
   {name:'الأوزان',rows:exportRows('weights')},
   {name:'العلاجات',rows:exportRows('treatments',[['سعر الصرف يوم الدفع',t=>t.payRate||''],['المدفوع بالليرة',t=>t.paySYP||'']])},
   {name:'الصيدليات',rows:ph},

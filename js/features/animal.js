@@ -1,5 +1,6 @@
 /* بطاقة الحيوان */
-import {adg,buyUSD,isSold,profitBeforeFeed,saleUSD,treatUSDa,weightsOf,withdrawInfo} from '../domain/animals.js';
+import {farmGain,fatKind,gainOf,gsgn} from '../domain/gain.js';
+import {buyUSD,isSold,profitBeforeFeed,saleUSD,treatUSDa,weightsOf,withdrawInfo} from '../domain/animals.js';
 import {cowMilk} from '../domain/milk.js';
 import {feedOf,rationParts} from '../domain/mixes.js';
 import {plans,ROLE_NAMES} from '../domain/rplan.js';
@@ -18,15 +19,18 @@ import {openQR} from './qr.js';
 import {openSaleInvoice} from './invoice.js';
 const f2=v=>(Math.round(v*100)/100).toLocaleString('en-US',{maximumFractionDigits:2});
 export function openAnimal(a){
- const w=weightsOf(a),g=adg(a),tr=D.treatments.filter(t=>t.tag===a.tag),pf=profitBeforeFeed(a),fd=feedOf(a);
+ const w=weightsOf(a),fk=fatKind(a),gi=fk?gainOf(a):null,fg=fk?farmGain():null,gg=fk?(fk==='calf'?fg.calves:fg.heifers):null,tr=D.treatments.filter(t=>t.tag===a.tag),pf=profitBeforeFeed(a),fd=feedOf(a);
  dlg().innerHTML=`<div class="dl"><h3>${esc(a.tag)} — ${esc(a.type||'')} ${esc(a.breed||'')}</h3>${a.photo?`<img class="th thl" data-tag="${esc(a.tag)}" src="${a.photo}" alt="">`:''}
  <div class="grid"><div class="card"><div class="n">${w.length?w[w.length-1].w:'—'}</div><div class="l">آخر وزن (كغ)</div></div>
- <div class="card"><div class="n">${g===null?'—':sgn(g)}</div><div class="l">زيادة الوزن اليومية (كغ)</div></div>
+ ${fk?`<div class="card"><div class="n">${gi&&gi.adg!==null?sgn(gi.adg):'—'}</div><div class="l">زيادة الوزن اليومية (كغ) منذ ${gi?fmtD(gi.first.date):'أول وزن'}</div></div>
+ <div class="card"><div class="n">${gi&&gi.recent?sgn(gi.recent.adg):'—'}</div><div class="l">آخر فترة (كغ/يوم)${gi&&gi.recent?' · '+gi.recent.days+' يوم':''}</div></div>
+ <div class="card"><div class="n">${gi?gsgn(gi.gain):'—'}</div><div class="l">إجمالي زيادة الوزن (كغ)</div></div>`:''}
  <div class="card gold"><div class="n">${usd(buyUSD(a))}</div><div class="l">سعر الشراء</div></div>
  <div class="card gold"><div class="n">${usd(treatUSDa(a))}</div><div class="l">علاجات (تشمل حصته من «الكل»)</div></div>
  ${fd.usd>0?`<div class="card gold"><div class="n">${usd(fd.usd)}</div><div class="l">علف موزّع (${Math.round(fd.kg)} كغ)</div></div>`:''}
  ${isSold(a)?`<div class="card gold"><div class="n">${usd(saleUSD(a))}</div><div class="l">سعر البيع</div></div><div class="card ${pf<0?'red':''}"><div class="n">${usd(pf)}</div><div class="l">الربح قبل العلف</div></div>${fd.usd>0?`<div class="card ${pf-fd.usd<0?'red':''}"><div class="n">${usd(pf-fd.usd)}</div><div class="l">الربح بعد العلف الموزّع</div></div>`:''}`:''}</div>
  ${(()=>{const wi=withdrawInfo(a);return wi&&wi.until>today()?'<div class="note red">'+ic('lock',16)+' فترة سحب «'+esc(wi.name)+'» بتنتهي '+fmtD(wi.until)+' (باقي '+dayDiff(today(),wi.until)+' يوم). لا تبيع الحيوان قبلها.</div>':''})()}
+ ${fk&&gg&&gg.adg!==null?'<div class="note">متوسط '+(fk==='calf'?'عجول':'بكيرات')+' التسمين بالمزرعة: <b>'+sgn(gg.adg)+'</b> كغ/يوم</div>':''}
  ${a.notes?'<div class="note">'+esc(a.notes)+'</div>':''}
  ${(()=>{
   const sec=(t,n,body)=>`<details class="dsec"><summary><span>${t}</span><small>${n}</small></summary>${body}</details>`,none='<small>لا يوجد</small>';
