@@ -5,6 +5,7 @@ import {esc,num} from '../domain/format.js';
 import {showDlg} from '../ui/dialog.js';
 import {$,dlg,toast} from '../ui/dom.js';
 import {ic} from '../ui/icons.js';
+import {selectSearch} from '../ui/selsearch.js';
 import {currentNeeds} from './needs.js';
 const KEY='farm-px';
 let ST=null;
@@ -37,6 +38,7 @@ export function premixView(){
  $('#pxl').onchange=e=>{load().level=+e.target.value;save();premixView()};
  $('#pxp').onchange=e=>{const v=num(e.target.value);load().pct=v>0?v:5;save();premixView()};
  $('#pxd').onchange=e=>{load().dose=e.target.value===''?'':num(e.target.value);save();premixView()};
+ selectSearch($('#pxn'));
  $('#pxa').onclick=()=>{const n=$('#pxn').value,k=num($('#pxk').value);if(!n||!(k>0))return $('#pxn').focus();const e=load().rows.find(r=>r.name===n);if(e)e.kg=num(e.kg)+k;else load().rows.push({name:n,kg:k});save();premixView()};
  document.querySelectorAll('.pxe').forEach(i=>i.onchange=()=>{const r=load().rows[+i.dataset.i];if(r){r.kg=num(i.value);save();premixView()}});
  document.querySelectorAll('.pxdel').forEach(b=>b.onclick=()=>{load().rows.splice(+b.dataset.i,1);save();premixView()});

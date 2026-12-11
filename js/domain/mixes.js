@@ -13,6 +13,8 @@ const isBuy=f=>(f.kind==='شراء نقدي'||f.kind==='شراء دين')&&num(f
 export const feedItems=()=>[...new Set(D.feed.filter(isBuy).map(f=>String(f.item).trim()))];
 export function feedPrice(item,day){const nm=String(item||'').trim(),l=D.feed.filter(f=>isBuy(f)&&String(f.item).trim()===nm).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||a.id-b.id);if(!l.length)return null;let r=null;for(const f of l){if((f.date||'')<=day)r=f}r=r||l[0];return{perKg:num(r.totalUSD)/num(r.kg),date:r.date,supplier:r.supplier}}
 /* سعر كغ العلف المعتمد لتوزيع: سعر يدوي، وإلا آخر تسجيل للمادة، وإلا (بيانات قديمة) خلطة نصية بنفس الاسم */
+/* سعر الكغ لمادة مشتراة أو لخلطة معتمدة بتاريخ معيّن (0 إذا ما في) */
+export function itemPrice(name,day){const f=feedPrice(name,day);if(f)return f.perKg;const m=mixOn(String(name||'').trim(),day);return m?mixCost(m).perKg:0}
 export function rationPrice(r,day){if(num(r.price)>0)return num(r.price);const f=feedPrice(r.mix,day);if(f)return f.perKg;const m=mixOn(r.mix,day);return m?mixCost(m).perKg:0}
 /* سجل توزيع واحد قد يحمل عدة مواد (parts: [{mix,kg,price?}]) — السجلات القديمة (مادة وحدة) بتضل تشتغل متل ما هي */
 export const rationParts=r=>Array.isArray(r&&r.parts)&&r.parts.length?r.parts.filter(x=>num(x.kg)>0):null;

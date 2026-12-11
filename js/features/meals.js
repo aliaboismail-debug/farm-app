@@ -1,6 +1,6 @@
 /* حاسبة الوجبات والتكلفة: مركّز + مالئات، عدد الوجبات 1–5، كمية وتكلفة كل وجبة واليوم والفترة */
 import {planMeals,periodCost,SPLITS,TIMES,MEAL_NAMES} from '../domain/meals.js';
-import {feedItems,feedPrice} from '../domain/mixes.js';
+import {feedItems,itemPrice} from '../domain/mixes.js';
 import {isSold} from '../domain/animals.js';
 import {D,S} from '../state.js';
 import {setSet,dbPut,dbAll} from '../data/db.js';
@@ -15,10 +15,10 @@ let P=null;
 function load(){if(P)return P;const s=S.mealplan;P=s&&typeof s==='object'?s:{};P.conc=P.conc||{name:'',kg:'',price:''};P.rough=Array.isArray(P.rough)?P.rough:[{name:'تبن قمح',kg:'',price:''}];P.meals=P.meals||3;P.splits=P.splits||{};P.times=P.times||{};P.heads=P.heads||1;P.days=P.days||30;P.tag=P.tag||'';return P}
 const save=()=>setSet('mealplan',P);
 const items=()=>[{...P.conc,kind:'conc'},...P.rough.map(r=>({...r,kind:'rough'}))].filter(x=>String(x.name||'').trim()||num(x.kg)>0).map(x=>({...x,name:String(x.name||'').trim()||(x.kind==='conc'?'مركّز':'مالئ')}));
-const auto=n=>{const p=n?feedPrice(n,today()):null;return p?Math.round(p.perKg*10000)/10000:''};
+const auto=n=>{const p=n?itemPrice(n,today()):0;return p?Math.round(p*10000)/10000:''};
 function freeView(tabs){
  const p=load(),sp=p.splits[p.meals]||SPLITS[p.meals],tm=p.times[p.meals]||TIMES[p.meals];
- const dl=`<datalist id="mfi">${[...new Set([...feedItems(),...ROUGH])].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
+ const dl=`<datalist id="mfi">${[...new Set([...feedItems(),...D.mixes.map(m=>m.name),...ROUGH])].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
  const cur=D.animals.filter(a=>!isSold(a));
  $('#view').innerHTML=`<h2 class="ph">${ic('wheat',26)}الوجبات والتكلفة</h2>${tabs}${dl}
  <div class="note">اكتب كمية العلف للرأس باليوم وسعر الكغ، وبيقسمها التطبيق على الوجبات وبيحسب تكلفة الوجبة واليوم والفترة. سعر المادة بيجي لحاله من آخر تسجيل بصفحة الأعلاف (وبتقدر تعدّلو).</div>
@@ -51,7 +51,7 @@ function freeView(tabs){
  document.querySelectorAll('[data-rx]').forEach(b=>b.onclick=()=>{rd();p.rough.splice(Number(b.dataset.rx),1);save();mealsView()});
  $('#mreg').onclick=async()=>{rd();const it=items().filter(x=>num(x.kg)>0);if(!it.length)return toast('اكتب كمية علف أول');const tag=p.tag||'الكل';
   if(!confirm('بسجّل '+it.length+' مادة كسجل توزيع واحد ل'+(p.tag?'«'+p.tag+'»':'كل الحيوانات')+' من اليوم؟'))return;
-  const parts=it.map(x=>{const lib=feedPrice(x.name,today());return{mix:x.name,kg:num(x.kg),...(lib?{}:(num(x.price)>0?{price:num(x.price)}:{}))}});
+  const parts=it.map(x=>{const lib=itemPrice(x.name,today())>0;return{mix:x.name,kg:num(x.kg),...(lib?{}:(num(x.price)>0?{price:num(x.price)}:{}))}});
   await dbPut('rations',{date:today(),tag,mix:parts[0].mix,kgPerDay:Math.round(parts.reduce((s,x)=>s+x.kg,0)*100)/100,parts});
   D.rations=await dbAll('rations');toast('تم تسجيل التوزيع (صفحة الأعلاف ← توزيع)')};
  dayInfo();res()}

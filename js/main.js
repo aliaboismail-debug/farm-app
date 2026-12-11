@@ -21,7 +21,7 @@ import {fatView} from './features/fatten.js';
 import {premixView} from './features/premix.js';
 import {mealsView} from './features/meals.js';
 import {guideView} from './features/guide.js';
-import {render,routes} from './ui/shell.js';
+import {clearSel,render,routes} from './ui/shell.js';
 import {doUndo} from './ui/undo.js';
 import {closeSheet,moreOpen} from './ui/more.js';
 routes.home=home;routes.reports=reportsView;routes.calc=calcView;routes.needs=needsView;routes.check=checkView;routes.fat=fatView;routes.premix=premixView;routes.meals=mealsView;routes.guide=guideView;routes.animals=routes.weights=routes.treatments=routes.feed=routes.inseminations=routes.calvings=routes.milk=routes.mixes=routes.rations=routes.workers=routes.wlog=routes.stock=listView;
@@ -31,7 +31,7 @@ routes.home=home;routes.reports=reportsView;routes.calc=calcView;routes.needs=ne
  $('#btnSettings').onclick=()=>openSettings(false);$('#btnUndo').onclick=doUndo;$('#btnBack').onclick=goBack;
  dlg().addEventListener('close',()=>{dlg().dataset.first='';if(V.popClosing){V.popClosing=false;syncBack();return}V.skipPop++;history.back();syncBack()});
  lbInit();
- window.addEventListener('popstate',()=>{if(V.skipPop){V.skipPop--;return}if(moreOpen()){closeSheet(true);return}if($('#lb').open){V.lbPop=true;$('#lb').close();return}if(dlg().open){V.popClosing=true;dlg().close();return}if(stack.length){V.tab=stack.pop();V.query='';render()}syncBack()});
+ window.addEventListener('popstate',()=>{if(V.skipPop){V.skipPop--;return}if(moreOpen()){closeSheet(true);return}if($('#lb').open){V.lbPop=true;$('#lb').close();return}if(dlg().open){V.popClosing=true;dlg().close();return}if(stack.length){clearSel();V.tab=stack.pop();V.query='';render()}syncBack()});
  render();fabInit();fabUpdate();
  requestAnimationFrame(()=>$('#splash').classList.add('hide'));
  if(!S.farmName)setTimeout(()=>openSettings(true),500);

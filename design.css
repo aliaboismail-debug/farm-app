@@ -220,3 +220,5 @@ html,body{touch-action:pan-x pan-y}dialog{touch-action:pan-x pan-y}
 .dsec>summary{cursor:pointer;padding:10px 0;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:8px}
 .dsec>summary::after{content:'▾';opacity:.6}.dsec[open]>summary::after{content:'▴'}
 .dsec .tbw{margin-bottom:8px}.dsec .it{padding:4px 0;border-top:1px dashed var(--line,#ddd);font-size:.92em}
+/* بحث داخل قوائم المواد */
+.ssq{display:block;width:100%;margin:2px 0 6px}.ssc{display:block;color:var(--muted,#777);margin-top:2px}

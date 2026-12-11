@@ -1,7 +1,7 @@
 /* نظام تغذية العجول حسب الوزن (للعجول فقط): مادة جافة % من الوزن → مركّز/مالئ → كغ طازج → وجبات + تنبؤ كل 14 يوم (بدون DOM) */
 import {D,S} from '../state.js';
 import {num,addDays,dayDiff,today} from './format.js';
-import {feedPrice} from './mixes.js';
+import {itemPrice} from './mixes.js';
 import {isSold,lastW} from './animals.js';
 export const STEP_DAYS=14,MIN_W=60,SILAGE_FROM=150;
 /* جدول المراحل الافتراضي (قابل للتعديل): من وزن، % مادة جافة من الوزن، حصة المركّز % (نظام التبن) */
@@ -51,7 +51,7 @@ export function weightAt(a,d,growth){const l=lastW(a);if(!l)return{w:0,base:null
 export function meals(c,n){const sp=mealSplit(n),tm=MEAL_TIMES[n]||MEAL_TIMES[1];return sp.map((pc,i)=>({i,time:tm[i],pct:pc,parts:c.parts.map(x=>({role:x.role,kg:x.kg*pc/100}))}))}
 /* سعر كغ مادة: اسمها من إعدادات الخطة */
 export const partName=(plan,role)=>role==='conc'?plan.conc:plan.items&&plan.items[role];
-export function partPrice(plan,role,day){const nm=partName(plan,role);const p=nm?feedPrice(nm,day||today()):null;return p?p.perKg:0}
+export function partPrice(plan,role,day){const nm=partName(plan,role);return nm?itemPrice(nm,day||today()):0}
 export const costOf=(plan,parts,day)=>parts.reduce((s,x)=>s+x.kg*partPrice(plan,x.role,day),0);
 export const plans=()=>(S.rplan&&typeof S.rplan==='object')?S.rplan:{};
 /* سجل التوزيع المقابل للخطة */

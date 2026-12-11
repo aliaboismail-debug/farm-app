@@ -20,7 +20,7 @@ export function planView(tb){
  if(tb)TB=tb;const tabs=TB.html;
  const L=calves(),host=$('#view');host.oninput=null;host.onchange=null;
  if(!PV||(PV.tag&&!L.some(a=>a.tag===PV.tag)))PV={tag:'',plan:null};
- const dl=`<datalist id="mpi">${[...new Set(feedItems())].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
+ const dl=`<datalist id="mpi">${[...new Set([...feedItems(),...D.mixes.map(m=>m.name)])].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
  const a=PV.tag?activeCalf(PV.tag):null,pl=a?(PV.plan||(PV.plan=planOf(a.tag))):null;
  let h=`<h2 class="ph">${ic('wheat',26)}الوجبات والتكلفة</h2>${tabs}${dl}<div class="card"><label class="f"><span>نظام التسمين (الافتراضي للعجول الجديدة)</span><select name="zreg"><option value="norm" ${regimeDefault()==='norm'?'selected':''}>تسمين عادي (نسب من الوزن حسب المرحلة)</option><option value="int" ${regimeDefault()==='int'?'selected':''}>تسمين مكثف (جدول كميات حسب الوزن)</option></select></label></div><div class="note">نظام تغذية العجول فقط: بتختار العجل، وبيجيب التطبيق آخر وزن ونوعو، وبيحسب الوجبات والتكلفة. البكيرات والبقر مو هون (البقر عندو «التوزيع» بصفحة الأعلاف).</div>
  <div class="card"><label class="f"><span>العجل</span><select name="rtag"><option value="">— اختر —</option>${L.map(x=>`<option ${x.tag===PV.tag?'selected':''}>${esc(x.tag)}</option>`).join('')}</select></label>${L.length?'':'<small>ما في عجول حالية (نوع «عجل») بالمزرعة.</small>'}</div>`;
