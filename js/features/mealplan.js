@@ -2,12 +2,14 @@
 import {calc,intRows,intBasis,intGuide,regimeDefault,meals,partName,partPrice,costOf,plans,weightAt,activeCalf,isCalf,stages,dmPct,DM_DEFAULT,ROLE_NAMES,STEP_DAYS,SILAGE_FROM} from '../domain/rplan.js';
 import {feedItems,feedOf} from '../domain/mixes.js';
 import {isSold,lastW,byNo} from '../domain/animals.js';
-import {D,S} from '../state.js';
+import {D,S,V} from '../state.js';
 import {setSet} from '../data/db.js';
 import {syncPlan,stopPlan} from '../services/rplansync.js';
 import {addDays,dayDiff,esc,fmtD,num,today,usd} from '../domain/format.js';
 import {$,toast} from '../ui/dom.js';
 import {ic} from '../ui/icons.js';
+import {openBatch} from './mealbatch.js';
+import {nav,render} from '../ui/shell.js';
 const f=(v,d=2)=>(Math.round(v*10**d)/10**d).toLocaleString('en-US',{maximumFractionDigits:d});
 let PV=null;
 const defPlan=()=>{const it=feedItems();return{regime:regimeDefault(),conc:'',items:{straw:it.includes('تبن قمح')?'تبن قمح':'',silage:'',hay:''},system:'straw',meals:3,growth:1,over:{},active:false,start:today()}};
@@ -23,6 +25,7 @@ export function planView(tb){
  const dl=`<datalist id="mpi">${[...new Set([...feedItems(),...D.mixes.map(m=>m.name)])].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
  const a=PV.tag?activeCalf(PV.tag):null,pl=a?(PV.plan||(PV.plan=planOf(a.tag))):null;
  let h=`<h2 class="ph">${ic('wheat',26)}الوجبات والتكلفة</h2>${tabs}${dl}<div class="card"><label class="f"><span>نظام التسمين (الافتراضي للعجول الجديدة)</span><select name="zreg"><option value="norm" ${regimeDefault()==='norm'?'selected':''}>تسمين عادي (نسب من الوزن حسب المرحلة)</option><option value="int" ${regimeDefault()==='int'?'selected':''}>تسمين مكثف (جدول كميات حسب الوزن)</option></select></label></div><div class="note">نظام تغذية العجول فقط: بتختار العجل، وبيجيب التطبيق آخر وزن ونوعو، وبيحسب الوجبات والتكلفة. البكيرات والبقر مو هون (البقر عندو «التوزيع» بصفحة الأعلاف).</div>
+ <div class="card"><button class="btn gold" type="button" id="mbatch">${ic('wheat',18)} تعليف جماعي (عدة عجول دفعة وحدة)</button></div>
  <div class="card"><label class="f"><span>العجل</span><select name="rtag"><option value="">— اختر —</option>${L.map(x=>`<option ${x.tag===PV.tag?'selected':''}>${esc(x.tag)}</option>`).join('')}</select></label>${L.length?'':'<small>ما في عجول حالية (نوع «عجل») بالمزرعة.</small>'}</div>`;
  if(!a){host.innerHTML=h+'<div id="mpres"></div>';TB.bind();bind(null,null);return}
  const lw=lastW(a),t=today();
@@ -42,6 +45,7 @@ export function planView(tb){
  host.innerHTML=h;TB.bind();bind(a,pl)}
 function bind(a,pl){
  const host=$('#view'),V=n=>host.querySelector('[name='+n+']'),res=$('#mpres');
+ const mb=$('#mbatch');if(mb)mb.onclick=()=>openBatch(()=>{PV.plan=null;planView()});
  const selT=host.querySelector('[name=rtag]');if(selT)selT.onchange=()=>{PV={tag:selT.value,plan:null};planView()};
  const zr=host.querySelector('[name=zreg]');if(zr)zr.onchange=async()=>{await setSet('rregime',zr.value);if(PV.plan&&!PV.plan.active){PV.plan.regime=zr.value;PV.plan.over={}}planView()};
  if(!a)return;
@@ -78,3 +82,6 @@ function bind(a,pl){
   pl.active=true;pl.start=pl.start||today();pl.tagOf=a.tag;const P={...plans(),[a.tag]:pl};await setSet('rplan',P);const w=await syncPlan(a.tag);toast(w.length?'انفعّلت الخطة وانكتب '+w.length+' سجل توزيع':'انحدّثت الخطة (ما في تغيير بالكميات)');PV.plan=null;planView()};
  if($('#rstop'))$('#rstop').onclick=async()=>{if(!confirm('بوقف خطة التغذية لـ'+a.tag+'؟ (بيكتب سجل توقف اليوم)'))return;await stopPlan(a.tag);toast('انوقفت الخطة');PV.plan=null;planView()};
  man();stg();out()}
+
+/* من بطاقة العجل: افتح خطتو للتعديل */
+export function editCalfPlan(tag){PV={tag,plan:null};V.mealsTab='plan';if(V.tab==='meals')render();else nav('meals')}

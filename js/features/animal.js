@@ -4,7 +4,7 @@ import {buyUSD,isSold,profitBeforeFeed,saleUSD,treatUSDa,weightsOf,withdrawInfo}
 import {cowMilk} from '../domain/milk.js';
 import {feedOf,rationParts} from '../domain/mixes.js';
 import {plans,ROLE_NAMES} from '../domain/rplan.js';
-import {planCalc} from './mealplan.js';
+import {planCalc,editCalfPlan} from './mealplan.js';
 import {calvingDue,activeIns} from '../domain/breeding.js';
 import {ic} from '../ui/icons.js';
 import {dayDiff,esc,fmtD,num,sgn,today,usd} from '../domain/format.js';
@@ -28,6 +28,7 @@ export function openAnimal(a){
  <div class="card gold"><div class="n">${usd(buyUSD(a))}</div><div class="l">سعر الشراء</div></div>
  <div class="card gold"><div class="n">${usd(treatUSDa(a))}</div><div class="l">علاجات (تشمل حصته من «الكل»)</div></div>
  ${fd.usd>0?`<div class="card gold"><div class="n">${usd(fd.usd)}</div><div class="l">علف موزّع (${Math.round(fd.kg)} كغ)</div></div>`:''}
+ <div class="card ${isSold(a)?'':'gold'}"><div class="n">${usd(buyUSD(a)+treatUSDa(a)+fd.usd)}</div><div class="l">التكلفة الإجمالية (شراء + علاجات + علف)</div></div>
  ${isSold(a)?`<div class="card gold"><div class="n">${usd(saleUSD(a))}</div><div class="l">سعر البيع</div></div><div class="card ${pf<0?'red':''}"><div class="n">${usd(pf)}</div><div class="l">الربح قبل العلف</div></div>${fd.usd>0?`<div class="card ${pf-fd.usd<0?'red':''}"><div class="n">${usd(pf-fd.usd)}</div><div class="l">الربح بعد العلف الموزّع</div></div>`:''}`:''}</div>
  ${(()=>{const wi=withdrawInfo(a);return wi&&wi.until>today()?'<div class="note red">'+ic('lock',16)+' فترة سحب «'+esc(wi.name)+'» بتنتهي '+fmtD(wi.until)+' (باقي '+dayDiff(today(),wi.until)+' يوم). لا تبيع الحيوان قبلها.</div>':''})()}
  ${fk&&gg&&gg.adg!==null?'<div class="note">متوسط '+(fk==='calf'?'عجول':'بكيرات')+' التسمين بالمزرعة: <b>'+sgn(gg.adg)+'</b> كغ/يوم</div>':''}
@@ -41,10 +42,10 @@ export function openAnimal(a){
   +sec('العلاجات والتطعيمات',tl.length,tl.length?tl.map(t=>'<div class="it">'+fmtD(t.date)+' · <b>'+esc(t.name||'')+'</b>'+(t.costUSD?' · '+usd(t.costUSD):'')+(t.nextDue?' · الجرعة القادمة '+fmtD(t.nextDue):'')+'</div>').join(''):none)
   +(isCalfT(a)&&!ins.length&&!cv.length?'':sec('التلقيح والولادات',ins.length+cv.length,(ins.length||cv.length)?ins.map(i=>'<div class="it">تلقيح '+fmtD(i.date)+' ('+esc(i.result||'بانتظار الفحص')+')</div>').join('')+(ac.length?'<div class="note">'+ic('heart',16)+' الولادة المتوقعة: '+fmtD(calvingDue(ac[ac.length-1].date))+'</div>':'')+cv.map(c=>'<div class="it">ولادة '+fmtD(c.date)+(c.calfTag?' ← '+esc(c.calfTag):'')+'</div>').join(''):none))
   +(ml.length||cowMilk(a)?sec('الحليب',ml.length,(()=>{const c=cowMilk(a);return (c?'<div class="note">'+ic('drop',16)+' '+Math.round(c.kg)+' كغ حليب = '+usd(c.inc)+(c.hasFeed?' · علف موزّع '+usd(c.feed)+' · <b>الصافي '+usd(c.net)+'</b> · تكلفة علف الكغ '+usd(c.perKg):' · (سجّل توزيع علف لحساب الصافي)')+'</div>':'')+ml.slice(0,30).map(m=>'<div class="it">'+fmtD(m.date)+' · '+m.kg+' كغ</div>').join('')})()):'')
-  +(()=>{const pl=plans()[a.tag];if(!pl||!pl.active||isSold(a))return '';const r=planCalc(a,pl,today());if(!r.c.ok)return '';const T=['الأولى','الثانية','الثالثة','الرابعة','الخامسة'];return sec('خطة التغذية',f2(r.c.kg)+' كغ',`<div class="note">وزن ${f2(r.wa.w)} كغ · علف يومي كامل <b>${f2(r.c.kg)} كغ</b> · ${usd(r.dayUSD)}/يوم</div>`+r.ml.map(m=>`<div class="it"><b>الوجبة ${T[m.i]}</b> (${m.time}): ${m.parts.map(x=>ROLE_NAMES[x.role]+' '+f2(x.kg)+' كغ').join(' + ')} — ${usd(m.usd)}</div>`).join(''))})()
+  +(()=>{const pl=plans()[a.tag];if(!pl||!pl.active||isSold(a))return '';const r=planCalc(a,pl,today());if(!r.c.ok)return '';const T=['الأولى','الثانية','الثالثة','الرابعة','الخامسة'];return sec('خطة التغذية',f2(r.c.kg)+' كغ',`<div class="note">وزن ${f2(r.wa.w)} كغ · علف يومي كامل <b>${f2(r.c.kg)} كغ</b> · ${usd(r.dayUSD)}/يوم</div>`+r.ml.map(m=>`<div class="it"><b>الوجبة ${T[m.i]}</b> (${m.time}): ${m.parts.map(x=>ROLE_NAMES[x.role]+' '+f2(x.kg)+' كغ').join(' + ')} — ${usd(m.usd)}</div>`).join('')+`<button class="btn ghost sm" type="button" id="epl">${ic('edit',16)} تعديل وجبته</button>`)})()
   +sec('العلف الموزّع',rt.length,(fd.usd>0?'<div class="note">'+Math.round(fd.kg)+' كغ بتكلفة <b>'+usd(fd.usd)+'</b> لحد '+(isSold(a)?'البيع':'اليوم')+'</div>':'')+(rt.length?rt.map(r=>'<div class="it">من '+fmtD(r.date)+' · '+(rationParts(r)?rationParts(r).map(x=>esc(x.mix)+' '+x.kg).join(' + '):esc(r.mix||''))+' · '+(num(r.kgPerDay)>0?r.kgPerDay+' كغ/يوم':'توقف')+(r.auto?' (تلقائي)':'')+(r.tag==='الكل'?' (للكل)':'')+'</div>').join(''):none))
   +(a.att&&a.att.length?sec('المرفقات',a.att.length,'<small>'+a.att.length+' مرفق على سجل الحيوان</small>'):'')
  })()}
  <div class="acts"><button class="btn" id="e1">${ic('edit',18)} تعديل</button><button class="btn gold" id="w1">${ic('scale',18)} وزنة</button><button class="btn ghost" id="q1">${ic('qr',18)} QR</button>${isSold(a)?`<button class="btn ghost" id="ar1">${ic('download',18)} ${a.arch?'استرجاع من الأرشيف':'أرشفة'}</button><button class="btn gold" id="iv1">${ic('print',18)} فاتورة بيع</button>`:''}<button class="btn ghost" id="c1">إغلاق</button></div></div>`;
  $('#c1',dlg()).onclick=()=>dlg().close();if($('#ar1',dlg()))$('#ar1',dlg()).onclick=async()=>{if(a.arch)delete a.arch;else a.arch=1;await dbPut('animals',a);D.animals=await dbAll('animals');dlg().close();toast(a.arch?'انأرشف':'رجع للمزرعة');render()};$('#q1',dlg()).onclick=()=>openQR(a);if($('#iv1',dlg()))$('#iv1',dlg()).onclick=()=>openSaleInvoice(a.tag);$('#e1',dlg()).onclick=()=>openForm('animals',a);
- $('#w1',dlg()).onclick=()=>{openForm('weights');$('form',dlg()).tag.value=a.tag};showDlg()}
+ if($('#epl',dlg()))$('#epl',dlg()).onclick=()=>{dlg().close();editCalfPlan(a.tag)};$('#w1',dlg()).onclick=()=>{openForm('weights');$('form',dlg()).tag.value=a.tag};showDlg()}
