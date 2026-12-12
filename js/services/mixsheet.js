@@ -22,7 +22,7 @@ export async function renderSheet(o){
  /* الرأس */
  c.fillStyle=G;c.fillRect(0,0,W,150);
  const lg=await logo();let tx=W-PAD;
- if(lg){const s=96;c.fillStyle='#fff';c.beginPath();c.arc(W-PAD-s/2,75,s/2+4,0,7);c.fill();c.drawImage(lg,W-PAD-s,75-s/2,s,s);tx=W-PAD-s-22}
+ if(lg){const s=96;c.save();c.fillStyle='#fff';c.beginPath();c.arc(W-PAD-s/2,75,s/2+4,0,7);c.fill();c.clip();const k=s*0.9;c.drawImage(lg,W-PAD-s/2-k/2,75-k/2,k,k);c.restore();tx=W-PAD-s-22}
  c.textAlign='right';c.textBaseline='middle';c.fillStyle='#fff';
  c.font='800 40px '+FONT;c.fillText(o.farm||'',tx,58);
  c.font='500 24px '+FONT;

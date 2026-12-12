@@ -6,11 +6,13 @@ import {D,S} from '../state.js';
 import {showDlg} from '../ui/dialog.js';
 import {$,dlg,toast} from '../ui/dom.js';
 import {ic} from '../ui/icons.js';
+import {openSaleSheet} from './saleinv.js';
 const opt={group:true,profit:false,note:''};
 const nm=s=>String(s||'').trim();
 export function saleGroup(a,group=true){const sold=D.animals.filter(isSold);return group?sold.filter(x=>nm(x.buyer)===nm(a.buyer)&&x.saleDate===a.saleDate):[a]}
 export function openSaleInvoice(tag){
  const a=D.animals.find(x=>x.tag===tag);if(!a||!isSold(a)){toast('هاد الحيوان مو مباع');return}
+ {const sl=a.saleId&&(D.sales||[]).find(x=>x.id===a.saleId);if(sl)return openSaleSheet(sl)}
  const L=saleGroup(a,opt.group).sort((x,y)=>String(x.tag).localeCompare(String(y.tag),'en',{numeric:true})),many=saleGroup(a,true).length>1;
  const sypT=L.reduce((s,x)=>s+num(x.salePriceSYP),0),usdT=L.reduce((s,x)=>s+saleUSD(x),0),missing=L.filter(x=>!(num(x.salePriceSYP)>0));
  const kgT=L.reduce((s,x)=>s+num(x.saleWeight),0),buyT=L.reduce((s,x)=>s+buyUSD(x),0),trT=L.reduce((s,x)=>s+treatUSDa(x),0),pfT=L.reduce((s,x)=>s+(profitBeforeFeed(x)||0),0);

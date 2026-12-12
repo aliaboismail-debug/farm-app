@@ -2,6 +2,7 @@
 import {S} from '../state.js';
 import {setSet} from '../data/db.js';
 import {integrityChecks} from '../domain/integrity.js';
+import {receivables} from '../domain/sales.js';
 export const notifySupported=()=>'Notification' in window&&'serviceWorker' in navigator;
 export const notifyState=()=>!notifySupported()?'unsupported':window.Notification.permission==='denied'?'denied':(S.notifyOn&&window.Notification.permission==='granted')?'on':'off';
 async function reg(){try{return await navigator.serviceWorker.ready}catch{return null}}
@@ -17,4 +18,11 @@ export async function checkAndNotify(){try{if(notifyState()!=='on')return;const 
  await showNotify('مزرعة شريدة: '+(tot===1?'في خطأ ببيانات التطبيق':'في '+tot+' أخطاء ببيانات التطبيق'),C.slice(0,3).map(c=>c.name+' ('+c.n+')').join('، ')+'\nافتح التطبيق وصحّحها.')}catch{/* بدون إشعار */}}
 /* أي خطأ برمجي بالتطبيق: إشعار واحد بالساعة على الأكتر */
 export function watchErrors(){let last=0;const f=m=>{try{if(notifyState()!=='on'||Date.now()-last<3600e3)return;last=Date.now();showNotify('مزرعة شريدة: صار خطأ بالتطبيق',String(m||'خطأ غير معروف').slice(0,120),'farm-error')}catch{/* تجاهل */}};
- window.addEventListener('error',e=>f(e.message));window.addEventListener('unhandledrejection',e=>f(e.reason&&e.reason.message||e.reason))}
+ window.addEventListener('error',e=>f(e.message+(e.filename?' @'+String(e.filename).split('/').slice(-2).join('/')+':'+e.lineno:'')));window.addEventListener('unhandledrejection',e=>f(e.reason&&e.reason.message||e.reason))}
+
+/* مبالغ البيع المؤجل اللي حان موعد استلامها (اليوم أو متأخرة): إشعار واحد، وبيختفي لما تنسجّل «تم الاستلام» */
+export async function checkSalesDue(){try{if(notifyState()!=='on')return;const r=await reg();if(!r)return;const due=receivables().filter(x=>x.late>=0);
+ if(!due.length){(await r.getNotifications({tag:'farm-recv'})).forEach(n=>n.close());return}
+ if(await muted())return;
+ const tot=due.reduce((m,x)=>m+x.usd,0);
+ await showNotify('مزرعة شريدة: مبالغ بيع مؤجلة مستحقة ('+due.length+')',due.slice(0,3).map(x=>(x.s.buyer||'بدون اسم')+' — $'+Math.round(x.usd).toLocaleString('en-US')).join('، ')+(due.length>3?'…':'')+'\nالمجموع ≈ $'+Math.round(tot).toLocaleString('en-US'),'farm-recv')}catch{/* بدون إشعار */}}

@@ -6,6 +6,7 @@
 import {D,S} from '../state.js';
 import {addDays,num,today} from './format.js';
 export const MODES=['مع عطلة','بدون عطلة','مياومة'];
+export const PERIODS=['شهري','أسبوعي','يومي'];
 export const KINDS=['حالة: حاضر','حالة: إجازة','حالة: مرضي','حالة: انتهت الخدمة','يوم جزئي','تأخير','مكافأة','خصم','سلفة','خصم سلفة','دفعة','تعديل الراتب','عطلة'];
 export const MONEY_KINDS=['مكافأة','خصم','سلفة','خصم سلفة','دفعة','تعديل الراتب'];
 export const LATE_DEFAULT='1:10, 2:20, 3:35, 4:50';
@@ -18,6 +19,10 @@ const dim=ym=>{const[y,m]=ym.split('-').map(Number);return new Date(y,m,0).getDa
 const lastDay=ym=>ym+'-'+String(dim(ym)).padStart(2,'0');
 export const isFriday=d=>new Date(d+'T00:00:00').getDay()===5;
 export const modeOf=w=>{const m=w.offMode;if(m==='أيام العمل فقط')return 'مع عطلة';if(m==='طول الشهر بدون عطلة')return 'بدون عطلة';return m||(w.offPaid==='نعم'?'بدون عطلة':'مع عطلة')};
+/* نوع الراتب: شهري (الافتراضي) أو أسبوعي أو يومي. «مياومة» القديمة = يومي */
+export const periodOf=w=>modeOf(w)==='مياومة'?'يومي':(PERIODS.includes(w.payPeriod)?w.payPeriod:'شهري');
+/* أيام الدوام بأسبوع التاريخ d (السبت..الجمعة) بدون الجمعة والعطل الرسمية: الراتب الأسبوعي ÷ هالعدد (عادةً 6) */
+const weekWork=(d,ix)=>{const back=(new Date(d+'T00:00:00').getDay()+1)%7,s=addDays(d,-back);let c=0;for(let i=0;i<7;i++){const x=addDays(s,i);if(!isFriday(x)&&!ix.hol.has(x))c++}return c};
 export function months(from,to){const out=[];let y=+from.slice(0,4),m=+from.slice(5,7);const ye=+to.slice(0,4),me=+to.slice(5,7);while(y<ye||(y===ye&&m<=me)){out.push(y+'-'+String(m).padStart(2,'0'));if(++m>12){m=1;y++}}return out}
 export const latePct=h=>{let p=0;for(const[a,b]of lateTable())if(h>=a)p=b;return p};
 /* فهرس سجلات عامل */
@@ -38,7 +43,9 @@ export function dayInfo(w,d,ix=index(w)){const none={f:0,pay:0,rate:0,k:''};if(!
  else if(stt==='إجازة'){f=0;why='إجازة'}else if(stt==='مرضي'){f=sickPct();why='مرضي'}else f=1;
  if(!f)return{...none,k:why};
  const ym=ymOf(d),sal=salaryOn(w,d,ix);let rate;
- if(mode==='مياومة')rate=sal;else if(mode==='مع عطلة')rate=sal/(workDays(ym,ix)||dim(ym));else rate=sal/dim(ym);
+ const per=periodOf(w);
+ if(per==='يومي')rate=sal;else if(per==='أسبوعي')rate=mode==='بدون عطلة'?sal/7:sal/(weekWork(d,ix)||6);
+ else if(mode==='مع عطلة')rate=sal/(workDays(ym,ix)||dim(ym));else rate=sal/dim(ym);
  const h=ix.late.get(d)||0;return{f,pay:f*rate*(1-(h>0?latePct(h):0)),rate,k:f===1?'دوام':(why==='مرضي'?'مرضي':'دوام جزئي'),late:h}}
 export const dayPay=(w,d,ix=index(w))=>dayInfo(w,d,ix).pay;
 const sumIn=(L,ym)=>L.filter(r=>ymOf(r.date||'')===ym).reduce((s,r)=>s+num(r.amount),0);
@@ -69,4 +76,4 @@ export function workerReport(w,ym){const ix=index(w),first=ym+'-01',to=lastDay(y
   if(i.k&&i.k!=='دوام'&&!(i.k==='جمعة'))odd.push({d,k:i.k,f:i.f,pay:i.pay,late:i.late||0});else if(i.late)odd.push({d,k:'دوام',f:i.f,pay:i.pay,late:i.late})}
  const inM=L=>L.filter(r=>ymOf(r.date||'')===ym).sort((a,b)=>(a.date||'').localeCompare(b.date||'')).map(r=>({d:r.date,amount:num(r.amount),notes:r.notes||''}));
  const m=workerMonth(w,ym,ix);
- return{ym,counts:c,odd,lateHours:late,accrual:acc,days,money:{bonus:inM(ix.bonus),ded:inM(ix.ded),adv:inM(ix.adv),advBack:inM(ix.advBack),pay:inM(ix.pay)},month:m,mode:modeOf(w),salary:salaryOn(w,to,ix),rate:rt}}
+ return{ym,counts:c,odd,lateHours:late,accrual:acc,days,money:{bonus:inM(ix.bonus),ded:inM(ix.ded),adv:inM(ix.adv),advBack:inM(ix.advBack),pay:inM(ix.pay)},month:m,mode:modeOf(w),period:periodOf(w),salary:salaryOn(w,to,ix),rate:rt}}

@@ -6,7 +6,7 @@ import {byNo,isSold,nextNo,noOf,parseNo,withdrawInfo} from '../domain/animals.js
 import {ENT} from '../domain/entities.js';
 import {addDays,esc,fmtD,num,syp,today,usd} from '../domain/format.js';
 import {curRate,rateInfo,rateOn} from '../domain/rates.js';
-import {modeOf,MONEY_KINDS} from '../domain/workers.js';
+import {modeOf,periodOf,MONEY_KINDS} from '../domain/workers.js';
 import {resizePhoto} from '../services/images.js';
 import {D,S,V,sel} from '../state.js';
 import {showDlg} from '../ui/dialog.js';
@@ -83,15 +83,17 @@ export function openForm(k,item){
   const fill=()=>{const sm=stockSummary().find(x=>x.item===form.item.value.trim());if(sm){if(!form.unit.value)form.unit.value=sm.unit;if(!form.min.value&&sm.min)form.min.value=sm.min}};
   form.kind.onchange=vis;form.item.onchange=fill;vis()}
  if(k==='animals'&&form.breed){const bn=form.breedNew;form.breed.onchange=()=>{bn.hidden=form.breed.value!=='__new';if(!bn.hidden)bn.focus()}}
- if(k==='workers'){if(item&&!item.offMode)form.offMode.value=modeOf(item);
+ if(k==='workers'){if(item&&!item.offMode)form.offMode.value=modeOf(item);if(item&&!item.payPeriod)form.payPeriod.value=periodOf(item);
+  const sync=src=>{if(src==='off'&&form.offMode.value==='مياومة')form.payPeriod.value='يومي';if(src==='per'&&form.payPeriod.value!=='يومي'&&form.offMode.value==='مياومة')form.offMode.value='مع عطلة'};
   const box=document.createElement('div');box.className='note';box.id='wsal';form.salary.closest('.f').after(fullNote(box));
   const up=()=>{const sal=num(form.salary.value),r=curRate()||1,md=form.offMode.value,dm=new Date(+today().slice(0,4),+today().slice(5,7),0).getDate(),workdaysIn=n=>{const y=+today().slice(0,4),m=+today().slice(5,7);let c=0;for(let i=1;i<=n;i++)if(new Date(y,m-1,i).getDay()!==5)c++;return c};
    if(!(sal>0)){box.textContent='اكتب الراتب وبتشوف قيمته بالدولار هون';return}
-   const mon=md==='مياومة'?sal*30:sal;let h='';
-   if(md==='مياومة')h='أجر اليوم '+Math.round(sal).toLocaleString('en-US')+' ل.س ≈ '+usd(sal/r)+' · شهر 30 يوم ≈ '+usd(mon/r);
-   else h='الراتب الشهري ≈ <b>'+usd(sal/r)+'</b> (بسعر اليوم '+r+') · أجر اليوم ≈ '+Math.round(sal/(md==='مع عطلة'?workdaysIn(dm):dm)).toLocaleString('en-US')+' ل.س';
+   const per=form.payPeriod.value,off=md==='بدون عطلة',rd=per==='يومي'?sal:per==='أسبوعي'?sal/(off?7:6):sal/(md==='مع عطلة'?workdaysIn(dm):dm),mon=per==='يومي'?rd*(off?30:workdaysIn(dm)):per==='أسبوعي'?rd*(off?30:workdaysIn(dm)):sal;let h='';
+   if(per==='يومي')h='أجر اليوم '+Math.round(sal).toLocaleString('en-US')+' ل.س ≈ '+usd(sal/r)+' · الشهر (حسب أيام الدوام) ≈ '+usd(mon/r);
+   else if(per==='أسبوعي')h='الراتب الأسبوعي ≈ <b>'+usd(sal/r)+'</b> (بسعر اليوم '+r+') · أجر اليوم ≈ '+Math.round(rd).toLocaleString('en-US')+' ل.س (الأسبوع ÷ '+(off?7:6)+(off?' لأنو كل الأيام دوام':' لأنو الجمعة عطلة')+')';
+   else h='الراتب الشهري ≈ <b>'+usd(sal/r)+'</b> (بسعر اليوم '+r+') · أجر اليوم ≈ '+Math.round(rd).toLocaleString('en-US')+' ل.س';
    if(sal>=500000&&r<1000)h+='<br>⚠️ المبلغ كبير بالنسبة لسعر الصرف ('+r+' ل.س للدولار، ليرة جديدة). إذا قصدك بالليرة القديمة اكتب المبلغ ÷ 100 ('+Math.round(sal/100).toLocaleString('en-US')+')';
-   box.innerHTML=h};form.salary.oninput=form.offMode.onchange=up;up()}
+   box.innerHTML=h};form.salary.oninput=up;form.offMode.onchange=()=>{sync('off');up()};form.payPeriod.onchange=()=>{sync('per');up()};up()}
  if(k==='weights'){const box=document.createElement('div');box.className='note';box.id='estw';form.chest.closest('.f').parentNode.insertBefore(box,form.len.closest('.f').nextSibling);
   const up=()=>{const ew=estWeight(form.chest.value,form.len.value);box.innerHTML=ew?`الوزن بالمعادلة: <b>${ew} كغ</b> (±${FORMULA_TOL} كغ)${num(form.weight.value)>0?' — بيننحفظ وزن الميزان':''}`:'اكتب محيط الصدر والطول بالسنتيمتر وبتشوف الوزن التقديري هون';};form.chest.oninput=form.len.oninput=form.weight.oninput=up;up()}
  if(k==='milk'){const box=document.createElement('div');box.className='note';form.priceSYP.closest('.f').after(fullNote(box));const up=()=>{const d=form.date.value||today(),r=rateOn(d)||curRate()||1,p=num(form.priceSYP.value),kg=num(form.kg.value);if(!(p>0)){box.textContent='اكتب سعر الكغ بالليرة السورية (الجديدة، نفس مقياس جدول الأسعار) وبتشوف قيمته بالدولار';return}let h='سعر الكغ ≈ <b>'+usd(p/r)+'</b> (بسعر صرف '+r+')'+(kg>0?' · الإجمالي '+syp(p*kg)+' ≈ <b>'+usd(p*kg/r)+'</b>':'');if(p/r>3)h+='<br>⚠️ السعر عالي كتير ('+usd(p/r)+' للكغ). إذا قصدك بالليرة القديمة اكتب '+Math.round(p/100).toLocaleString('en-US')+' (÷100)';box.innerHTML=h};form.priceSYP.oninput=form.kg.oninput=form.date.onchange=up;up()}
@@ -123,7 +125,7 @@ export function openForm(k,item){
   if(k==='animals'&&n.breed==='__new'){n.breed=(form.breedNew.value||'').trim().replace(/\s+/g,' ');if(!n.breed){e.preventDefault();return toast('اكتب اسم السلالة الجديدة أو اختر من القائمة')}}
   if(k==='workers'){if(!n.name){e.preventDefault();return toast('اكتب اسم العامل')}
    if(D.workers.some(x=>x.name===n.name&&x.id!==o.id)){e.preventDefault();return toast('في عامل بنفس الاسم — فرّق بينهم (مثلاً أضف حرف)')}
-   if(!(num(n.salary)>0)){e.preventDefault();return toast('اكتب الراتب الشهري')}
+   if(!(num(n.salary)>0)){e.preventDefault();return toast('اكتب الراتب')}
    if(item&&o.name!==n.name)for(const r of D.wlog.filter(x=>x.worker===o.name)){r.worker=n.name;await dbPut('wlog',r)}}
   if(k==='wlog'){if(!n.worker){e.preventDefault();return toast('اختر العامل')}
    if(n.kind==='عطلة'){}else if(n.worker==='الكل'){e.preventDefault();return toast('«الكل» للعطلة بس — اختر عامل')}
