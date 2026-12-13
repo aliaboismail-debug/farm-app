@@ -1,0 +1,161 @@
+/* نماذج الإضافة والتعديل والتعديل الجماعي */
+import {dbAll,dbDel,dbPut} from '../data/db.js';
+import {ic} from '../ui/icons.js';
+import {tKind} from '../domain/accounts.js';
+import {byNo,isSold,nextNo,noOf,parseNo,withdrawInfo} from '../domain/animals.js';
+import {ENT} from '../domain/entities.js';
+import {addDays,esc,fmtD,num,syp,today,usd} from '../domain/format.js';
+import {curRate,rateInfo,rateOn} from '../domain/rates.js';
+import {modeOf,periodOf,MONEY_KINDS} from '../domain/workers.js';
+import {resizePhoto} from '../services/images.js';
+import {D,S,V,sel} from '../state.js';
+import {showDlg} from '../ui/dialog.js';
+import {$,dlg,toast} from '../ui/dom.js';
+import {dateBad,fieldHTML,wireDt} from '../ui/fields.js';
+import {render} from '../ui/shell.js';
+import {openPhoto} from './photos.js';
+import {ATT,attachHTML,wireAttach} from '../ui/attach.js';
+import {estWeight,FORMULA_TOL} from '../domain/formula.js';
+import {openMix} from './mixes.js';
+import {availableOn,stockSummary} from '../domain/stock.js';
+import {feedItems,feedPrice,rationPrice} from '../domain/mixes.js';
+import {openQR} from './qr.js';
+import {openFeedPay,openPay} from './statements.js';
+export function openBulk(k){
+ const E=ENT[k],ids=[...sel];if(!ids.length)return;
+ const FL=E.fields.filter(f=>f.k!=='docFee'&&!(k==='animals'&&(f.k==='tag'||f.k==='no'))).map(f=>{const g={...f,req:0};if(k==='treatments'&&f.k==='kind')g.o=f.o.filter(x=>x!=='دفعة على الحساب');if(k==='treatments'&&f.k==='remindDays')g.l='نبّهني بعد كم يوم؟ (اتركها فاضية = ما بتتغير). مثال: 2 للالتهاب، 90 للدمية';if(k==='treatments'&&f.k==='nextDue')g.l='أو حدّد تاريخ التنبيه (اتركه فاضي = ما بيتغير)';return g});
+ dlg().innerHTML=`<form class="dl" autocomplete="off"><h3>${ic('edit',22)} تعديل جماعي (${ids.length} ${esc(E.one)})</h3><div class="note">عبّي بس الخانات اللي بدك تغيّرها، وبتنطبق على كل المحدد. <b>الخانات الفاضية ما بتتغير.</b></div><div class="f2">${FL.map(f=>fieldHTML(f,'',k)).join('')}</div>${k==='treatments'?'<label class="chk" style="margin-top:10px"><input type="checkbox" id="roff"> '+ic('belloff',18)+' إلغاء التنبيه للعلاجات المحددة (بدون حذف السجل)</label>':''}
+ <div class="acts stk"><button class="btn" type="submit">${ic('save',18)} تطبيق على ${ids.length}</button><button class="btn ghost" type="button" id="bc">إلغاء</button></div></form>`;
+ const f=$('form',dlg());wireDt(f);$('#bc',dlg()).onclick=()=>dlg().close();
+ f.onsubmit=async e=>{e.preventDefault();
+  const bd=dateBad(f,FL);if(bd)return toast('تاريخ غير صالح: '+bd);
+  const ch={};FL.forEach(g=>{let v=(f[g.k].value||'').trim();if(v==='')return;if(g.t==='number')v=parseFloat(v);ch[g.k]=v});
+  const roff=k==='treatments'&&$('#roff',dlg()).checked;
+  if(roff&&(ch.nextDue||ch.remindDays))return toast('ما فيك تلغي التنبيه وتحدد موعد جديد بنفس الوقت');
+  if(!Object.keys(ch).length&&!roff)return toast('ما غيّرت أي خانة');
+  const recs=ids.map(id=>({...D[k].find(x=>String(x.id)===id),...ch,...(roff?{remindOff:today()}:{})}));
+  if(k==='treatments'&&ch.remindDays!==undefined&&!ch.nextDue&&num(ch.remindDays)>0)recs.forEach(r=>{if(r.date){r.nextDue=addDays(r.date,Math.round(num(r.remindDays)));delete r.remindOff}});
+  if(k==='treatments'&&ch.nextDue)recs.forEach(r=>{delete r.remindOff});
+  let bad=0;
+  if(k==='treatments')recs.forEach(r=>{const kd=tKind(r);if(kd==='دفعة على الحساب'){if(!r.pharmacy)bad++}else if(!r.tag||!r.name||(kd==='شراء دين'&&!r.pharmacy))bad++});
+  if(k==='weights')recs.forEach(r=>{const a=D.animals.find(x=>x.tag===r.tag);if(a&&a.buyDate&&r.date<a.buyDate)bad++});
+  if(k==='animals')recs.forEach(r=>{if(r.saleDate&&r.buyDate&&r.saleDate<r.buyDate)bad++});
+  if(bad)return toast(bad+' سجل ما بيصير صالح بعد التعديل (ناقصه اسم الصيدلية أو الدواء، أو تاريخ غير منطقي). ما انطبق شي');
+  if(!confirm('تعديل '+recs.length+' سجل؟'))return;
+  for(const r of recs)await dbPut(k,r);
+  D[k]=await dbAll(k);sel.clear();V.selMode=false;dlg().close();toast('تم تعديل '+recs.length);render()}
+ showDlg()}
+const fullNote=b=>{const w=document.createElement('div');w.className='f full';w.appendChild(b);return w};
+export function openForm(k,item){
+ if(k==='mixes')return openMix(item);
+ if(k==='feed'&&item&&(item.kind==='دفعة'||item.kind==='سلفة'))return openFeedPay(item.supplier,item);
+ if(k==='treatments'&&item&&tKind(item)==='دفعة على الحساب')return openPay(item.pharmacy,item);
+ const E=ENT[k],o=item||{};const nd=(!item&&k==='animals')?(()=>{const t=today(),ri=rateInfo(t);return {buyDate:t,buyRate:ri?ri.rate:(num(S.rate)||'')}})():{};const FL=E.fields.filter(f=>!(f.k==='docFee'&&item));
+ dlg().innerHTML=`<form class="dl" method="dialog" autocomplete="off"><h3>${item?'تعديل':'إضافة'} ${E.one}</h3>${k==='animals'?`<div class="phb"><img id="phv" class="phv" alt=""><div class="phc"><label class="btn sm">${ic('camera',16)} تصوير<input type="file" accept="image/*" capture="environment" id="phc" hidden></label><label class="btn ghost sm">${ic('image',16)} من المعرض<input type="file" accept="image/*" id="phg" hidden></label><button type="button" class="btn ghost sm" id="phd">${ic('trash',16)} حذف الصورة</button><button type="button" class="btn ghost sm" id="phu">${ic('undo',16)} الصورة السابقة</button></div><div id="phs" class="phs" hidden><img id="phsi" alt=""><div class="phc"><button type="button" class="btn sm" id="pha">${ic('check',16)} اعتماد</button><button type="button" class="btn ghost sm" id="phr">${ic('refresh',16)} إعادة التصوير</button><button type="button" class="btn ghost sm" id="phx">إلغاء</button></div></div></div>`:''}<div class="f2">${FL.map(f=>fieldHTML(f,item?(f.k==='no'&&(o.no===undefined)?noOf(o):o[f.k]):(f.k==='no'&&k==='animals'?nextNo():(f.d?f.d():(nd[f.k]!==undefined?nd[f.k]:''))),k)).join('')}</div>${ATT[k]?attachHTML(ATT[k]):''}
+ <div class="acts"><button class="btn" value="ok">${ic('save',18)} حفظ</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button>${item?'<button class="btn red" type="button" id="del" style="margin-inline-start:auto">'+ic('trash',18)+' حذف</button>':''}</div></form>`;
+ const form=$('form',dlg());
+ let MT=null;
+ if(k==='rations'&&!item){const sf=form.tag.closest('.f');form.tag.required=false;const tg=D.animals.filter(a=>!isSold(a)&&!a.arch).sort(byNo).map(a=>a.tag);
+  const bx=document.createElement('div');bx.className='f mt';bx.innerHTML='<label>الحيوانات (اختر واحد أو أكتر أو «الكل»)</label><label class="chk"><input type="checkbox" value="الكل"> <b>الكل (كل الحيوانات)</b></label><div class="mtl">'+tg.map(t=>'<label class="chk"><input type="checkbox" value="'+esc(t)+'"> '+esc(t)+'</label>').join('')+'</div><div class="acts"><button type="button" class="btn ghost sm" id="mta">تحديد كل الحالية</button><button type="button" class="btn ghost sm" id="mtn">إلغاء</button></div>';
+  sf.hidden=true;sf.after(bx);const all=bx.querySelector('input[value="الكل"]'),ins=()=>[...bx.querySelectorAll('.mtl input')];
+  all.onchange=()=>{if(all.checked)ins().forEach(i=>{i.checked=false})};bx.querySelector('.mtl').onchange=()=>{if(ins().some(i=>i.checked))all.checked=false};
+  $('#mta',bx).onclick=()=>{all.checked=false;ins().forEach(i=>{i.checked=true})};$('#mtn',bx).onclick=()=>{all.checked=false;ins().forEach(i=>{i.checked=false})};
+  MT=()=>all.checked?['الكل']:ins().filter(i=>i.checked).map(i=>i.value)}
+ let phCur=(item&&item.photo)||'',phOrig=phCur,phStage=null;
+ if(k==='animals'){const pv=$('#phv',form),ps=$('#phs',form),psi=$('#phsi',form);
+  const show=()=>{pv.src=phCur||'icons/icon-96.png';pv.style.opacity=phCur?1:.35;$('#phd',form).hidden=!phCur;$('#phu',form).hidden=phCur===phOrig};show();
+  const pick=async f=>{if(!f)return;try{phStage=await resizePhoto(f);psi.src=phStage;ps.hidden=false}catch(x){toast('ما قدرت أقرأ الصورة')}};
+  $('#phc',form).onchange=e=>{pick(e.target.files[0]);e.target.value=''};$('#phg',form).onchange=e=>{pick(e.target.files[0]);e.target.value=''};
+  $('#pha',form).onclick=()=>{phCur=phStage;phStage=null;ps.hidden=true;show()};
+  $('#phr',form).onclick=()=>{phStage=null;ps.hidden=true;$('#phc',form).click()};
+  $('#phx',form).onclick=()=>{phStage=null;ps.hidden=true};
+  $('#phd',form).onclick=()=>{phCur='';show()};$('#phu',form).onclick=()=>{phCur=phOrig;show()};
+  pv.onclick=()=>{if(phCur){const t=D.animals.find(a=>a.photo===phCur);if(t)openPhoto(t)}}}
+ wireDt(form);
+ const att=[...((item&&item.att)||[])];if(ATT[k])wireAttach(form,att,ATT[k]);
+ if(k==='treatments'){const PER=[[/طباق/,90],[/دمي/,90],[/رباعي/,90],[/فيتامين/,30]];const nm=form.name,rd=form.remindDays;if(!item)nm.addEventListener('change',()=>{if(rd.value)return;const m=PER.find(p=>p[0].test(nm.value));if(m){rd.value=m[1];toast('اقترحت تنبيه بعد '+m[1]+' يوم (تقدر تعدّله أو تمسحه)')}});
+  const ph=form.pharmacy;const fill=()=>{const r=D.treatments.filter(t=>(t.pharmacy||'').trim()===ph.value.trim()).pop();if(r){if(!form.pharmLoc.value)form.pharmLoc.value=r.pharmLoc||'';if(!form.pharmPhone.value)form.pharmPhone.value=r.pharmPhone||''}};ph.addEventListener('change',fill);ph.addEventListener('blur',fill)}
+ if(k==='wlog'){const lab=form.amount.closest('.f').querySelector('label,span,small');const vis=()=>{const kd=form.kind.value;form.frac.closest('.f').hidden=kd!=='يوم جزئي';const am=kd==='تأخير'||MONEY_KINDS.includes(kd);form.amount.closest('.f').hidden=!am;
+   const t=kd==='تأخير'?'ساعات التأخير (1 = خصم 10% · 2 = 20% · 3 = 35% · 4+ = 50% من أجر اليوم)':kd==='تعديل الراتب'?'الراتب الجديد (ل.س) — من هذا التاريخ':'المبلغ (ل.س)';if(lab)lab.firstChild.textContent=t};form.kind.onchange=vis;vis()}
+ if(k==='rations'){const box=document.createElement('div');box.className='note';form.price.closest('.f').after(fullNote(box));const up=()=>{const it=form.mix.value,d=form.date.value||today(),man=num(form.price.value),f=it?feedPrice(it,d):null,kg=num(form.kgPerDay.value);const pk=man>0?man:it?rationPrice({mix:it},d):0;box.innerHTML=it?(pk>0?'سعر الكغ <b>'+usd(pk)+'</b> '+(man>0?'(يدوي)':f?'(آخر تسجيل '+fmtD(f.date)+(f.supplier?' — '+esc(f.supplier):'')+')':'(من خلطة قديمة)')+(kg>0?' · كلفة الرأس باليوم <b>'+usd(pk*kg)+'</b>':''):'ما في سعر لهالمادة — سجّل شراءها بتبويب خلطات أو اكتب سعر يدوي'):'اختر العلف وبتشوف سعر الكغ هون'};form.mix.onchange=form.date.onchange=form.price.oninput=form.kgPerDay.oninput=up;up()}
+ if(k==='stock'){const vis=()=>{const kd=form.kind.value,fw=n=>form[n].closest('.f')||form.querySelector('.dt[data-k='+n+']').closest('.f');
+   fw('costUSD').hidden=fw('expiry').hidden=kd!=='وارد';fw('tag').hidden=kd!=='صرف';fw('supplier').hidden=kd!=='وارد'};
+  const fill=()=>{const sm=stockSummary().find(x=>x.item===form.item.value.trim());if(sm){if(!form.unit.value)form.unit.value=sm.unit;if(!form.min.value&&sm.min)form.min.value=sm.min}};
+  form.kind.onchange=vis;form.item.onchange=fill;vis()}
+ if(k==='animals'&&form.breed){const bn=form.breedNew;form.breed.onchange=()=>{bn.hidden=form.breed.value!=='__new';if(!bn.hidden)bn.focus()}}
+ if(k==='workers'){if(item&&!item.offMode)form.offMode.value=modeOf(item);if(item&&!item.payPeriod)form.payPeriod.value=periodOf(item);
+  const sync=src=>{if(src==='off'&&form.offMode.value==='مياومة')form.payPeriod.value='يومي';if(src==='per'&&form.payPeriod.value!=='يومي'&&form.offMode.value==='مياومة')form.offMode.value='مع عطلة'};
+  const box=document.createElement('div');box.className='note';box.id='wsal';form.salary.closest('.f').after(fullNote(box));
+  const up=()=>{const sal=num(form.salary.value),r=curRate()||1,md=form.offMode.value,dm=new Date(+today().slice(0,4),+today().slice(5,7),0).getDate(),workdaysIn=n=>{const y=+today().slice(0,4),m=+today().slice(5,7);let c=0;for(let i=1;i<=n;i++)if(new Date(y,m-1,i).getDay()!==5)c++;return c};
+   if(!(sal>0)){box.textContent='اكتب الراتب وبتشوف قيمته بالدولار هون';return}
+   const per=form.payPeriod.value,off=md==='بدون عطلة',rd=per==='يومي'?sal:per==='أسبوعي'?sal/(off?7:6):sal/(md==='مع عطلة'?workdaysIn(dm):dm),mon=per==='يومي'?rd*(off?30:workdaysIn(dm)):per==='أسبوعي'?rd*(off?30:workdaysIn(dm)):sal;let h='';
+   if(per==='يومي')h='أجر اليوم '+Math.round(sal).toLocaleString('en-US')+' ل.س ≈ '+usd(sal/r)+' · الشهر (حسب أيام الدوام) ≈ '+usd(mon/r);
+   else if(per==='أسبوعي')h='الراتب الأسبوعي ≈ <b>'+usd(sal/r)+'</b> (بسعر اليوم '+r+') · أجر اليوم ≈ '+Math.round(rd).toLocaleString('en-US')+' ل.س (الأسبوع ÷ '+(off?7:6)+(off?' لأنو كل الأيام دوام':' لأنو الجمعة عطلة')+')';
+   else h='الراتب الشهري ≈ <b>'+usd(sal/r)+'</b> (بسعر اليوم '+r+') · أجر اليوم ≈ '+Math.round(rd).toLocaleString('en-US')+' ل.س';
+   if(sal>=500000&&r<1000)h+='<br>⚠️ المبلغ كبير بالنسبة لسعر الصرف ('+r+' ل.س للدولار، ليرة جديدة). إذا قصدك بالليرة القديمة اكتب المبلغ ÷ 100 ('+Math.round(sal/100).toLocaleString('en-US')+')';
+   box.innerHTML=h};form.salary.oninput=up;form.offMode.onchange=()=>{sync('off');up()};form.payPeriod.onchange=()=>{sync('per');up()};up()}
+ if(k==='weights'){const box=document.createElement('div');box.className='note';box.id='estw';form.chest.closest('.f').parentNode.insertBefore(box,form.len.closest('.f').nextSibling);
+  const up=()=>{const ew=estWeight(form.chest.value,form.len.value);box.innerHTML=ew?`الوزن بالمعادلة: <b>${ew} كغ</b> (±${FORMULA_TOL} كغ)${num(form.weight.value)>0?' — بيننحفظ وزن الميزان':''}`:'اكتب محيط الصدر والطول بالسنتيمتر وبتشوف الوزن التقديري هون';};form.chest.oninput=form.len.oninput=form.weight.oninput=up;up()}
+ if(k==='milk'){const box=document.createElement('div');box.className='note';form.priceSYP.closest('.f').after(fullNote(box));const up=()=>{const d=form.date.value||today(),r=rateOn(d)||curRate()||1,p=num(form.priceSYP.value),kg=num(form.kg.value);if(!(p>0)){box.textContent='اكتب سعر الكغ بالليرة السورية (الجديدة، نفس مقياس جدول الأسعار) وبتشوف قيمته بالدولار';return}let h='سعر الكغ ≈ <b>'+usd(p/r)+'</b> (بسعر صرف '+r+')'+(kg>0?' · الإجمالي '+syp(p*kg)+' ≈ <b>'+usd(p*kg/r)+'</b>':'');if(p/r>3)h+='<br>⚠️ السعر عالي كتير ('+usd(p/r)+' للكغ). إذا قصدك بالليرة القديمة اكتب '+Math.round(p/100).toLocaleString('en-US')+' (÷100)';box.innerHTML=h};form.priceSYP.oninput=form.kg.oninput=form.date.onchange=up;up()}
+ if(k==='milk'&&!item){const l=D.milk.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')||a.id-b.id).pop();if(l){if(!form.priceSYP.value)form.priceSYP.value=l.priceSYP||'';if(!form.buyer.value)form.buyer.value=l.buyer||''}}
+ if(k==='animals'){form.tag.addEventListener('input',()=>{const n=parseNo(form.tag.value);if(n!==null)form.no.value=n});const bd=form.buyDate,br=form.buyRate,sd=form.saleDate,sr=form.saleRate;
+  const hint=(inp,dateEl,priceName)=>{const box=document.createElement('small');box.className='rh';inp.closest('.f').appendChild(box);
+   const upd=()=>{const ri=dateEl.value?rateInfo(dateEl.value):null,pr=num(form[priceName].value),rt=num(inp.value);let h='';
+    if(dateEl.value&&!ri&&!inp.value)h='<span style="color:#c0392b">'+ic('alert',16)+' ما في سعر قبل هالتاريخ. اكتبو يدوياً.</span> ';
+    else if(ri&&ri.gap>7&&!inp.value)h='<span style="color:#c0392b">'+ic('alert',16)+' أقرب سعر مسجّل بتاريخ '+fmtD(ri.date)+' (قبل '+ri.gap+' يوم). تأكد من الرقم.</span> ';
+    else if(ri&&!inp.value)h='السعر المقترح من الجدول: '+ri.rate+' ('+fmtD(ri.date)+') ';
+    if(pr>0&&rt>0)h+='<b>= '+usd(pr/rt)+'</b> (ثابت)';box.innerHTML=h};
+   inp.addEventListener('input',upd);form[priceName].addEventListener('input',upd);dateEl.addEventListener('change',upd);return upd};
+  let rateDirty=!!item;br.addEventListener('input',()=>{rateDirty=true});const u1=hint(br,bd,'buyPriceSYP'),u2=hint(sr,sd,'salePriceSYP');
+  bd.onchange=()=>{const ri=bd.value?rateInfo(bd.value):null;if((!br.value||!rateDirty)&&ri&&ri.gap<=7)br.value=ri.rate;u1()};sd.onchange=()=>{const ri=sd.value?rateInfo(sd.value):null;if(!sr.value&&ri&&ri.gap<=7)sr.value=ri.rate;u2()};u1();u2()}
+ form.onsubmit=async e=>{if(e.submitter&&e.submitter.value!=='ok')return;
+  for(const f of FL.filter(x=>x.t==='date')){const w=form.querySelector('.dt[data-k="'+f.k+'"]');const anyv=[...w.querySelectorAll('input,select')].some(x=>x.value);
+   if(!form[f.k].value&&(f.req||anyv)){e.preventDefault();return toast('تاريخ غير صالح — اكتب اليوم والشهر والسنة: '+f.l)}}
+  const n={...o};FL.forEach(f=>{let v=form[f.k].value.trim();if(f.t==='number'&&v!=='')v=parseFloat(v);n[f.k]=v});
+  if(MT){const sl=MT();if(!sl.length){e.preventDefault();return toast('اختر حيوان واحد على الأقل أو «الكل»')}n.tag=sl[0]}
+  if(k==='animals'){if(phStage&&!confirm('في صورة جديدة ما اعتمدتها. تحفظ الحيوان بدونها؟')){e.preventDefault();return}if(phCur)n.photo=phCur;else delete n.photo}
+  if(k==='animals'){if(!n.tag){e.preventDefault();return toast('اكتب رقم الحيوان')}if(n.no===''||n.no===undefined){const pn=parseNo(n.tag);n.no=pn!==null?pn:nextNo()}
+   if(n.buyDate&&n.buyDate>today()&&!confirm('تاريخ الشراء بالمستقبل ('+fmtD(n.buyDate)+'). متأكد؟')){e.preventDefault();return}
+   if(n.saleDate&&n.buyDate&&n.saleDate<n.buyDate){e.preventDefault();return toast('تاريخ البيع أقدم من تاريخ الشراء — راجع اليوم والشهر')}
+   if(n.saleDate){const wi=withdrawInfo(n);if(wi&&wi.until>n.saleDate&&!confirm('فترة سحب «'+wi.name+'» بتنتهي '+fmtD(wi.until)+'، وتاريخ البيع '+fmtD(n.saleDate)+' قبلها. أكمل؟')){e.preventDefault();return}}}
+  if(k==='weights'){const a=D.animals.find(x=>x.tag===n.tag);
+   if(!(num(n.weight)>0)){const ew=estWeight(n.chest,n.len);if(!ew){e.preventDefault();return toast('اكتب الوزن بالميزان، أو محيط الصدر وطول الحيوان للمعادلة')}n.weight=ew;n.est=1}else n.est=0;
+   if(a&&a.buyDate&&n.date<a.buyDate){e.preventDefault();return toast('تاريخ الوزنة ('+fmtD(n.date)+') أقدم من تاريخ شراء الحيوان ('+fmtD(a.buyDate)+') — راجع اليوم والشهر')}
+   if(n.date>today()&&!confirm('تاريخ الوزنة بالمستقبل. متأكد؟')){e.preventDefault();return}}
+  if(k==='animals'&&n.breed==='__new'){n.breed=(form.breedNew.value||'').trim().replace(/\s+/g,' ');if(!n.breed){e.preventDefault();return toast('اكتب اسم السلالة الجديدة أو اختر من القائمة')}}
+  if(k==='workers'){if(!n.name){e.preventDefault();return toast('اكتب اسم العامل')}
+   if(D.workers.some(x=>x.name===n.name&&x.id!==o.id)){e.preventDefault();return toast('في عامل بنفس الاسم — فرّق بينهم (مثلاً أضف حرف)')}
+   if(!(num(n.salary)>0)){e.preventDefault();return toast('اكتب الراتب')}
+   if(item&&o.name!==n.name)for(const r of D.wlog.filter(x=>x.worker===o.name)){r.worker=n.name;await dbPut('wlog',r)}}
+  if(k==='wlog'){if(!n.worker){e.preventDefault();return toast('اختر العامل')}
+   if(n.kind==='عطلة'){}else if(n.worker==='الكل'){e.preventDefault();return toast('«الكل» للعطلة بس — اختر عامل')}
+   else if(!D.workers.some(x=>x.name===n.worker)){e.preventDefault();return toast('العامل غير موجود')}
+   const wk=D.workers.find(x=>x.name===n.worker);if(wk&&n.date<wk.startDate&&n.kind!=='دفعة'){e.preventDefault();return toast('التاريخ أقدم من تاريخ بدء العامل ('+fmtD(wk.startDate)+')')}
+   if(n.kind==='تأخير'||MONEY_KINDS.includes(n.kind)){if(!(num(n.amount)>0)){e.preventDefault();return toast(n.kind==='تأخير'?'اكتب ساعات التأخير':'اكتب المبلغ')}n.frac=''}
+   else{n.amount='';if(n.kind==='يوم جزئي'){if(n.frac===''||n.frac===undefined){e.preventDefault();return toast('اختر الجزء اللي اشتغلو')}}else n.frac=''}}
+  if(k==='stock'){const q=num(n.qty);if(n.kind==='جرد (تسوية)'?!(q>=0):!(q>0)){e.preventDefault();return toast(n.kind==='جرد (تسوية)'?'اكتب الكمية الفعلية الموجودة':'اكتب كمية أكبر من صفر')}
+   if(n.kind!=='وارد'){n.costUSD='';n.expiry=''}if(n.kind!=='صرف')n.tag='';if(n.kind!=='وارد')n.supplier=n.supplier||'';
+   if(n.kind==='صرف'||n.kind==='تلف / منتهي'){const av=availableOn(n.item,n.date,o.id);if(q>av+1e-9){e.preventDefault();return toast('المتوفر من «'+n.item+'» بهالتاريخ: '+(Math.round(av*100)/100)+' فقط. سجّل الوارد أو اعمل جرد أول')}}
+   if(n.kind==='وارد'&&n.expiry&&n.date&&n.expiry<n.date){e.preventDefault();return toast('تاريخ الانتهاء قبل تاريخ الوارد؟')}}
+  if(k==='rations'){if(!feedItems().length&&!D.mixes.length){e.preventDefault();return toast('سجّل شراء علف أول (تبويب خلطات) مع الكمية والمبلغ')}if(n.price!==''&&!(num(n.price)>0)){e.preventDefault();return toast('السعر اليدوي لازم يكون أكبر من صفر أو اتركو فاضي')}}
+  if((k==='inseminations'||k==='calvings')&&!n.tag){e.preventDefault();return toast('اختر الحيوان')}
+  if(k==='calvings'){const mo=D.animals.find(x=>x.tag===n.tag);if(mo&&mo.buyDate&&n.date<mo.buyDate){e.preventDefault();return toast('تاريخ الولادة أقدم من تاريخ شراء الأم — راجع اليوم والشهر')}}
+  if(k==='treatments'){const kd=n.kind||'شراء دين';n.kind=kd;
+   if(kd==='دفعة على الحساب'){if(!n.pharmacy){e.preventDefault();return toast('اكتب اسم الصيدلية للدفعة')}}
+   else{if(n.remindDays!==''&&n.remindDays!==undefined&&num(n.remindDays)>0&&!n.nextDue&&n.date)n.nextDue=addDays(n.date,Math.round(num(n.remindDays)));
+    if(!n.tag){e.preventDefault();return toast('اختر الحيوان (أو «الكل»)')}if(!n.name){e.preventDefault();return toast('اكتب اسم اللقاح / الدواء')}
+    if(kd==='شراء دين'&&!n.pharmacy){e.preventDefault();return toast('الدين لازم يكون معه اسم الصيدلية')}}}
+  if(k==='animals'){if(!item&&D.animals.some(a=>a.tag===n.tag)){e.preventDefault();return toast('الرقم موجود من قبل')}
+   if(item&&n.tag!==o.tag){for(const s of ['weights','treatments','inseminations','calvings','milk','rations'])for(const r of D[s].filter(x=>x.tag===o.tag)){r.tag=n.tag;await dbPut(s,r)}}
+   if(n.buyDate&&!num(n.buyRate)){const ri=rateInfo(n.buyDate);if(!ri||ri.gap>7){e.preventDefault();return toast('اكتب سعر الصرف يوم الشراء (ما في سعر مسجّل قريب من هالتاريخ)')}n.buyRate=ri.rate}
+   if(n.saleDate&&!num(n.saleRate)){const ri=rateInfo(n.saleDate);if(!ri||ri.gap>7){e.preventDefault();return toast('اكتب سعر الصرف يوم البيع (ما في سعر مسجّل قريب من هالتاريخ)')}n.saleRate=ri.rate}}
+  if(k==='treatments'&&o.remindOff&&n.nextDue!==o.nextDue)delete n.remindOff;
+  if(ATT[k]){if(att.length)n.att=att;else delete n.att}
+  let fee=0;if(k==='rates')n.auto=0;if(k==='treatments'){fee=num(n.docFee);delete n.docFee}
+  await dbPut(k,n);
+  if(MT){for(const t of MT().slice(1))await dbPut(k,{...n,tag:t})}
+  if(fee>0&&!item){await dbPut('treatments',{date:n.date,kind:n.kind,tag:'الكل',name:'أجرة الدكتور',doctor:n.doctor||'',costUSD:fee,pharmacy:n.pharmacy||'',pharmLoc:n.pharmLoc||'',pharmPhone:n.pharmPhone||''})}
+  let calfMsg='';if(k==='calvings'&&!item&&n.calfTag&&n.status!=='نافق'&&!D.animals.some(x=>x.tag===n.calfTag)){const ri=rateInfo(n.date);await dbPut('animals',{tag:n.calfTag,no:parseNo(n.calfTag)??nextNo(),type:n.sex==='أنثى'?'بكيرة':'عجل',buyDate:n.date,buyWeight:n.calfWeight||'',buyRate:ri?ri.rate:(num(S.rate)||''),notes:'مولود من '+n.tag});calfMsg=' وانضاف «'+n.calfTag+'» كحيوان جديد';D.animals=await dbAll('animals')}
+  D[k]=await dbAll(k);if(k==='animals'){D.weights=await dbAll('weights');D.treatments=await dbAll('treatments')}toast('تم الحفظ'+calfMsg);render();if(k==='animals'&&!item){const na=D.animals.find(x=>x.tag===n.tag);if(na)setTimeout(()=>openQR(na,true),450)}};
+ const del=$('#del',dlg());if(del)del.onclick=async()=>{if(k==='workers')for(const r of D.wlog.filter(x=>x.worker===o.name))await dbDel('wlog',r.id);await dbDel(k,o.id);D.wlog=await dbAll('wlog');D[k]=await dbAll(k);dlg().close();toast('تم الحذف');render()};
+ showDlg()}
