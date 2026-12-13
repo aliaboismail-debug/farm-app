@@ -1,5 +1,5 @@
 /* تعليف جماعي: اختار النظام وعدد من العجول دفعة وحدة، وكل عجل بيتوزّع علفو حسب وزنو */
-import {calc,weightAt,meals,costOf,partName,partPrice,plans,isCalf,regimeDefault,ROLE_NAMES,SILAGE_FROM} from '../domain/rplan.js';
+import {calc,calcParams,lbl,plantKind,plantNames,weightAt,meals,costOf,partName,partPrice,plans,isCalf,regimeDefault,ROLE_NAMES,SILAGE_FROM} from '../domain/rplan.js';
 import {feedItems} from '../domain/mixes.js';
 import {isSold,lastW,byNo} from '../domain/animals.js';
 import {syncPlan} from '../services/rplansync.js';
@@ -37,11 +37,11 @@ export function openBatch(done){
  const chk=()=>[...form.querySelectorAll('.mbs')];
  const params=()=>{const reg=V('reg').value==='int'?'int':'norm';return{regime:reg,system:reg==='int'?'straw':V('sys').value,conc:V('conc').value.trim(),items:{straw:V('straw').value.trim(),silage:V('silage').value.trim(),hay:V('hay').value.trim()},meals:Number(V('meals').value),growth:num(V('growth').value),over:{}}};
  const tags=()=>chk().filter(c=>c.checked).map(c=>c.value);
- const rows=()=>{const p=params(),t=today();return tags().map(tag=>{const a=L.find(x=>x.tag===tag);if(!lastW(a))return{tag,bad:'ما في وزن مسجّل'};const wa=weightAt(a,t,p.growth),c=calc(wa.w,{system:p.system,over:{},regime:p.regime});if(!c.ok)return{tag,w:wa.w,bad:c.reason};return{tag,w:wa.w,c,ml:meals(c,p.meals),usd:costOf(p,c.parts,t)}})};
+ const rows=()=>{const p=params(),t=today();return tags().map(tag=>{const a=L.find(x=>x.tag===tag);if(!lastW(a))return{tag,bad:'ما في وزن مسجّل'};const wa=weightAt(a,t,p.growth),c=calc(wa.w,calcParams({...p,over:{},start:t},a,t));if(!c.ok)return{tag,w:wa.w,bad:c.reason};return{tag,w:wa.w,c,ml:meals(c,p.meals),usd:costOf(p,c.parts,t)}})};
  const paint=()=>{const p=params();form.querySelectorAll('.mbsil').forEach(e=>e.style.display=p.system==='silage'?'':'none');$('#mbsysw',form).style.display=p.regime==='int'?'none':'';
   const R=rows();$('#mbc',form).textContent=R.length?'(المحدد: '+R.length+')':'';
   if(!R.length){$('#mbp',form).innerHTML='';return}
-  $('#mbp',form).innerHTML=`<div class="tbw"><table class="tb"><thead><tr><th>العجل</th><th>الوزن</th><th>يومياً (كغ طازج)</th><th>تكلفة اليوم</th></tr></thead><tbody>${R.map(r=>r.bad?`<tr><td>${esc(r.tag)}</td><td colspan="3"><small class="red">${esc(r.bad)} — ما رح ينحسب</small></td></tr>`:`<tr><td>${esc(r.tag)}</td><td>${f(r.w,0)}</td><td>${r.c.parts.map(x=>ROLE_NAMES[x.role]+' <b>'+f(x.kg)+'</b>').join('<br>')}</td><td>${usd(r.usd)}</td></tr>`).join('')}</tbody></table></div><small>الوجبات بتنحسب حسب عدد الوجبات (${p.meals}). بتشوف تفاصيل كل وجبة ببطاقة العجل.</small>`};
+  $('#mbp',form).innerHTML=`<div class="tbw"><table class="tb"><thead><tr><th>العجل</th><th>الوزن</th><th>يومياً (كغ طازج)</th><th>تكلفة اليوم</th></tr></thead><tbody>${R.map(r=>r.bad?`<tr><td>${esc(r.tag)}</td><td colspan="3"><small class="red">${esc(r.bad)} — ما رح ينحسب</small></td></tr>`:`<tr><td>${esc(r.tag)}</td><td>${f(r.w,0)}</td><td>${r.c.parts.map(x=>lbl(x)+' <b>'+f(x.kg)+'</b>').join('<br>')}</td><td>${usd(r.usd)}</td></tr>`).join('')}</tbody></table></div><small>الوجبات بتنحسب حسب عدد الوجبات (${p.meals}). بتشوف تفاصيل كل وجبة ببطاقة العجل.</small>${plantKind(p.conc)&&!plantNames(p.conc)[R.some(r=>r.c&&r.c.parts.some(x=>x.role==='conc2'))?'b':'a']?'<div class="note red">علف النبات '+(R.some(r=>r.c&&r.c.parts.some(x=>x.role==='conc2'))?'15–16%':'19%')+' غير مسجّل بصفحة الأعلاف (شراء). سجّلو أول، وإلا تكلفتو ما بتنحسب.</div>':''}`};
  form.oninput=paint;form.onchange=paint;
  $('#mball',form).onclick=()=>{chk().forEach(c=>c.checked=true);paint()};$('#mbnone',form).onclick=()=>{chk().forEach(c=>c.checked=false);paint()};
  $('#mbrange',form).onclick=()=>{const lo=num(V('wmin').value),hi=num(V('wmax').value)||Infinity;chk().forEach(c=>{const l=lastW(L.find(x=>x.tag===c.value));c.checked=!!l&&l.w>=lo&&l.w<=hi});paint()};
