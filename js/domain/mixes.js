@@ -11,7 +11,18 @@ export function rationFor(tag,day){const pick=t=>{let r=null;D.rations.filter(x=
 /* مواد العلف من سجل «خلطات العلف» (شراء نقدي/دين مع كمية) وسعر الكغ من آخر تسجيل للمادة حتى اليوم المطلوب */
 const isBuy=f=>(f.kind==='شراء نقدي'||f.kind==='شراء دين')&&num(f.kg)>0&&num(f.totalUSD)>0&&String(f.item||'').trim();
 export const feedItems=()=>[...new Set(D.feed.filter(isBuy).map(f=>String(f.item).trim()))];
-export function feedPrice(item,day){const nm=String(item||'').trim(),l=D.feed.filter(f=>isBuy(f)&&String(f.item).trim()===nm).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||a.id-b.id);if(!l.length)return null;let r=null;for(const f of l){if((f.date||'')<=day)r=f}r=r||l[0];return{perKg:num(r.totalUSD)/num(r.kg),date:r.date,supplier:r.supplier}}
+/* سعر كغ المادة بتاريخ معيّن: المتوسط المرجّح للمستودع.
+   كل شراء بيحمل «الرصيد المتبقي قبل الشراء» (stockBefore). السعر بعد الشراء = (رصيد × السعر السابق + كمية الشراء × سعر الشراء) ÷ (الرصيد + الكمية).
+   إذا ما في رصيد مسجّل (مشتريات قديمة) أو ما في سعر سابق: سعر هالشراء نفسو. السعر بيتحسب بالتسلسل الزمني، فتعديل شراء قديم بيحدّث اللي بعدو تلقائياً. */
+export function feedChain(item){const nm=String(item||'').trim(),l=D.feed.filter(f=>isBuy(f)&&String(f.item).trim()===nm).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||a.id-b.id);let prev=0;return l.map(f=>{const own=num(f.totalUSD)/num(f.kg),sb=f.stockBefore;let w=own;if(sb!==undefined&&sb!==''&&sb!==null&&num(sb)>=0&&prev>0&&num(sb)>0)w=(num(sb)*prev+num(f.kg)*own)/(num(sb)+num(f.kg));prev=w;return{f,own,wac:w}})}
+export function feedPrice(item,day){const l=feedChain(item);if(!l.length)return null;let r=null;for(const x of l){if((x.f.date||'')<=day)r=x}r=r||l[0];return{perKg:r.wac,own:r.own,date:r.f.date,supplier:r.f.supplier}}
+/* الرصيد التقديري لمادة بالمستودع قبل تاريخ معيّن = مشتريات المادة حتى اليوم − اللي انوزّع منها قبل اليوم (حسب التوزيع المسجّل) */
+const rationItemKg=(r,nm)=>{if(!r||!(num(r.kgPerDay)>0))return 0;const ps=rationParts(r);if(ps)return ps.filter(x=>String(x.mix).trim()===nm).reduce((s,x)=>s+num(x.kg),0);return String(r.mix||'').trim()===nm?num(r.kgPerDay):0};
+export function stockEstimate(item,date,skipId){const nm=String(item||'').trim();if(!nm||!date)return 0;
+ const buys=D.feed.filter(f=>isBuy(f)&&String(f.item).trim()===nm&&(f.date||'')<=date&&f.id!==skipId);if(!buys.length)return 0;
+ const first=buys.map(f=>f.date).sort()[0],bought=buys.reduce((s,f)=>s+num(f.kg),0),last=addDays(date,-1);let used=0;
+ if(last>=first)D.animals.forEach(a=>{const from=a.buyDate&&a.buyDate>first?a.buyDate:first,to=isSold(a)&&a.saleDate<last?a.saleDate:last;if(from>to)return;const n=dayDiff(from,to);for(let i=0;i<=n;i++){const d=addDays(from,i);used+=rationItemKg(rationFor(a.tag,d),nm)}});
+ return Math.max(0,Math.round((bought-used)*10)/10)}
 /* سعر كغ العلف المعتمد لتوزيع: سعر يدوي، وإلا آخر تسجيل للمادة، وإلا (بيانات قديمة) خلطة نصية بنفس الاسم */
 /* سعر الكغ لمادة مشتراة أو لخلطة معتمدة بتاريخ معيّن (0 إذا ما في) */
 export function itemPrice(name,day){const f=feedPrice(name,day);if(f)return f.perKg;const m=mixOn(String(name||'').trim(),day);return m?mixCost(m).perKg:0}

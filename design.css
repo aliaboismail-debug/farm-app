@@ -229,3 +229,8 @@ html,body{touch-action:pan-x pan-y}dialog{touch-action:pan-x pan-y}
 /* 2.39: مربعات أرقام نافذة التفاصيل بحجمين يناسبوا عرض الجوال */
 .kpis.k2{grid-template-columns:1fr 1fr}.kpis.k2 .kpi b{font-size:clamp(15px,4.8vw,20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kpis.k2 .kpi b .u{font-size:.62em;font-weight:600;color:var(--mut)}
 .pill.stk{background:#f6e2c4;color:#7a4b00}.pill.dead{background:#e6e6e6;color:#444}
+/* v2.41: تم الاستلام بكشف الحساب + إخفاء زر الإغلاق بالطباعة */
+.rcvb{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:10px 0;line-height:1.8}
+.rcv{border-top:1px dashed var(--line);padding:6px 0}.rcv:first-of-type{border-top:0}.rcv .rh{font-weight:700;color:var(--g)}
+.rcv .sgl{display:inline-block;min-width:140px;border-bottom:1px solid #555;height:1.2em;vertical-align:bottom;margin-inline-start:6px}
+@media print{.dl h3 .x,#stm h3 .x{display:none!important}}

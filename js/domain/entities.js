@@ -21,7 +21,7 @@ export const ENT={
  feed:{title:'العلف والموردين',one:'حركة',fields:[
   {k:'date',l:'التاريخ',t:'date',req:1,d:today},{k:'supplier',l:'المورد / التاجر',t:'text',req:1,sup:1},
   {k:'kind',l:'نوع الحركة',t:'select',o:['شراء نقدي','شراء دين','دفعة','سلفة'],req:1},{k:'item',l:'المادة / الخلطة (مثل: خلطة مهند، حليب، شعير)',t:'text',itm:1},
-  {k:'kg',l:'الكمية (كغ)',t:'number'},{k:'totalUSD',l:'المبلغ ($)',t:'number',req:1},{k:'notes',l:'ملاحظات',t:'textarea'}]},
+  {k:'kg',l:'الكمية (كغ)',t:'number'},{k:'totalUSD',l:'المبلغ ($)',t:'number',req:1},{k:'stockBefore',l:'الرصيد المتبقي من العلف بالمستودع (كغ) — للشراء فقط',t:'number'},{k:'notes',l:'ملاحظات',t:'textarea'}]},
  stock:{title:'مخزون الأدوية',one:'حركة مخزون',fields:[
   {k:'date',l:'التاريخ',t:'date',req:1,d:today},{k:'kind',l:'نوع الحركة',t:'select',o:['وارد','صرف','تلف / منتهي','جرد (تسوية)'],req:1,d:()=>'وارد'},
   {k:'item',l:'الدواء / اللقاح',t:'text',req:1,stk:1},{k:'qty',l:'الكمية (للجرد: الكمية الفعلية الموجودة)',t:'number',req:1},

@@ -34,7 +34,9 @@ export function openFetchRate(){
   try{const d=await spFetch(k);await setSet('spKey',k);await setSet('spCache',d);show(d,false)}catch(x){o.innerHTML='<div class="note" style="border-color:#c0392b">'+ic('alert',16)+' '+esc(x.message)+'<br>بتقدر تدخل السعر يدوي من «سعر جديد».</div>'}
   b.disabled=false;b.innerHTML=ic('refresh',18)+' جلب السعر'};
  showDlg()}
+let spBusy=false;
 export async function spAuto(){
+ if(spBusy)return;spBusy=true;
  try{if(!S.spKey||S.spAuto===false||!navigator.onLine)return;
   const h=new Date().getHours(),slot=h>=14?2:h>=6?1:0;if(!slot)return;
   const t=today(),key=t+'#'+slot;if(S.spAutoKey===key)return;
@@ -43,6 +45,7 @@ export async function spAuto(){
   if(S.spTry&&Date.now()-S.spTry<20*60e3)return;
   await setSet('spTry',Date.now());
   const d=await spFetch(S.spKey);const v=d.sell;if(!(v>=50&&v<=1000))return;
+  D.rates=await dbAll('rates');
   const rec=D.rates.find(x=>x.date===t)||{};if(rec.id&&!rec.auto){await setSet('spAutoKey',key);return}
   rec.date=t;rec.rate=v;rec.auto=1;await dbPut('rates',rec);D.rates=await dbAll('rates');
-  await setSet('rate',v);await setSet('spCache',d);await setSet('spAutoKey',key);renderHeader();render();toast('تم تحديث سعر الدولار: '+syp(v))}catch(e){}}
+  await setSet('rate',v);await setSet('spCache',d);await setSet('spAutoKey',key);renderHeader();render();toast('تم تحديث سعر الدولار: '+syp(v))}catch(e){}finally{spBusy=false}}

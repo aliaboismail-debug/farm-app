@@ -18,12 +18,12 @@ import {ATT,attachHTML,wireAttach} from '../ui/attach.js';
 import {estWeight,FORMULA_TOL} from '../domain/formula.js';
 import {openMix} from './mixes.js';
 import {availableOn,stockSummary} from '../domain/stock.js';
-import {feedItems,feedPrice,rationPrice} from '../domain/mixes.js';
+import {feedItems,feedPrice,rationPrice,stockEstimate} from '../domain/mixes.js';
 import {openQR} from './qr.js';
 import {openFeedPay,openPay} from './statements.js';
 export function openBulk(k){
  const E=ENT[k],ids=[...sel];if(!ids.length)return;
- const FL=E.fields.filter(f=>f.k!=='docFee'&&!(k==='animals'&&(f.k==='tag'||f.k==='no'))).map(f=>{const g={...f,req:0};if(k==='treatments'&&f.k==='kind')g.o=f.o.filter(x=>x!=='دفعة على الحساب');if(k==='treatments'&&f.k==='remindDays')g.l='نبّهني بعد كم يوم؟ (اتركها فاضية = ما بتتغير). مثال: 2 للالتهاب، 90 للدمية';if(k==='treatments'&&f.k==='nextDue')g.l='أو حدّد تاريخ التنبيه (اتركه فاضي = ما بيتغير)';return g});
+ const FL=E.fields.filter(f=>f.k!=='docFee'&&f.k!=='stockBefore'&&!(k==='animals'&&(f.k==='tag'||f.k==='no'))).map(f=>{const g={...f,req:0};if(k==='treatments'&&f.k==='kind')g.o=f.o.filter(x=>x!=='دفعة على الحساب');if(k==='treatments'&&f.k==='remindDays')g.l='نبّهني بعد كم يوم؟ (اتركها فاضية = ما بتتغير). مثال: 2 للالتهاب، 90 للدمية';if(k==='treatments'&&f.k==='nextDue')g.l='أو حدّد تاريخ التنبيه (اتركه فاضي = ما بيتغير)';return g});
  dlg().innerHTML=`<form class="dl" autocomplete="off"><h3>${ic('edit',22)} تعديل جماعي (${ids.length} ${esc(E.one)})</h3><div class="note">عبّي بس الخانات اللي بدك تغيّرها، وبتنطبق على كل المحدد. <b>الخانات الفاضية ما بتتغير.</b></div><div class="f2">${FL.map(f=>fieldHTML(f,'',k)).join('')}</div>${k==='treatments'?'<label class="chk" style="margin-top:10px"><input type="checkbox" id="roff"> '+ic('belloff',18)+' إلغاء التنبيه للعلاجات المحددة (بدون حذف السجل)</label>':''}
  <div class="acts stk"><button class="btn" type="submit">${ic('save',18)} تطبيق على ${ids.length}</button><button class="btn ghost" type="button" id="bc">إلغاء</button></div></form>`;
  const f=$('form',dlg());wireDt(f);$('#bc',dlg()).onclick=()=>dlg().close();
@@ -97,6 +97,18 @@ export function openForm(k,item){
  if(k==='weights'){const box=document.createElement('div');box.className='note';box.id='estw';form.chest.closest('.f').parentNode.insertBefore(box,form.len.closest('.f').nextSibling);
   const up=()=>{const ew=estWeight(form.chest.value,form.len.value);box.innerHTML=ew?`الوزن بالمعادلة: <b>${ew} كغ</b> (±${FORMULA_TOL} كغ)${num(form.weight.value)>0?' — بيننحفظ وزن الميزان':''}`:'اكتب محيط الصدر والطول بالسنتيمتر وبتشوف الوزن التقديري هون';};form.chest.oninput=form.len.oninput=form.weight.oninput=up;up()}
  if(k==='milk'){const box=document.createElement('div');box.className='note';form.priceSYP.closest('.f').after(fullNote(box));const up=()=>{const d=form.date.value||today(),r=rateOn(d)||curRate()||1,p=num(form.priceSYP.value),kg=num(form.kg.value);if(!(p>0)){box.textContent='اكتب سعر الكغ بالليرة السورية (الجديدة، نفس مقياس جدول الأسعار) وبتشوف قيمته بالدولار';return}let h='سعر الكغ ≈ <b>'+usd(p/r)+'</b> (بسعر صرف '+r+')'+(kg>0?' · الإجمالي '+syp(p*kg)+' ≈ <b>'+usd(p*kg/r)+'</b>':'');if(p/r>3)h+='<br>⚠️ السعر عالي كتير ('+usd(p/r)+' للكغ). إذا قصدك بالليرة القديمة اكتب '+Math.round(p/100).toLocaleString('en-US')+' (÷100)';box.innerHTML=h};form.priceSYP.oninput=form.kg.oninput=form.date.onchange=up;up()}
+ if(k==='feed'){const sb=form.stockBefore,box=document.createElement('div');box.className='note';sb.closest('.f').after(box);
+  const bagKg=num(S.bagKg)>0?num(S.bagKg):50;let dirty=!!(item&&item.stockBefore!==undefined&&item.stockBefore!=='');
+  const buy=()=>form.kind.value==='شراء نقدي'||form.kind.value==='شراء دين';
+  const info=()=>{const it=form.item.value.trim(),dt=form.date.value,kg=num(form.kg.value),tot=num(form.totalUSD.value);
+   sb.closest('.f').hidden=!buy();box.hidden=!buy();if(!buy())return;
+   const est=it&&dt?stockEstimate(it,dt,item&&item.id):0,pf=it&&dt?feedPrice(it,addDays(dt,-1)):null;
+   if(!dirty&&!item&&est>0&&!sb.value)sb.value=est;
+   const s0=num(sb.value),own=kg>0&&tot>0?tot/kg:0;let h='المقترح من سجلات الشراء والتوزيع: <b>'+est+' كغ</b> · <label style="display:inline">أو عدد الأكياس ('+bagKg+' كغ): <input type="number" min="0" step="any" id="bgs" style="width:70px" inputmode="decimal" autocomplete="off"></label>';
+   if(own>0){const prev=pf?pf.perKg:0,w=prev>0&&s0>0?(s0*prev+kg*own)/(s0+kg):own;h+='<br>سعر هالشراء: <b>'+own.toFixed(4)+'$/كغ</b>'+(prev>0&&s0>0?' · سعر الرصيد القديم: '+prev.toFixed(4)+' · <b>سعر الكغ بالمستودع بعد الشراء (متوسط مرجّح): '+w.toFixed(4)+'$</b>':' · السعر المعتمد: <b>'+w.toFixed(4)+'$/كغ</b>')}
+   box.innerHTML=h;const bg=box.querySelector('#bgs');if(bg)bg.oninput=()=>{dirty=true;sb.value=Math.round(num(bg.value)*bagKg*10)/10;info2()}};
+  const info2=()=>{const it=form.item.value.trim(),dt=form.date.value,kg=num(form.kg.value),tot=num(form.totalUSD.value);if(!buy())return;const own=kg>0&&tot>0?tot/kg:0,pf=it&&dt?feedPrice(it,addDays(dt,-1)):null,s0=num(sb.value);if(!(own>0))return;const prev=pf?pf.perKg:0,w=prev>0&&s0>0?(s0*prev+kg*own)/(s0+kg):own;const el=box.querySelector('.wl');const t='<br>سعر هالشراء: <b>'+own.toFixed(4)+'$/كغ</b>'+(prev>0&&s0>0?' · سعر الرصيد القديم: '+prev.toFixed(4)+' · <b>سعر الكغ بالمستودع بعد الشراء (متوسط مرجّح): '+w.toFixed(4)+'$</b>':' · السعر المعتمد: <b>'+w.toFixed(4)+'$/كغ</b>');const base=box.innerHTML.split('<br>')[0];box.innerHTML=base+t;const bg=box.querySelector('#bgs');if(bg)bg.oninput=()=>{dirty=true;sb.value=Math.round(num(bg.value)*bagKg*10)/10;info2()}};
+  sb.addEventListener('input',()=>{dirty=true;info2()});['item','kg','totalUSD'].forEach(n=>form[n].addEventListener('input',info));form.kind.addEventListener('change',info);form.date.addEventListener('change',info);info()}
  if(k==='milk'&&!item){const l=D.milk.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')||a.id-b.id).pop();if(l){if(!form.priceSYP.value)form.priceSYP.value=l.priceSYP||'';if(!form.buyer.value)form.buyer.value=l.buyer||''}}
  if(k==='animals'){form.tag.addEventListener('input',()=>{const n=parseNo(form.tag.value);if(n!==null)form.no.value=n});const bd=form.buyDate,br=form.buyRate,sd=form.saleDate,sr=form.saleRate;
   const hint=(inp,dateEl,priceName)=>{const box=document.createElement('small');box.className='rh';inp.closest('.f').appendChild(box);
@@ -112,6 +124,7 @@ export function openForm(k,item){
   for(const f of FL.filter(x=>x.t==='date')){const w=form.querySelector('.dt[data-k="'+f.k+'"]');const anyv=[...w.querySelectorAll('input,select')].some(x=>x.value);
    if(!form[f.k].value&&(f.req||anyv)){e.preventDefault();return toast('تاريخ غير صالح — اكتب اليوم والشهر والسنة: '+f.l)}}
   const n={...o};FL.forEach(f=>{let v=form[f.k].value.trim();if(f.t==='number'&&v!=='')v=parseFloat(v);n[f.k]=v});
+  if(k==='feed'){if(n.kind==='شراء نقدي'||n.kind==='شراء دين'){if(n.stockBefore===''||n.stockBefore===undefined||isNaN(n.stockBefore))n.stockBefore=stockEstimate(n.item,n.date,o.id)}else delete n.stockBefore}
   if(MT){const sl=MT();if(!sl.length){e.preventDefault();return toast('اختر حيوان واحد على الأقل أو «الكل»')}n.tag=sl[0]}
   if(k==='animals'){if(phStage&&!confirm('في صورة جديدة ما اعتمدتها. تحفظ الحيوان بدونها؟')){e.preventDefault();return}if(phCur)n.photo=phCur;else delete n.photo}
   if(k==='animals'){if(!n.tag){e.preventDefault();return toast('اكتب رقم الحيوان')}if(n.no===''||n.no===undefined){const pn=parseNo(n.tag);n.no=pn!==null?pn:nextNo()}
