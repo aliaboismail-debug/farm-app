@@ -234,3 +234,15 @@ html,body{touch-action:pan-x pan-y}dialog{touch-action:pan-x pan-y}
 .rcv{border-top:1px dashed var(--line);padding:6px 0}.rcv:first-of-type{border-top:0}.rcv .rh{font-weight:700;color:var(--g)}
 .rcv .sgl{display:inline-block;min-width:140px;border-bottom:1px solid #555;height:1.2em;vertical-align:bottom;margin-inline-start:6px}
 @media print{.dl h3 .x,#stm h3 .x{display:none!important}}
+/* v2.43: وميض أحمر للخانة الناقصة + الإشعار فوق النوافذ */
+@keyframes blinkred{0%,100%{box-shadow:0 0 0 0 transparent}25%,75%{box-shadow:0 0 0 3px #d32f2f,0 0 14px 2px #d32f2f88}50%{box-shadow:0 0 0 1px #d32f2f55}}
+.blink{border-radius:12px;animation:blinkred .7s ease-in-out 4;outline:2px solid #d32f2f}
+.blink input,.blink select,.blink textarea{border-color:#d32f2f!important}
+dialog #toast{position:fixed;z-index:100}
+
+/* قوائم اختيار الحيوانات: أكبر، وعلامة ✔ زرقاء جنب المحدّد */
+.pickbox,#pl{max-height:48vh;min-height:220px;overflow:auto;border:1px solid var(--line,#ddd);border-radius:10px;padding:6px}
+.pickbox .pk,#pl .pk{display:flex;align-items:center;gap:10px;padding:11px 10px;border-radius:8px;font-size:1.05rem;cursor:pointer;position:relative}
+.pickbox .pk input,#pl .pk input{width:22px;height:22px;accent-color:#1769e0;flex:none}
+.pickbox .pk:has(input:checked),#pl .pk:has(input:checked){background:#e8f1ff}
+.pickbox .pk:has(input:checked)::after,#pl .pk:has(input:checked)::after{content:"\2714";color:#1769e0;font-weight:700;font-size:1.25rem;margin-inline-start:auto}
