@@ -60,8 +60,9 @@ export async function openScan(){
  <div class="acts stk"><button class="btn" id="scg" autofocus>${ic('search',18)} فتح</button><button class="btn ghost" id="scc">إغلاق</button></div></div>`;
  const find=txt=>{const m=String(txt).match(/^FARM:(.+)$/);const t=(m?m[1]:String(txt)).trim();return D.animals.find(a=>a.tag===t)||D.animals.find(a=>String(noOf(a))===t)||D.animals.find(a=>a.tag.toLowerCase()===t.toLowerCase())};
  const go=a=>{stopScan();openAnimal(a)};
+ const goPen=txt=>{const m=String(txt).match(/^PEN:(\d+)$/);if(!m)return false;stopScan();import('./pens.js').then(x=>x.openPen(+m[1]));return true};
  $('#scc',dlg()).onclick=()=>dlg().close();
- $('#scg',dlg()).onclick=()=>{const a=find($('#scn',dlg()).value);a?go(a):toast('ما لقيت هالرقم')};
+ $('#scg',dlg()).onclick=()=>{if(goPen($('#scn',dlg()).value))return;const a=find($('#scn',dlg()).value);a?go(a):toast('ما لقيت هالرقم')};
  $('#scn',dlg()).onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#scg',dlg()).click()}};
  dlg().addEventListener('close',stopScan,{once:true});
  showDlg();const msg=$('#scmsg',dlg()),hv=()=>{$('#scv',dlg()).style.display='none'};
@@ -69,5 +70,5 @@ export async function openScan(){
  if(!('BarcodeDetector' in window)){msg.textContent='المتصفح ما بيقرأ الباركود. استعمل Chrome أو اكتب الرقم.';hv();return}
  try{const det=new BarcodeDetector({formats:['qr_code']});const st=await camP;if(!st)throw new Error('cam');if(!dlg().open){st.getTracks().forEach(t=>t.stop());return}scanStream=st;
   const v=$('#scv',dlg());v.srcObject=scanStream;await v.play();msg.textContent='وجّه الكاميرا عالباركود';
-  const tick=async()=>{if(!scanStream)return;try{const r=await det.detect(v);if(r.length){const a=find(r[0].rawValue);if(a)return go(a);msg.textContent='باركود غير معروف: '+r[0].rawValue}}catch(e){}setTimeout(tick,300)};tick()}
+  const tick=async()=>{if(!scanStream)return;try{const r=await det.detect(v);if(r.length){if(goPen(r[0].rawValue))return;const a=find(r[0].rawValue);if(a)return go(a);msg.textContent='باركود غير معروف: '+r[0].rawValue}}catch(e){}setTimeout(tick,300)};tick()}
  catch(e){hv();msg.textContent='ما قدرت أفتح الكاميرا. تأكد إنك سمحت للتطبيق باستعمال الكاميرا.'}}

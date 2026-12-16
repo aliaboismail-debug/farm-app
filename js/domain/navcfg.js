@@ -12,6 +12,7 @@ export const SECTIONS=[
  {id:'sales',icon:'dollar',label:'البيع',tab:'sales',tabs:['sales']},
  {id:'scrap',icon:'tag',label:'الستكات',tab:'scrap',tabs:['scrap']},
  {id:'dead',icon:'alert',label:'النافقة',tab:'dead',tabs:['dead']},
+ {id:'pens',icon:'building',label:'الحضائر',tab:'pens',tabs:['pens']},
  {id:'incomes',icon:'dollar',label:'إيرادات أخرى (روث…)',tab:'incomes',tabs:['incomes']},
  {id:'fat',icon:'cow',label:'بكاكير التسمين',tab:'fat',tabs:['fat']},
  {id:'check',icon:'check',label:'فحص البيانات',tab:'check',tabs:['check']},

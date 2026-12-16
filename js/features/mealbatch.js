@@ -2,7 +2,7 @@
 import {calc,calcParams,lbl,plantKind,plantNames,weightAt,meals,costOf,partName,partPrice,plans,isCalf,regimeDefault,ROLE_NAMES,SILAGE_FROM} from '../domain/rplan.js';
 import {feedItems} from '../domain/mixes.js';
 import {isSold,lastW,byNo} from '../domain/animals.js';
-import {syncPlan} from '../services/rplansync.js';
+import {stopPlan,syncPlan} from '../services/rplansync.js';
 import {setSet} from '../data/db.js';
 import {D} from '../state.js';
 import {esc,num,today,usd} from '../domain/format.js';
@@ -30,9 +30,9 @@ export function openBatch(done){
  <div class="acts"><button class="btn ghost sm" type="button" id="mball">كل العجول</button><button class="btn ghost sm" type="button" id="mbnone">مسح</button></div>
  <div class="fg"><label class="f"><span>من وزن (كغ)</span><input name="wmin" type="number" inputmode="decimal" step="any" min="0"></label><label class="f"><span>إلى وزن (كغ)</span><input name="wmax" type="number" inputmode="decimal" step="any" min="0"></label></div>
  <div class="acts"><button class="btn ghost sm" type="button" id="mbrange">حدّد حسب الوزن</button></div>
- <div id="mbl" style="max-height:200px;overflow:auto;border:1px solid var(--line,#ddd);border-radius:8px;padding:6px">${L.length?L.map(a=>{const lw=lastW(a);return`<label class="chk" style="display:flex;gap:8px;padding:4px 0"><input type="checkbox" class="mbs" value="${esc(a.tag)}"> <b>${esc(a.tag)}</b> <small>${lw?f(lw.w,0)+' كغ':'بدون وزن'}${P[a.tag]&&P[a.tag].active?' · عنده خطة':''}</small></label>`}).join(''):'<small>ما في عجول حالية بالمزرعة.</small>'}</div>
+ <div id="mbl" class="pickbox">${L.length?L.map(a=>{const lw=lastW(a);return`<label class="chk pk"><input type="checkbox" class="mbs" value="${esc(a.tag)}"> <b>${esc(a.tag)}</b> <small>${lw?f(lw.w,0)+' كغ':'بدون وزن'}${P[a.tag]&&P[a.tag].active?' · عنده خطة':''}</small></label>`}).join(''):'<small>ما في عجول حالية بالمزرعة.</small>'}</div>
  <div id="mbp"></div>
- <div class="acts"><button class="btn gold" type="button" id="mbgo">${ic('save',18)} فعّل الخطة للعجول المحددة</button><button class="btn ghost" value="cancel" formnovalidate>إغلاق</button></div></form>`;
+ <div class="acts"><button class="btn gold" type="button" id="mbgo">${ic('save',18)} فعّل الخطة للعجول المحددة</button><button class="btn red" type="button" id="mbstop">إيقاف الخطة للعجول المحددة</button><button class="btn ghost" value="cancel" formnovalidate>إغلاق</button></div></form>`;
  const form=$('form',dlg()),V=n=>form.querySelector('[name='+n+']');
  const chk=()=>[...form.querySelectorAll('.mbs')];
  const params=()=>{const reg=V('reg').value==='int'?'int':'norm';return{regime:reg,system:reg==='int'?'straw':V('sys').value,conc:V('conc').value.trim(),items:{straw:V('straw').value.trim(),silage:V('silage').value.trim(),hay:V('hay').value.trim()},meals:Number(V('meals').value),growth:num(V('growth').value),over:{}}};
@@ -46,13 +46,19 @@ export function openBatch(done){
  $('#mball',form).onclick=()=>{chk().forEach(c=>c.checked=true);paint()};$('#mbnone',form).onclick=()=>{chk().forEach(c=>c.checked=false);paint()};
  $('#mbrange',form).onclick=()=>{const lo=num(V('wmin').value),hi=num(V('wmax').value)||Infinity;chk().forEach(c=>{const l=lastW(L.find(x=>x.tag===c.value));c.checked=!!l&&l.w>=lo&&l.w<=hi});paint()};
  $('#mbgo',form).onclick=async()=>{const p=params(),t=today(),R=rows().filter(r=>!r.bad);
-  if(!tags().length)return toast('حدّد عجل واحد على الأقل');
-  if(!p.conc)return toast('اختر العلف المركّز (الخلطة)');if(!partPrice(p,'conc',t))return toast('سعر «'+p.conc+'» غير مسجّل بصفحة الأعلاف');
-  if(!partName(p,'straw'))return toast('اختر تبن القمح');
-  if(!R.length)return toast('ما في عجل صالح للحساب بالتحديد');
+  if(!tags().length)return toast('حدّد عجل واحد على الأقل من القائمة',$('#mbl',form));
+  if(!p.conc)return toast('اختر العلف المركّز (الخلطة)',V('conc'));if(!partPrice(p,'conc',t))return toast('سعر «'+p.conc+'» غير مسجّل: اعتمد الخلطة أو سجّل شراء العلف',V('conc'));
+  if(!partName(p,'straw'))return toast('اختر تبن القمح',V('straw'));
+  if(!R.length)return toast('ما في عجل صالح للحساب: '+(rows().find(r=>r.bad)||{bad:'تحقق من الأوزان'}).bad,$('#mbl',form));
   const skip=tags().length-R.length,manual=R.filter(r=>{const e=P[r.tag];return e&&e.over&&Object.keys(e.over).length}).length,had=R.filter(r=>P[r.tag]&&P[r.tag].active).length;
   if((had||manual)&&!confirm((had?had+' عجل عندو خطة، ':'')+(manual?manual+' فيهم تعديل يدوي. ':'')+'التطبيق بيستبدلها بهالإعدادات. أكمل؟'))return;
   const NP={...plans()};R.forEach(r=>{const old=NP[r.tag]||{};NP[r.tag]={...old,regime:p.regime,system:p.system,conc:p.conc,items:{...p.items},meals:p.meals,growth:p.growth,over:{},manual:false,active:true,start:old.start||t,tagOf:r.tag}});
   await setSet('rplan',NP);let n=0;for(const r of R){try{n+=(await syncPlan(r.tag)).length}catch{/* تجاهل */}}
   toast('انفعّلت الخطة لـ'+R.length+' عجل، وانكتب '+n+' سجل توزيع'+(skip?' ('+skip+' انتخطوا)':''));dlg().close();if(done)done()};
+ $('#mbstop',form).onclick=async()=>{const T=tags().filter(x=>P[x]&&P[x].active);
+  if(!tags().length)return toast('حدّد العجول اللي بدك توقف خطتها',$('#mbl',form));
+  if(!T.length)return toast('العجول المحددة ما عندها خطة فعّالة',$('#mbl',form));
+  if(!confirm('إيقاف خطة التغذية لـ'+T.length+' عجل؟ بيتوقف التوزيع التلقائي من اليوم، وتكلفة الأيام اللي فاتت بتضل. وبعدها بتوزّع يدوي متل ما بدك.'))return;
+  for(const x of T)await stopPlan(x);
+  toast('انوقفت الخطة لـ'+T.length+' عجل');dlg().close();if(done)done()};
  paint();showDlg()}

@@ -83,7 +83,7 @@ function bind(a,pl){
   $('#rrs').onclick=async()=>{await setSet('rstages',null);await setSet('rdm',null);toast('رجعت للافتراضي');stg();out()}};
  host.oninput=e=>{const n=e.target.name||'';if(/^(sf|sd|sc|sm_|zw|zc|zs|zb|zreg|q)/.test(n)||n==='rtag')return;rd();out();if(n==='rc')stg()};
  host.onchange=e=>{const n=e.target.name||'';if(n==='rr'){rd();pl.over={};planView()}else if(n==='rs'||n==='rman'){rd();man();out();if(n==='rs')planView()}else if(n==='rm'){rd();out()}};
- $('#rgo').onclick=async()=>{rd();if(!pl.conc)return toast('اختر العلف المركّز (الخلطة)');if(!partPrice(pl,'conc',today()))return toast('سعر «'+pl.conc+'» غير مسجّل بصفحة الأعلاف');
+ $('#rgo').onclick=async()=>{rd();if(!pl.conc)return toast('اختر العلف المركّز (الخلطة)',V('rc'));if(!partPrice(pl,'conc',today()))return toast('سعر «'+pl.conc+'» غير مسجّل: اعتمد الخلطة أو سجّل شراء العلف',V('rc'));
   const lw=lastW(a);if(!lw)return toast('سجّل وزن للعجل أول');const k=calc(weightAt(a,today(),pl.growth).w,calcParams(pl,a,today()));if(!k.ok)return toast(k.reason);
   pl.active=true;pl.start=pl.start||today();pl.tagOf=a.tag;const P={...plans(),[a.tag]:pl};await setSet('rplan',P);const w=await syncPlan(a.tag);toast(w.length?'انفعّلت الخطة وانكتب '+w.length+' سجل توزيع':'انحدّثت الخطة (ما في تغيير بالكميات)');PV.plan=null;planView()};
  if($('#rstop'))$('#rstop').onclick=async()=>{if(!confirm('بوقف خطة التغذية لـ'+a.tag+'؟ (بيكتب سجل توقف اليوم)'))return;await stopPlan(a.tag);toast('انوقفت الخطة');PV.plan=null;planView()};

@@ -15,7 +15,7 @@ export function integrityChecks(){const t=today(),tags=new Set(D.animals.map(a=>
  /* 2 تكرار */
  const seen=new Set(),dup=[];D.animals.forEach(a=>{if(seen.has(a.tag))dup.push(d('animals',a));seen.add(a.tag)});add('أرقام حيوانات مكررة',dup,'كل رقم لازم يكون وحيد.');
  /* 3 علاقات */
- add('علاج لرقم حيوان غير موجود (وليس «الكل»)',D.treatments.filter(r=>r.tag&&r.tag!=='الكل'&&!tags.has(r.tag)).map(r=>d('treatments',r)),'صحّح رقم الحيوان ليطابق قائمة الحيوانات.');
+ add('علاج لرقم حيوان غير موجود (وليس «الكل»)',D.treatments.filter(r=>r.tag&&r.tag!=='الكل'&&!r.pen&&!tags.has(r.tag)).map(r=>d('treatments',r)),'صحّح رقم الحيوان ليطابق قائمة الحيوانات.');
  add('وزن بدون تاريخ أو رقم، أو لرقم غير موجود',D.weights.filter(r=>empty(r.tag)||!isDate(r.date)||!tags.has(r.tag)).map(r=>d('weights',r)),'كمّل التاريخ ورقم الحيوان، وإلا ما بتنحسب الزيادة اليومية.');
  const wl=[];tags.forEach(tg=>{const L=D.weights.filter(r=>r.tag===tg&&isDate(r.date)).sort((a,b)=>a.date.localeCompare(b.date));for(let i=1;i<L.length;i++)if(Number(L[i].weight)<Number(L[i-1].weight))wl.push(d('weights',L[i],Number(L[i].weight)+' < '+Number(L[i-1].weight)))});
  add('وزن أقل من الوزنة السابقة (نزول وزن؟)',wl,'تأكد من الوزن أو التاريخ (ممكن نزول حقيقي بسبب مرض).');
