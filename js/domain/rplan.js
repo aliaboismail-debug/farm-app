@@ -42,7 +42,8 @@ export const plantRows=()=>Array.isArray(S.rplant)&&S.rplant.length?S.rplant.map
 export const plantCfg=()=>({switchW:300,mixDays:14,mixPct:50,...(S.rplantCfg||{})});
 const normN=s=>String(s||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
 /* نوع علف النبات من اسمو: 'a' = 19% (طاقة 2850)، 'b' = 15–16% (طاقة 3000)، غير هيك null */
-export function plantKind(name){const n=normN(name);if(!/نبات/.test(n))return null;if(/(^|\D)19(\D|$)|2850/.test(n))return'a';if(/(^|\D)1[56](\D|$)|3000/.test(n))return'b';return null}
+/* نظام علف النبات (19% ثم 15–16% تلقائياً) معطّل افتراضياً: المربي بيوزّع الخلطة اللي بيختارها متل ما هي. بيرجع يشتغل بس إذا انضبط S.plantSys=true */
+export function plantKind(name){if(!S.plantSys)return null;const n=normN(name);if(!/نبات/.test(n))return null;if(/(^|\D)19(\D|$)|2850/.test(n))return'a';if(/(^|\D)1[56](\D|$)|3000/.test(n))return'b';return null}
 export function plantNames(conc){const all=[...new Set([...feedItems(),...D.mixes.map(m=>m.name)])],o={a:'',b:''};for(const n of all){const k=plantKind(n);if(k&&!o[k])o[k]=n}const ck=plantKind(conc);if(ck)o[ck]=String(conc).trim();return o}
 /* تاريخ بدء الخلط: المخزّن بالخطة، أو أول خطوة (كل 14 يوم) بيوصل فيها الوزن المتوقع لوزن الانتقال (ما قبل تاريخ بدء الخطة) */
 export function plantMixStart(a,plan,d){if(plan.mixStart)return plan.mixStart;const l=lastW(a);if(!l)return null;const sw=plantCfg().switchW,g=num(plan.growth),n=Math.max(0,Math.floor(dayDiff(l.date,d)/STEP_DAYS));
