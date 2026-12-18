@@ -246,3 +246,11 @@ dialog #toast{position:fixed;z-index:100}
 .pickbox .pk input,#pl .pk input{width:22px;height:22px;accent-color:#1769e0;flex:none}
 .pickbox .pk:has(input:checked),#pl .pk:has(input:checked){background:#e8f1ff}
 .pickbox .pk:has(input:checked)::after,#pl .pk:has(input:checked)::after{content:"\2714";color:#1769e0;font-weight:700;font-size:1.25rem;margin-inline-start:auto}
+
+/* 2.45: ترتيب الصفحة الرئيسية */
+.hero{padding:var(--s4) var(--s4) var(--s3)}.hero-num{font-size:44px}.hero-stats{margin-top:var(--s3)}.hero-stats div{padding:6px 8px}
+.toprow{display:grid;grid-template-columns:1.25fr 1fr;gap:var(--s2);margin-bottom:var(--s3);align-items:stretch}
+.toprow .scanbar{flex-direction:column;justify-content:center;text-align:center;margin:0;gap:4px;padding:var(--s3)}.toprow .scanbar small{margin:0}
+.toprow .ratecard{flex-direction:column;align-items:stretch;justify-content:center;gap:4px;margin:0;padding:var(--s2) var(--s3);text-align:center}
+.toprow .ratecard .ri{display:none}.toprow .ratecard>div:nth-child(2){flex:none;align-items:center}.toprow .ratecard b{font-size:20px}.toprow .ratecard small{font-size:11px}.toprow .ratecard .btn{width:100%;justify-content:center}
+#view>.note{margin-bottom:var(--s3)}
