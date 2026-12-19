@@ -25,6 +25,7 @@ svg.scene{position:absolute;inset:0;width:100%;height:100%}
 .f input.bad{border-color:var(--red);animation:flash .9s}
 @keyframes flash{0%,40%,80%{background:#fde3df;box-shadow:0 0 0 3px rgba(192,57,43,.25)}20%,60%,100%{background:#fbfaf5;box-shadow:none}}
 .err{min-height:14px;color:#c0392b;font-size:12.5px;font-weight:800;margin:0 2px 2px}
+.pv{position:absolute;top:calc(env(safe-area-inset-top) + 14px);inset-inline-start:12px;z-index:5;background:rgba(255,255,255,.9);border:0;border-radius:12px;padding:7px 12px;font:inherit;font-size:13px;font-weight:800;color:#154a2c;cursor:pointer}
 .go{width:100%;height:48px;border:0;border-radius:14px;background:linear-gradient(160deg,var(--g),var(--gd));color:#fff;font:inherit;font-weight:800;font-size:17px;margin-top:4px;cursor:pointer}
 .go:active{transform:scale(.985)}
 
@@ -104,11 +105,13 @@ const HTML=`<div class="phone" id="ph">
  <button class="go" type="submit">ابدأ</button>
 </form>
 </div>`;
-export function openIntro(){
+export function openIntro(preview){
  if(document.getElementById('intro'))return;
  const host=document.createElement('div');host.id='intro';
  const R=host.attachShadow({mode:'open'});R.innerHTML='<style>'+CSS+'</style>'+HTML;
  document.body.appendChild(host);
+ const close=()=>{host.style.transition='opacity .4s';host.style.opacity='0';setTimeout(()=>{host.remove();T.forEach(clearTimeout)},420)};
+ if(preview){const b=document.createElement('button');b.type='button';b.className='pv';b.textContent='✕ إغلاق (معاينة)';b.onclick=close;R.getElementById('ph').appendChild(b)}
 
 const SK='#f1b98a',OV='#2f6b4a',SH='#8fb4e0';
 const eye=(x,y,r=7)=>`<g transform="translate(${x},${y})"><g class="eyes"><ellipse rx="${r}" ry="${r*1.1}" fill="#fff"/><circle cx="1" cy="1" r="${r*.58}" fill="#4a2c18"/><circle cx="2.4" cy="-1" r="${r*.2}" fill="#fff"/></g></g>`;
@@ -178,7 +181,8 @@ R.getElementById('farmer').innerHTML=`
   if(!n.value.trim()){er('اكتب اسمك');return flag(n)}
   if(!/^[0-9+\s]{7,}$/.test(p.value.trim())){er('اكتب رقم الهاتف صح (أرقام فقط)');return flag(p)}
   if(!m.value.trim()){er('اكتب اسم المزرعة');return flag(m)}
-  er('');const btn=card.querySelector('.go');btn.disabled=true;
+  er('');if(preview){card.classList.remove('show');bub.textContent='أهلاً يا '+n.value.trim()+'! هاي معاينة فقط، ما انحفظ شي.';later(close,2600);return}
+  const btn=card.querySelector('.go');btn.disabled=true;
   await setSet('farmName',m.value.trim());await setSet('ownerName',n.value.trim());await setSet('ownerPhone',p.value.trim());
   card.classList.remove('show');bub.textContent='أهلاً يا '+n.value.trim()+'! ما أحلى مزرعة '+m.value.trim()+'. يلا نبدأ.';
   renderHeader();
