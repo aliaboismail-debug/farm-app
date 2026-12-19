@@ -9,6 +9,7 @@ import {spAuto} from './features/rates.js';
 import {syncAll} from './services/rplansync.js';
 import {checkAndNotify,checkSalesDue,watchErrors} from './services/notify.js';
 import {openSettings} from './features/settings.js';
+import {openIntro} from './features/intro.js';
 import {S,V,stack} from './state.js';
 import {goBack,lbInit,syncBack} from './ui/dialog.js';
 import {$,dlg,toast} from './ui/dom.js';
@@ -38,7 +39,7 @@ routes.home=home;routes.reports=reportsView;routes.calc=calcView;routes.needs=ne
  window.addEventListener('popstate',()=>{if(V.skipPop){V.skipPop--;return}if(moreOpen()){closeSheet(true);return}if($('#lb').open){V.lbPop=true;$('#lb').close();return}if(dlg().open){V.popClosing=true;dlg().close();return}if(stack.length){clearSel();V.tab=stack.pop();V.query='';render()}syncBack()});
  render();fabInit();fabUpdate();
  requestAnimationFrame(()=>$('#splash').classList.add('hide'));
- if(!S.farmName)setTimeout(()=>openSettings(true),500);
+ if(!S.farmName)setTimeout(openIntro,300);
  setTimeout(spAuto,2500);
  const rps=async()=>{try{const w=await syncAll();if(w.length){toast('زيادة علف تلقائية: '+[...new Set(w.map(x=>x.tag))].join('، '));if(V.tab==='home')render()}}catch{/* تجاهل */}};
  setTimeout(rps,3500);setInterval(rps,30*60e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(rps,1200)});
