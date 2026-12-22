@@ -3,9 +3,13 @@ import {D} from '../state.js';
 import {isSold,weightsOf} from './animals.js';
 import {dayDiff} from './format.js';
 export const isCalfT=a=>!a.type||a.type==='عجل';
-/* بكيرة تسمين: نوعها بكيرة وما إلها تلقيح ولا ولادة ولا حليب */
-export const isFatHeifer=a=>a.type==='بكيرة'&&!D.inseminations.some(i=>i.tag===a.tag)&&!D.calvings.some(c=>c.tag===a.tag)&&!D.milk.some(m=>m.tag===a.tag);
-export const fatKind=a=>isCalfT(a)?'calf':isFatHeifer(a)?'heifer':null;
+/* غرض الحيوان (يختاره المربي): عليه بيتحدد الفرز وحساب الزيادة. الحيوان القديم بلا غرض بينحسب من نوعو بدون ما نكتب شي بقاعدة البيانات */
+export const PURPOSES=['عجل تسمين','بكيرة تسمين','بكيرة تخشين','بقرة حليب','أخرى'];
+export const purposeOf=a=>{if(PURPOSES.includes(a.purpose))return a.purpose;const t=a.type||'عجل';
+ return t==='بقرة'?'بقرة حليب':t==='بكيرة'?(a.fatStart?'بكيرة تسمين':'بكيرة تخشين'):t==='عجل'?'عجل تسمين':'أخرى'};
+export const purposeFor=type=>type==='بقرة'?'بقرة حليب':type==='بكيرة'?'بكيرة تخشين':type==='عجل'?'عجل تسمين':'أخرى';
+export const isFatHeifer=a=>purposeOf(a)==='بكيرة تسمين';
+export const fatKind=a=>{const p=purposeOf(a);return p==='عجل تسمين'?'calf':p==='بكيرة تسمين'?'heifer':null};
 export const gsgn=v=>v==null?'—':(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1);
 /* زيادة حيوان: منذ أول وزن (وزن الشراء إن وجد) + آخر فترة بين آخر وزنتين */
 export function gainOf(a){const l=weightsOf(a);if(l.length<2)return null;const f=l[0],e=l[l.length-1],d=dayDiff(f.date,e.date),p=l[l.length-2],dr=dayDiff(p.date,e.date);
@@ -15,4 +19,4 @@ const grp=list=>{const rows=list.map(a=>({a,g:gainOf(a)})).filter(x=>x.g),ad=row
 /* ملخص المزرعة: الحاليين (غير مباعين) + المباعين لحالهم */
 export function farmGain(){const cur=D.animals.filter(a=>!isSold(a)&&!a.arch),sd=D.animals.filter(a=>isSold(a)),
  c=cur.filter(a=>fatKind(a)==='calf'),h=cur.filter(a=>fatKind(a)==='heifer');
- return{calves:grp(c),heifers:grp(h),all:grp([...c,...h]),sold:grp(sd.filter(a=>fatKind(a)))}}
+ return{calves:grp(c),heifers:grp(h),all:grp([...c,...h]),sold:grp(sd.filter(a=>fatKind(a))),grow:cur.filter(a=>purposeOf(a)==='بكيرة تخشين').length,cows:cur.filter(a=>purposeOf(a)==='بقرة حليب').length}}

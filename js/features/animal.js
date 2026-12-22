@@ -1,5 +1,6 @@
 /* بطاقة الحيوان */
-import {farmGain,fatKind,gainOf,gsgn,isCalfT} from '../domain/gain.js';
+import {farmGain,fatKind,gainOf,gsgn,isCalfT,purposeOf} from '../domain/gain.js';
+import {resizePhoto} from '../services/images.js';
 import {buyUSD,isSold,profitBeforeFeed,saleUSD,treatUSDa,weightsOf,withdrawInfo} from '../domain/animals.js';
 import {openDeadForm,costOf} from './lifecycle.js';
 import {cowMilk} from '../domain/milk.js';
@@ -21,7 +22,8 @@ import {openSaleInvoice} from './invoice.js';
 const f2=v=>(Math.round(v*100)/100).toLocaleString('en-US',{maximumFractionDigits:2});
 export function openAnimal(a){
  const w=weightsOf(a),fk=fatKind(a),gi=fk?gainOf(a):null,fg=fk?farmGain():null,gg=fk?(fk==='calf'?fg.calves:fg.heifers):null,tr=D.treatments.filter(t=>t.tag===a.tag),pf=profitBeforeFeed(a),fd=feedOf(a);
- dlg().innerHTML=`<div class="dl"><h3>${esc(a.tag)} — ${esc(a.type||'')} ${esc(a.breed||'')}</h3>${a.photo?`<img class="th thl" data-tag="${esc(a.tag)}" src="${a.photo}" alt="">`:''}
+ dlg().innerHTML=`<div class="dl"><h3>${esc(a.tag)} — ${esc(a.type||'')} ${esc(a.breed||'')} <small class="pill cash">${esc(purposeOf(a))}</small></h3>${a.photo?`<img class="th thl" id="ph1i" data-tag="${esc(a.tag)}" src="${a.photo}" alt="">`:'<img id="ph1i" class="thl" alt="" hidden>'}
+ <div class="ph2"><label class="btn ghost sm">${ic('camera',16)} ${a.photo?'تغيير بالكاميرا':'تصوير'}<input type="file" accept="image/*" capture="environment" id="ph1c" hidden></label><label class="btn ghost sm">${ic('image',16)} ${a.photo?'تغيير من المعرض':'من المعرض'}<input type="file" accept="image/*" id="ph1g" hidden></label></div><div class="ph2" id="ph1s" hidden><button type="button" class="btn sm" id="ph1y">${ic('save',16)} اعتماد الصورة الجديدة</button><button type="button" class="btn ghost sm" id="ph1n">تراجع</button></div>
  <div class="grid"><div class="card"><div class="n">${w.length?w[w.length-1].w:'—'}</div><div class="l">آخر وزن (كغ)</div></div>
  ${fk?`<div class="card"><div class="n">${gi&&gi.adg!==null?sgn(gi.adg):'—'}</div><div class="l">زيادة الوزن اليومية (كغ) منذ ${gi?fmtD(gi.first.date):'أول وزن'}</div></div>
  <div class="card"><div class="n">${gi&&gi.recent?sgn(gi.recent.adg):'—'}</div><div class="l">آخر فترة (كغ/يوم)${gi&&gi.recent?' · '+gi.recent.days+' يوم':''}</div></div>
@@ -33,6 +35,7 @@ export function openAnimal(a){
  ${a.dead?`<div class="card red"><div class="n">نافق</div><div class="l">${fmtD(a.saleDate)}${a.deadCause?' — '+esc(a.deadCause):''} · الخسارة ${usd(costOf(a))}</div></div>`:isSold(a)?`${a.saleCond==='ستك'?'<div class="card red"><div class="n">ستك</div><div class="l">انباع مريض / ضعيف بسعر زهيد</div></div>':''}<div class="card gold"><div class="n">${usd(saleUSD(a))}</div><div class="l">سعر البيع</div></div><div class="card ${pf<0?'red':''}"><div class="n">${usd(pf)}</div><div class="l">الربح قبل العلف</div></div>${fd.usd>0?`<div class="card ${pf-fd.usd<0?'red':''}"><div class="n">${usd(pf-fd.usd)}</div><div class="l">الربح بعد العلف الموزّع</div></div>`:''}`:''}</div>
  ${(()=>{const wi=withdrawInfo(a);return wi&&wi.until>today()?'<div class="note red">'+ic('lock',16)+' فترة سحب «'+esc(wi.name)+'» بتنتهي '+fmtD(wi.until)+' (باقي '+dayDiff(today(),wi.until)+' يوم). لا تبيع الحيوان قبلها.</div>':''})()}
  ${fk&&gg&&gg.adg!==null?'<div class="note">متوسط '+(fk==='calf'?'عجول':'بكيرات')+' التسمين بالمزرعة: <b>'+sgn(gg.adg)+'</b> كغ/يوم</div>':''}
+ ${(a.purposeLog||[]).length?'<div class="note">تحويل الغرض: '+a.purposeLog.map(l=>fmtD(l.date)+' من «'+esc(l.from)+'» إلى «'+esc(l.to)+'»').join(' · ')+' <small>(التكاليف السابقة بقيت معو)</small></div>':''}
  ${a.notes?'<div class="note">'+esc(a.notes)+'</div>':''}
  ${(()=>{
   const sec=(t,n,body)=>`<details class="dsec"><summary><span>${t}</span><small>${n}</small></summary>${body}</details>`,none='<small>لا يوجد</small>';
@@ -49,4 +52,10 @@ export function openAnimal(a){
  })()}
  <div class="acts"><button class="btn" id="e1">${ic('edit',18)} تعديل</button><button class="btn gold" id="w1">${ic('scale',18)} وزنة</button><button class="btn ghost" id="q1">${ic('qr',18)} QR</button>${!isSold(a)&&!a.arch?`<button class="btn ghost" id="dd1">${ic('alert',18)} تسجيل نفوق</button>`:''}${isSold(a)?`<button class="btn ghost" id="ar1">${ic('download',18)} ${a.arch?'استرجاع من الأرشيف':'أرشفة'}</button>${a.dead?'':`<button class="btn gold" id="iv1">${ic('print',18)} فاتورة بيع</button>`}`:''}<button class="btn ghost" id="c1">إغلاق</button></div></div>`;
  $('#c1',dlg()).onclick=()=>dlg().close();if($('#ar1',dlg()))$('#ar1',dlg()).onclick=async()=>{if(a.arch)delete a.arch;else a.arch=1;await dbPut('animals',a);D.animals=await dbAll('animals');dlg().close();toast(a.arch?'انأرشف':'رجع للمزرعة');render()};$('#q1',dlg()).onclick=()=>openQR(a);if($('#dd1',dlg()))$('#dd1',dlg()).onclick=()=>openDeadForm(a.tag);if($('#iv1',dlg()))$('#iv1',dlg()).onclick=()=>openSaleInvoice(a.tag);$('#e1',dlg()).onclick=()=>openForm('animals',a);
- if($('#epl',dlg()))$('#epl',dlg()).onclick=()=>{dlg().close();editCalfPlan(a.tag)};$('#w1',dlg()).onclick=()=>{openForm('weights');$('form',dlg()).tag.value=a.tag};showDlg()}
+ if($('#epl',dlg()))$('#epl',dlg()).onclick=()=>{dlg().close();editCalfPlan(a.tag)};$('#w1',dlg()).onclick=()=>{openForm('weights');$('form',dlg()).tag.value=a.tag};
+ {let stg=null;const im=$('#ph1i',dlg()),bx=$('#ph1s',dlg()),old=a.photo||'';
+  const pick=async fl=>{if(!fl)return;try{stg=await resizePhoto(fl);im.src=stg;im.hidden=false;bx.hidden=false}catch(x){toast('ما قدرت أقرأ الصورة')}};
+  $('#ph1c',dlg()).onchange=e=>{pick(e.target.files[0]);e.target.value=''};$('#ph1g',dlg()).onchange=e=>{pick(e.target.files[0]);e.target.value=''};
+  $('#ph1n',dlg()).onclick=()=>{stg=null;bx.hidden=true;if(old)im.src=old;else{im.removeAttribute('src');im.hidden=true}};
+  $('#ph1y',dlg()).onclick=async()=>{if(!stg)return;const cur=D.animals.find(x=>x.tag===a.tag)||a;cur.photo=stg;await dbPut('animals',cur);D.animals=await dbAll('animals');toast('انحفظت الصورة');render();openAnimal(D.animals.find(x=>x.tag===a.tag)||cur)}}
+ showDlg()}

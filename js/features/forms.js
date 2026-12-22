@@ -2,7 +2,8 @@
 import {dbAll,dbDel,dbPut} from '../data/db.js';
 import {ic} from '../ui/icons.js';
 import {tKind} from '../domain/accounts.js';
-import {byNo,isSold,nextNo,noOf,parseNo,withdrawInfo} from '../domain/animals.js';
+import {byNo,isSold,lastW,nextNo,noOf,parseNo,withdrawInfo} from '../domain/animals.js';
+import {purposeOf,purposeFor} from '../domain/gain.js';
 import {ENT} from '../domain/entities.js';
 import {addDays,esc,fmtD,num,syp,today,usd} from '../domain/format.js';
 import {curRate,rateInfo,rateOn} from '../domain/rates.js';
@@ -71,6 +72,24 @@ export function openForm(k,item){
   $('#phx',form).onclick=()=>{phStage=null;ps.hidden=true};
   $('#phd',form).onclick=()=>{phCur='';show()};$('#phu',form).onclick=()=>{phCur=phOrig;show()};
   pv.onclick=()=>{if(phCur){const t=D.animals.find(a=>a.photo===phCur);if(t)openPhoto(t)}}}
+ if(k==='animals'){const pu=form.purpose,ty=form.type;let touched=!!item;
+  if(item&&!o.purpose)pu.value=purposeOf(o);
+  pu.addEventListener('change',()=>{touched=true});
+  ty.addEventListener('change',()=>{if(!touched)pu.value=purposeFor(ty.value)})}
+ let TMX=null;
+ if(k==='treatments'&&!item){const sf=form.tag.closest('.f'),cur=D.animals.filter(a=>!isSold(a)&&!a.arch).sort(byNo);
+  const G=[['all','المزرعة كاملة',()=>true],['c','عجول التسمين',a=>purposeOf(a)==='عجل تسمين'],['h','بكيرات التسمين',a=>purposeOf(a)==='بكيرة تسمين'],['g','بكيرات التخشين والتلقيح',a=>purposeOf(a)==='بكيرة تخشين'],['m','أبقار الحليب',a=>purposeOf(a)==='بقرة حليب']];
+  const bx=document.createElement('div');bx.className='f mt full';
+  bx.innerHTML='<label>الحيوانات اللي أخدت الدوا (اختر مجموعة أو أكتر، أو حدّد رؤوس بعينها)</label><div class="mtg">'+G.map(([id,t,fn])=>{const n=cur.filter(fn).length;return '<label class="chk"><input type="checkbox" data-g="'+id+'"'+(n?'':' disabled')+'> <b>'+t+'</b> ('+n+')</label>'}).join('')+'</div><details><summary>أو حدّد رؤوس بعينها</summary><div class="mtl">'+cur.map(a=>'<label class="chk"><input type="checkbox" class="mi" value="'+esc(a.tag)+'"> '+esc(a.tag)+' <small>'+esc(purposeOf(a))+'</small></label>').join('')+'</div></details><div class="seg" id="tpm"><button type="button" data-m="total" class="on">سعر إجمالي (بينقسم على الرؤوس)</button><button type="button" data-m="head">سعر الرأس الواحد</button></div><div class="note" id="tpn"></div>';
+  sf.hidden=true;sf.after(bx);let mode='total';
+  const mi=()=>[...bx.querySelectorAll('.mi')],sel0=()=>mi().filter(i=>i.checked).map(i=>i.value),pn=bx.querySelector('#tpn');
+  const upn=()=>{const s=sel0().length,c=num(form.costUSD.value);pn.innerHTML=!s?'ما اخترت أي حيوان بعد':(c>0?(mode==='total'?s+' رأس · حصة الرأس <b>'+usd(c/s)+'</b> (الإجمالي '+usd(c)+')':s+' رأس × <b>'+usd(c)+'</b> = الإجمالي <b>'+usd(c*s)+'</b>'):s+' رأس مختارة. اكتب المبلغ.')};
+  const syncG=()=>G.forEach(([id,t,fn])=>{const cb=bx.querySelector('[data-g="'+id+'"]'),m=cur.filter(fn);cb.checked=m.length>0&&m.every(a=>mi().find(i=>i.value===a.tag).checked)});
+  bx.querySelectorAll('[data-g]').forEach(cb=>cb.onchange=()=>{const fn=G.find(g=>g[0]===cb.dataset.g)[2];cur.filter(fn).forEach(a=>{mi().find(i=>i.value===a.tag).checked=cb.checked});syncG();upn()});
+  bx.querySelector('.mtl').onchange=()=>{syncG();upn()};
+  bx.querySelectorAll('#tpm button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;bx.querySelectorAll('#tpm button').forEach(x=>x.classList.toggle('on',x===b));upn()});
+  form.costUSD.addEventListener('input',upn);upn();
+  TMX={sel:sel0,mode:()=>mode}}
  wireDt(form);
  const att=[...((item&&item.att)||[])];if(ATT[k])wireAttach(form,att,ATT[k]);
  if(k==='treatments'){const PER=[[/طباق/,90],[/دمي/,90],[/رباعي/,90],[/فيتامين/,30]];const nm=form.name,rd=form.remindDays;if(!item)nm.addEventListener('change',()=>{if(rd.value)return;const m=PER.find(p=>p[0].test(nm.value));if(m){rd.value=m[1];toast('اقترحت تنبيه بعد '+m[1]+' يوم (تقدر تعدّله أو تمسحه)')}});
@@ -125,9 +144,13 @@ export function openForm(k,item){
    if(!form[f.k].value&&(f.req||anyv)){e.preventDefault();return toast('تاريخ غير صالح — اكتب اليوم والشهر والسنة: '+f.l)}}
   const n={...o};FL.forEach(f=>{let v=form[f.k].value.trim();if(f.t==='number'&&v!=='')v=parseFloat(v);n[f.k]=v});
   if(k==='feed'){if(n.kind==='شراء نقدي'||n.kind==='شراء دين'){if(n.stockBefore===''||n.stockBefore===undefined||isNaN(n.stockBefore))n.stockBefore=stockEstimate(n.item,n.date,o.id)}else delete n.stockBefore}
+  let TM=null;
+  if(k==='treatments'&&TMX&&(n.kind||'شراء دين')!=='دفعة على الحساب'){const sl=TMX.sel();if(!sl.length){e.preventDefault();return toast('اختر حيوان واحد على الأقل (أو مجموعة)')}
+   if(!(num(n.costUSD)>0)){e.preventDefault();return toast('اكتب المبلغ')}
+   n.costUSD=Math.round((TMX.mode()==='total'?num(n.costUSD)/sl.length:num(n.costUSD))*1e4)/1e4;n.tag=sl[0];TM=sl}
   if(MT){const sl=MT();if(!sl.length){e.preventDefault();return toast('اختر حيوان واحد على الأقل أو «الكل»')}n.tag=sl[0]}
   if(k==='animals'){if(phStage&&!confirm('في صورة جديدة ما اعتمدتها. تحفظ الحيوان بدونها؟')){e.preventDefault();return}if(phCur)n.photo=phCur;else delete n.photo}
-  if(k==='animals'){if(!n.tag){e.preventDefault();return toast('اكتب رقم الحيوان')}if(n.no===''||n.no===undefined){const pn=parseNo(n.tag);n.no=pn!==null?pn:nextNo()}
+  if(k==='animals'){if(!n.tag){e.preventDefault();return toast('اكتب رقم الحيوان')}if(!n.purpose){e.preventDefault();return toast('اختر الغرض من الحيوان (عجل تسمين، بكيرة تسمين، بكيرة تخشين، بقرة حليب)')}if(n.no===''||n.no===undefined){const pn=parseNo(n.tag);n.no=pn!==null?pn:nextNo()}
    if(n.buyDate&&n.buyDate>today()&&!confirm('تاريخ الشراء بالمستقبل ('+fmtD(n.buyDate)+'). متأكد؟')){e.preventDefault();return}
    if(n.saleDate&&n.buyDate&&n.saleDate<n.buyDate){e.preventDefault();return toast('تاريخ البيع أقدم من تاريخ الشراء — راجع اليوم والشهر')}
    if(n.saleDate){const wi=withdrawInfo(n);if(wi&&wi.until>n.saleDate&&!confirm('فترة سحب «'+wi.name+'» بتنتهي '+fmtD(wi.until)+'، وتاريخ البيع '+fmtD(n.saleDate)+' قبلها. أكمل؟')){e.preventDefault();return}}}
@@ -158,6 +181,9 @@ export function openForm(k,item){
    else{if(n.remindDays!==''&&n.remindDays!==undefined&&num(n.remindDays)>0&&!n.nextDue&&n.date)n.nextDue=addDays(n.date,Math.round(num(n.remindDays)));
     if(!n.tag){e.preventDefault();return toast('اختر الحيوان (أو «الكل»)')}if(!n.name){e.preventDefault();return toast('اكتب اسم اللقاح / الدواء')}
     if(kd==='شراء دين'&&!n.pharmacy){e.preventDefault();return toast('الدين لازم يكون معه اسم الصيدلية')}}}
+  if(k==='animals'){const wasP=item?purposeOf(o):'',isF=p=>p==='عجل تسمين'||p==='بكيرة تسمين';
+   if(item&&wasP!==n.purpose)n.purposeLog=[...(o.purposeLog||[]),{date:today(),from:wasP,to:n.purpose}];
+   if(isF(n.purpose)&&!n.fatStart&&(!item||wasP!==n.purpose)){n.fatStart=item?today():(n.buyDate||today());const lw=item?lastW(n):null;if(lw&&!num(n.fatWeight))n.fatWeight=lw.w}}
   if(k==='animals'){if(!item&&D.animals.some(a=>a.tag===n.tag)){e.preventDefault();return toast('الرقم موجود من قبل')}
    if(item&&n.tag!==o.tag){for(const s of ['weights','treatments','inseminations','calvings','milk','rations'])for(const r of D[s].filter(x=>x.tag===o.tag)){r.tag=n.tag;await dbPut(s,r)}}
    if(n.buyDate&&!num(n.buyRate)){const ri=rateInfo(n.buyDate);if(!ri||ri.gap>7){e.preventDefault();return toast('اكتب سعر الصرف يوم الشراء (ما في سعر مسجّل قريب من هالتاريخ)')}n.buyRate=ri.rate}
@@ -167,8 +193,9 @@ export function openForm(k,item){
   let fee=0;if(k==='rates')n.auto=0;if(k==='treatments'){fee=num(n.docFee);delete n.docFee}
   await dbPut(k,n);
   if(MT){for(const t of MT().slice(1))await dbPut(k,{...n,tag:t})}
+  if(TM)for(const t of TM.slice(1))await dbPut(k,{...n,tag:t});
   if(fee>0&&!item){await dbPut('treatments',{date:n.date,kind:n.kind,tag:'الكل',name:'أجرة الدكتور',doctor:n.doctor||'',costUSD:fee,pharmacy:n.pharmacy||'',pharmLoc:n.pharmLoc||'',pharmPhone:n.pharmPhone||''})}
   let calfMsg='';if(k==='calvings'&&!item&&n.calfTag&&n.status!=='نافق'&&!D.animals.some(x=>x.tag===n.calfTag)){const ri=rateInfo(n.date);await dbPut('animals',{tag:n.calfTag,no:parseNo(n.calfTag)??nextNo(),type:n.sex==='أنثى'?'بكيرة':'عجل',buyDate:n.date,buyWeight:n.calfWeight||'',buyRate:ri?ri.rate:(num(S.rate)||''),notes:'مولود من '+n.tag});calfMsg=' وانضاف «'+n.calfTag+'» كحيوان جديد';D.animals=await dbAll('animals')}
-  D[k]=await dbAll(k);if(k==='animals'){D.weights=await dbAll('weights');D.treatments=await dbAll('treatments')}toast('تم الحفظ'+calfMsg);render();if(k==='animals'&&!item){const na=D.animals.find(x=>x.tag===n.tag);if(na)setTimeout(()=>openQR(na,true),450)}};
+  D[k]=await dbAll(k);if(k==='animals'){D.weights=await dbAll('weights');D.treatments=await dbAll('treatments')}toast('تم الحفظ'+calfMsg+(TM&&TM.length>1?' لـ '+TM.length+' رأس':''));render();if(k==='animals'&&!item){const na=D.animals.find(x=>x.tag===n.tag);if(na)setTimeout(()=>openQR(na,true),450)}};
  const del=$('#del',dlg());if(del)del.onclick=async()=>{if(k==='workers')for(const r of D.wlog.filter(x=>x.worker===o.name))await dbDel('wlog',r.id);await dbDel(k,o.id);D.wlog=await dbAll('wlog');D[k]=await dbAll(k);dlg().close();toast('تم الحذف');render()};
  showDlg()}

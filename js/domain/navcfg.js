@@ -14,7 +14,7 @@ export const SECTIONS=[
  {id:'dead',icon:'alert',label:'النافقة',tab:'dead',tabs:['dead']},
  {id:'pens',icon:'building',label:'الحضائر',tab:'pens',tabs:['pens']},
  {id:'incomes',icon:'dollar',label:'إيرادات أخرى (روث…)',tab:'incomes',tabs:['incomes']},
- {id:'fat',icon:'cow',label:'بكاكير التسمين',tab:'fat',tabs:['fat']},
+ {id:'fat',icon:'cow',label:'التسمين',tab:'fat',tabs:['fat']},
  {id:'check',icon:'check',label:'فحص البيانات',tab:'check',tabs:['check']},
  {id:'needs',icon:'scale',label:'احتياج العجل',tab:'needs',tabs:['needs']},
  {id:'calc',icon:'flask',label:'حاسبة الخلطات',tab:'calc',tabs:['calc']},

@@ -14,7 +14,7 @@ export function dashData(){
  const fbuy=D.feed.filter(f=>f.kind==='شراء نقدي'||f.kind==='شراء دين'),feedT=fbuy.reduce((s,f)=>s+num(f.totalUSD),0);
  const owed=Object.values(supplierBalances()).filter(v=>v>0).reduce((s,v)=>s+v,0);
  const paid=PH.reduce((s,p)=>s+num(p.cash)+num(p.paid),0)+D.feed.filter(f=>f.kind==='شراء نقدي'||f.kind==='دفعة'||f.kind==='سلفة').reduce((s,f)=>s+num(f.totalUSD),0);
- const avgAdg=farmGain().all.adg;
+ const avgAdg=farmGain().calves.adg;
  const pf=sold.reduce((s,a)=>s+(profitBeforeFeed(a)||0),0),dueSoon=dueAll();
  /* سلاسل شهرية للرسوم */
  const mk=d=>d&&String(d).length>=7?String(d).slice(0,7):null,B={},F={},T={},S2={};let neg=false;
