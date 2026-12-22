@@ -3,6 +3,9 @@ import {D} from '../state.js';
 import {num,today} from './format.js';
 import {rateOn} from './rates.js';
 export const tKind=t=>t.kind||'شراء نقدي';
+/* نوع الدواء للتنبيهات: «رباعي ايفر مكتين» و«رباعي اباماك» نفس النوع، فالتنبيه القديم بيروح لما تعطي الثاني */
+export const GROUP_WORDS=['رباعي','طباق','دمي','فيتامين','طفيليات'];
+export const groupOf=t=>{const g=String(t.group||'').trim();if(g)return g;const n=String(t.name||'');return GROUP_WORDS.find(w=>n.includes(w))||n};
 export function pharmData(){const m={};D.treatments.forEach(t=>{const p=(t.pharmacy||'').trim()||'(بدون اسم)';const o=m[p]=m[p]||{name:p,loc:'',phone:'',cash:0,debt:0,paid:0,rows:[]};
  if(t.pharmLoc)o.loc=t.pharmLoc;if(t.pharmPhone)o.phone=t.pharmPhone;const k=tKind(t),c=num(t.costUSD);
  if(k==='شراء نقدي')o.cash+=c;else if(k==='شراء دين')o.debt+=c;else o.paid+=c;o.rows.push(t)});

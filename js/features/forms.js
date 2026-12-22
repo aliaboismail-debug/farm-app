@@ -194,7 +194,9 @@ export function openForm(k,item){
   await dbPut(k,n);
   if(MT){for(const t of MT().slice(1))await dbPut(k,{...n,tag:t})}
   if(TM)for(const t of TM.slice(1))await dbPut(k,{...n,tag:t});
-  if(fee>0&&!item){await dbPut('treatments',{date:n.date,kind:n.kind,tag:'الكل',name:'أجرة الدكتور',doctor:n.doctor||'',costUSD:fee,pharmacy:n.pharmacy||'',pharmLoc:n.pharmLoc||'',pharmPhone:n.pharmPhone||''})}
+  if(fee>0&&!item){const fb={date:n.date,kind:n.kind,name:'أجرة الدكتور',doctor:n.doctor||'',pharmacy:n.pharmacy||'',pharmLoc:n.pharmLoc||'',pharmPhone:n.pharmPhone||''};
+   if(TM&&TM.length){const per=Math.round(fee/TM.length*1e4)/1e4;for(const t of TM)await dbPut('treatments',{...fb,tag:t,costUSD:per})}
+   else await dbPut('treatments',{...fb,tag:'الكل',costUSD:fee})}
   let calfMsg='';if(k==='calvings'&&!item&&n.calfTag&&n.status!=='نافق'&&!D.animals.some(x=>x.tag===n.calfTag)){const ri=rateInfo(n.date);await dbPut('animals',{tag:n.calfTag,no:parseNo(n.calfTag)??nextNo(),type:n.sex==='أنثى'?'بكيرة':'عجل',buyDate:n.date,buyWeight:n.calfWeight||'',buyRate:ri?ri.rate:(num(S.rate)||''),notes:'مولود من '+n.tag});calfMsg=' وانضاف «'+n.calfTag+'» كحيوان جديد';D.animals=await dbAll('animals')}
   D[k]=await dbAll(k);if(k==='animals'){D.weights=await dbAll('weights');D.treatments=await dbAll('treatments')}toast('تم الحفظ'+calfMsg+(TM&&TM.length>1?' لـ '+TM.length+' رأس':''));render();if(k==='animals'&&!item){const na=D.animals.find(x=>x.tag===n.tag);if(na)setTimeout(()=>openQR(na,true),450)}};
  const del=$('#del',dlg());if(del)del.onclick=async()=>{if(k==='workers')for(const r of D.wlog.filter(x=>x.worker===o.name))await dbDel('wlog',r.id);await dbDel(k,o.id);D.wlog=await dbAll('wlog');D[k]=await dbAll(k);dlg().close();toast('تم الحذف');render()};

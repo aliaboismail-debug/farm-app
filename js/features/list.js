@@ -6,6 +6,8 @@ import {adg,buyUSD,byNo,isSold,lastW,noOf,withdrawInfo} from '../domain/animals.
 import {breedAll,calvingDue,activeIns} from '../domain/breeding.js';
 import {laborMonthUSD,modeOf,periodOf,MONEY_KINDS,statusToday,workerBalance,workerMonth} from '../domain/workers.js';
 import {openCows} from './cows.js';
+import {profitReport} from '../domain/profit.js';
+import {openProfit} from './profit.js';
 import {openPayroll} from './payroll.js';
 import {stockAlerts,stockSummary} from '../domain/stock.js';
 import {feedItems,feedMonth,mixCost,rationDay,rationParts} from '../domain/mixes.js';
@@ -103,7 +105,9 @@ export function listView(k){
   hdr=`<div class="kpis"><div class="kpi"><small>تكلفة هذا الشهر</small><b>${usd(mc)}</b></div><div class="kpi ${late?'bad':''}"><small>تنبيهات متأخرة</small><b>${late}</b></div><div class="kpi"><small>خلال 7 أيام</small><b>${soon}</b></div></div><div class="fchips">${F.map(([v,l,c])=>`<button type="button" class="chip ${V.tFilter===v?'on':''}" data-tf="${v}">${l}${c?' '+c:''}</button>`).join('')}</div>`}
  if(k==='animals'){const cur=D.animals.filter(a=>!isSold(a)),tw=cur.reduce((m,a)=>m+(lastW(a)?lastW(a).w:0),0),av=farmGain().calves.adg,bw=cur.reduce((m,a)=>m+num(a.buyWeight),0),pr=cur.filter(a=>num(a.buyWeight)>0&&lastW(a)),gn=pr.length?pr.reduce((m,a)=>m+lastW(a).w-num(a.buyWeight),0):null;
   hdr=`<div class="kpis"><div class="kpi"><small>الحالية</small><b>${cur.length}</b></div><div class="kpi"><small>إجمالي الأوزان</small><b>${Math.round(tw).toLocaleString('en-US')} كغ</b></div><div class="kpi"><small>متوسط زيادة التسمين</small><b>${av===null?'—':sgn(av)}</b></div></div>
-  <div class="kpis"><div class="kpi"><small>الوزن الكلي يوم الشراء</small><b>${Math.round(bw).toLocaleString('en-US')} كغ</b></div><div class="kpi"><small>الزيادة عن الشراء</small><b>${gn===null?'—':(gn>=0?'+':'')+Math.round(gn).toLocaleString('en-US')+' كغ'}</b></div></div>`}
+  <div class="kpis"><div class="kpi"><small>الوزن الكلي يوم الشراء</small><b>${Math.round(bw).toLocaleString('en-US')} كغ</b></div><div class="kpi"><small>الزيادة عن الشراء</small><b>${gn===null?'—':(gn>=0?'+':'')+Math.round(gn).toLocaleString('en-US')+' كغ'}</b></div></div>`;
+  const PR=profitReport(),sg=v=>(v<0?'−':'')+usd(Math.abs(v));
+  hdr+=`<div class="sec">صافي الربح بكل قسم</div><div class="kpis">${PR.sections.map(s=>`<button type="button" class="kpi ${s.net<0?'bad':''}" data-pfk="1"><small>${s.label}</small><b>${sg(s.net)}</b></button>`).join('')}</div>`}
  if(k==='weights'){const cur=D.animals.filter(a=>!isSold(a)),t=today(),stale=cur.filter(a=>{const w=lastW(a);return !w||dayDiff(w.date,t)>30}).length,av=farmGain().calves.adg;
   hdr=`<div class="kpis"><div class="kpi"><small>عدد الوزنات</small><b>${D.weights.length}</b></div><div class="kpi ${stale?'bad':''}"><small>بدون وزن +30 يوم</small><b>${stale}</b></div><div class="kpi"><small>متوسط زيادة التسمين كغ/يوم</small><b>${av===null?'—':sgn(av)}</b></div></div>`}
  if(k==='feed'){const mo=today().slice(0,7),B=supplierBalances(),owe=Object.values(B).filter(x=>x>0).reduce((m,x)=>m+x,0),mon=D.feed.filter(o=>FACC.cls(o)!=='pay'&&(o.date||'').startsWith(mo)),mc=mon.reduce((m,o)=>m+num(o.totalUSD),0),mk=mon.reduce((m,o)=>m+num(o.kg),0);
@@ -127,6 +131,7 @@ export function listView(k){
  $('#q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}};
  $('#q').oninput=e=>{V.query=e.target.value;const p=e.target.selectionStart;listView(k);const q=$('#q');q.focus();q.setSelectionRange(p,p)};
  $('#add').onclick=()=>openForm(k);
+ document.querySelectorAll('[data-pfk]').forEach(b=>b.onclick=openProfit);
  const cwl=document.getElementById('cwl');if(cwl)cwl.onclick=()=>openCows();
  const prl=document.getElementById('prl');if(prl)prl.onclick=()=>openPayroll();
  document.querySelectorAll('[data-bk]').forEach(b=>b.onclick=()=>{if(V.tab===b.dataset.bk)return;V.tab=b.dataset.bk;V.query='';render()});

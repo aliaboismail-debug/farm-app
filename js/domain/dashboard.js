@@ -1,6 +1,6 @@
 /* حسابات لوحة القيادة والتنبيهات (بدون واجهة) */
 import {D} from '../state.js';
-import {pharmData,supplierBalances,tKind} from './accounts.js';
+import {groupOf,pharmData,supplierBalances,tKind} from './accounts.js';
 import {farmGain} from './gain.js';
 import {buyUSD,isSold,present,profitBeforeFeed,saleUSD} from './animals.js';
 import {laborUSD} from './workers.js';
@@ -27,5 +27,5 @@ export function dashData(){
  const eom=k=>{const [y,m]=k.split('-').map(Number),d=new Date(y,m,0),e=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');return e>today()?today():e};
  return{inF,sold,buy,tr,owedPh,feedT,owed,paid,avgAdg,pf,dueSoon,total:buy+feedT+tr+br+lab,br,lab,debts:owed+owedPh,neg,
   months:ms,B:ms.map(k=>cl(B[k])),F:ms.map(k=>cl(F[k])),T:ms.map(k=>cl(T[k])),S:ms.map(k=>cl(S2[k])),cnt:ms.map(k=>A.filter(a=>present(a,eom(k))).length)}}
-export function dueAll(){const soldTags=new Set(D.animals.filter(isSold).map(a=>a.tag));return D.treatments.filter(t=>t.nextDue&&!t.remindOff&&!soldTags.has(t.tag)&&tKind(t)!=='دفعة على الحساب'&&!D.treatments.some(u=>u.tag===t.tag&&(u.group||u.name)===(t.group||t.name)&&u.date>t.date)).map(t=>({...t,late:dayDiff(t.nextDue,today())}))}
+export function dueAll(){const soldTags=new Set(D.animals.filter(isSold).map(a=>a.tag));return D.treatments.filter(t=>t.nextDue&&!t.remindOff&&!soldTags.has(t.tag)&&tKind(t)!=='دفعة على الحساب'&&!D.treatments.some(u=>u.tag===t.tag&&groupOf(u)===groupOf(t)&&u.date>t.date)).map(t=>({...t,late:dayDiff(t.nextDue,today())}))}
 export const overdue=()=>dueAll().filter(t=>t.late>0);

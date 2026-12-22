@@ -259,3 +259,10 @@ dialog #toast{position:fixed;z-index:100}
 .mt details{margin:6px 0}.mt summary{cursor:pointer;font-weight:700;color:var(--g1,#1f5f3a);padding:4px 0}
 .ph2{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;align-items:center}
 .ph2 .btn{flex:1;justify-content:center;min-width:120px}
+/* 2.49: بطاقة صافي الربح */
+.profitcard{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0;padding:12px 14px;border:0;border-radius:var(--r3,16px);background:linear-gradient(135deg,#1f5d3a,#2f7a50);color:#fff;font:inherit;text-align:right;cursor:pointer}
+.profitcard small{display:block;opacity:.85;font-size:.78rem}.profitcard b{display:block;font-size:1.35rem}.profitcard .pi{opacity:.9}.profitcard em{margin-inline-start:auto;font-style:normal;font-size:.8rem;opacity:.9}
+.profitcard.neg{background:linear-gradient(135deg,#8c2a1f,#b4382b)}
+.profitbig{text-align:center;padding:12px;border-radius:14px;background:#e6f1ea;margin:6px 0 10px}.profitbig b{display:block;font-size:1.7rem;color:#1f5d3a}.profitbig small{opacity:.75}
+.profitbig.neg{background:#f8e4e0}.profitbig.neg b{color:#a02a1e}
+@media print{.profitcard{background:#fff!important;color:#000!important;border:1px solid #000}}
