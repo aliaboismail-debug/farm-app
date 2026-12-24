@@ -5,7 +5,8 @@ import {D,S,STORES} from '../state.js';
 let db;
 export function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open('farm-db',10);
  r.onupgradeneeded=()=>{const d=r.result;STORES.forEach(s=>{if(!d.objectStoreNames.contains(s))d.createObjectStore(s,{keyPath:'id',autoIncrement:true})});if(!d.objectStoreNames.contains('settings'))d.createObjectStore('settings',{keyPath:'key'})};
- r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>rej(r.error)})}
+ r.onblocked=()=>{const s=document.getElementById('splash');if(s&&!s.querySelector('.blk'))s.insertAdjacentHTML('beforeend','<p class="blk" style="margin:14px 0 0;padding:0 24px;text-align:center;font-weight:700">في نافذة تانية من التطبيق مفتوحة. سكّرها (أو سكّر التطبيق المثبّت) وهاد رح يكمل لحاله.</p>')};
+ r.onsuccess=()=>{db=r.result;db.onversionchange=()=>{db.close();location.reload()};res()};r.onerror=()=>rej(r.error)})}
 export const tx=(s,m='readonly')=>db.transaction(s,m).objectStore(s);
 export const req=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 export const dbAll=s=>req(tx(s).getAll());
