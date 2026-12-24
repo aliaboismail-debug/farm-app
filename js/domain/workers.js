@@ -68,6 +68,10 @@ function costUSD(w,ym,rf){const ix=index(w);if(!w.startDate)return 0;const first
  const inR=r=>!ym||ymOf(r.date||'')===ym;
  ix.bonus.filter(inR).forEach(r=>{const x=rf(r.date);if(x>0)t+=num(r.amount)/x});ix.ded.filter(inR).forEach(r=>{const x=rf(r.date);if(x>0)t-=num(r.amount)/x});return t}
 export function laborUSD(){const rf=rateFn();return D.workers.reduce((s,w)=>s+costUSD(w,null,rf),0)}
+/* تكلفة كل عامل شهر بشهر (لتوزيعها على أقسام اختصاصو): مجموعها = laborUSD() */
+const nextYm=ym=>{const[y,m]=ym.split('-').map(Number);return m===12?(y+1)+'-01':y+'-'+String(m+1).padStart(2,'0')};
+export function laborByMonth(){const rf=rateFn(),out=[],end=today().slice(0,7);
+ D.workers.forEach(w=>{if(!w.startDate)return;for(let ym=ymOf(w.startDate);ym<=end;ym=nextYm(ym)){const u=costUSD(w,ym,rf);if(Math.abs(u)>1e-9)out.push({w,ym,usd:u})}});return out}
 export function laborMonthUSD(ym=today().slice(0,7)){const rf=rateFn();return D.workers.reduce((s,w)=>s+costUSD(w,ym,rf),0)}
 /* تقرير شهري مفصل لعامل: عدّادات الأيام + قائمة الأيام غير العادية + الحركات المالية */
 export function workerReport(w,ym){const ix=index(w),first=ym+'-01',to=lastDay(ym)<today()?lastDay(ym):today(),from=w.startDate&&w.startDate>first?w.startDate:first;

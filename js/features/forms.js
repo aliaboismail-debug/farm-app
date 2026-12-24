@@ -24,7 +24,7 @@ import {openQR} from './qr.js';
 import {openFeedPay,openPay} from './statements.js';
 export function openBulk(k){
  const E=ENT[k],ids=[...sel];if(!ids.length)return;
- const FL=E.fields.filter(f=>f.k!=='docFee'&&f.k!=='stockBefore'&&!(k==='animals'&&(f.k==='tag'||f.k==='no'))).map(f=>{const g={...f,req:0};if(k==='treatments'&&f.k==='kind')g.o=f.o.filter(x=>x!=='دفعة على الحساب');if(k==='treatments'&&f.k==='remindDays')g.l='نبّهني بعد كم يوم؟ (اتركها فاضية = ما بتتغير). مثال: 2 للالتهاب، 90 للدمية';if(k==='treatments'&&f.k==='nextDue')g.l='أو حدّد تاريخ التنبيه (اتركه فاضي = ما بيتغير)';return g});
+ const FL=E.fields.filter(f=>f.t!=='multi'&&f.k!=='docFee'&&f.k!=='stockBefore'&&!(k==='animals'&&(f.k==='tag'||f.k==='no'))).map(f=>{const g={...f,req:0};if(k==='treatments'&&f.k==='kind')g.o=f.o.filter(x=>x!=='دفعة على الحساب');if(k==='treatments'&&f.k==='remindDays')g.l='نبّهني بعد كم يوم؟ (اتركها فاضية = ما بتتغير). مثال: 2 للالتهاب، 90 للدمية';if(k==='treatments'&&f.k==='nextDue')g.l='أو حدّد تاريخ التنبيه (اتركه فاضي = ما بيتغير)';return g});
  dlg().innerHTML=`<form class="dl" autocomplete="off"><h3>${ic('edit',22)} تعديل جماعي (${ids.length} ${esc(E.one)})</h3><div class="note">عبّي بس الخانات اللي بدك تغيّرها، وبتنطبق على كل المحدد. <b>الخانات الفاضية ما بتتغير.</b></div><div class="f2">${FL.map(f=>fieldHTML(f,'',k)).join('')}</div>${k==='treatments'?'<label class="chk" style="margin-top:10px"><input type="checkbox" id="roff"> '+ic('belloff',18)+' إلغاء التنبيه للعلاجات المحددة (بدون حذف السجل)</label>':''}
  <div class="acts stk"><button class="btn" type="submit">${ic('save',18)} تطبيق على ${ids.length}</button><button class="btn ghost" type="button" id="bc">إلغاء</button></div></form>`;
  const f=$('form',dlg());wireDt(f);$('#bc',dlg()).onclick=()=>dlg().close();
@@ -142,7 +142,10 @@ export function openForm(k,item){
  form.onsubmit=async e=>{if(e.submitter&&e.submitter.value!=='ok')return;
   for(const f of FL.filter(x=>x.t==='date')){const w=form.querySelector('.dt[data-k="'+f.k+'"]');const anyv=[...w.querySelectorAll('input,select')].some(x=>x.value);
    if(!form[f.k].value&&(f.req||anyv)){e.preventDefault();return toast('تاريخ غير صالح — اكتب اليوم والشهر والسنة: '+f.l)}}
-  const n={...o};FL.forEach(f=>{let v=form[f.k].value.trim();if(f.t==='number'&&v!=='')v=parseFloat(v);n[f.k]=v});
+  const n={...o};FL.forEach(f=>{let v=form[f.k].value.trim();if(f.t==='number'&&v!=='')v=parseFloat(v);if(f.t==='multi')v=v?v.split('|'):[];n[f.k]=v});
+  if(k==='expenses'){if(!(num(n.amount)>0)){e.preventDefault();return toast('اكتب المبلغ')}
+   const ri=rateInfo(n.date),rt=n.cur==='$'?1:(ri&&ri.gap<=30?ri.rate:num(S.rate));if(!(rt>0)){e.preventDefault();return toast('ما في سعر صرف مسجّل — سجّل سعر الصرف أول')}
+   n.usd=Math.round(num(n.amount)/rt*1e4)/1e4;n.rate=n.cur==='$'?'':rt}
   if(k==='feed'){if(n.kind==='شراء نقدي'||n.kind==='شراء دين'){if(n.stockBefore===''||n.stockBefore===undefined||isNaN(n.stockBefore))n.stockBefore=stockEstimate(n.item,n.date,o.id)}else delete n.stockBefore}
   let TM=null;
   if(k==='treatments'&&TMX&&(n.kind||'شراء دين')!=='دفعة على الحساب'){const sl=TMX.sel();if(!sl.length){e.preventDefault();return toast('اختر حيوان واحد على الأقل (أو مجموعة)')}

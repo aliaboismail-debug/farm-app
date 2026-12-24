@@ -14,7 +14,7 @@ export function monthReport(ym){
  const feed=D.feed.filter(f=>(f.kind==='شراء نقدي'||f.kind==='شراء دين')&&inM(f.date,ym)).reduce((s,f)=>s+num(f.totalUSD),0);
  const treat=D.treatments.filter(t=>tKind(t)!=='دفعة على الحساب'&&inM(t.date,ym)).reduce((s,t)=>s+num(t.costUSD),0);
  const ins=D.inseminations.filter(i=>inM(i.date,ym)).reduce((s,i)=>s+num(i.costUSD),0);
- const labor=laborMonthUSD(ym),other=(D.incomes||[]).filter(i=>inM(i.date,ym)).reduce((s,i)=>s+incUSD(i),0),income=milk+sales+other,cost=buy+feed+treat+ins+labor;
- return{ym,other,milk,milkKg,sales,soldCount:soldM.length,sold:soldM.map(a=>({tag:a.tag,sale:saleUSD(a),profit:profitBeforeFeed(a)})),buy,feed,treat,ins,labor,income,cost,net:income-cost}}
+ const labor=laborMonthUSD(ym),other=(D.incomes||[]).filter(i=>inM(i.date,ym)).reduce((s,i)=>s+incUSD(i),0),income=milk+sales+other,exp=(D.expenses||[]).filter(e=>inM(e.date,ym)).reduce((s,e)=>s+num(e.usd),0),cost=buy+feed+treat+ins+labor+exp;
+ return{ym,other,milk,milkKg,sales,soldCount:soldM.length,sold:soldM.map(a=>({tag:a.tag,sale:saleUSD(a),profit:profitBeforeFeed(a)})),buy,feed,treat,ins,labor,exp,income,cost,net:income-cost}}
 export function lastMonths(ym,n=6){const out=[];let [y,m]=ym.split('-').map(Number);for(let i=0;i<n;i++){out.unshift(y+'-'+String(m).padStart(2,'0'));if(--m<1){m=12;y--}}return out}
 export const curYM=()=>today().slice(0,7);

@@ -17,17 +17,58 @@ const f1=v=>(Math.round(v*10)/10).toLocaleString('en-US');
 const refresh=async()=>{D.animals=await dbAll('animals');D.sales=await dbAll('sales')};
 const badge=s=>{if(s.payType!=='credit')return'<span class="pill pay">نقدي</span>';if(s.received)return'<span class="pill pay">مؤجل — مستلم</span>';const l=dayDiff(s.dueDate,today());return l>0?`<span class="pill late">مؤجل — متأخر ${l} يوم</span>`:l===0?'<span class="pill late">مؤجل — يستحق اليوم</span>':`<span class="pill">مؤجل — بعد ${-l} يوم</span>`};
 /* ===== صفحة قائمة المبيعات ===== */
+/* ===== تحديد جماعي للمبيعات: ضغطة طويلة أو زر «تحديد»، تحديد الكل، تعديل، حذف ===== */
+const SM={on:false,sel:new Set()};
+const unsell=async a=>{const n={...a};['saleDate','saleWeight','buyer','salePriceSYP','saleRate','saleId','saleCond'].forEach(k=>delete n[k]);await dbPut('animals',n)};
+async function bulkDelete(ids){const L=ids.map(i=>(D.sales||[]).find(x=>x.id===i)).filter(Boolean),heads=L.reduce((m,s)=>m+itemsOf(s).length,0);
+ if(!L.length||!confirm('حذف '+L.length+' بيع؟ الحيوانات ('+heads+') بترجع للمزرعة وبينمسح سعر البيع منها. (بتقدر تتراجع بزر تراجع)'))return;
+ for(const s of L){for(const a of itemsOf(s))await unsell(a);await dbDel('sales',s.id)}
+ SM.on=false;SM.sel.clear();await refresh();toast('انحذف '+L.length+' بيع ورجعوا '+heads+' حيوان للمزرعة');render()}
+function openBulkSales(ids){
+ const L=ids.map(i=>(D.sales||[]).find(x=>x.id===i)).filter(Boolean);if(!L.length)return;
+ dlg().innerHTML=`<form class="dl" method="dialog" autocomplete="off"><h3>${ic('edit',22)} تعديل جماعي (${L.length} بيع)</h3><div class="note">عبّي بس الخانات اللي بدك تغيّرها، الفاضي بيضل مثل ما هو. التغيير بينطبق على كل الحيوانات بهالبيوع.</div>
+ ${fieldHTML({k:'date',l:'تاريخ البيع',t:'date'},'','sales')}
+ <label class="f"><span>اسم المشتري</span><input name="buyer" list="sbl2" autocomplete="off"><datalist id="sbl2">${buyers().map(b=>`<option value="${esc(b)}">`).join('')}</datalist></label>
+ <label class="f"><span>نوع البيع</span><select name="pay"><option value="">بدون تغيير</option><option value="cash">نقدي</option><option value="credit">مؤجل</option></select></label>
+ <div id="bdue" hidden>${fieldHTML({k:'dueDate',l:'تاريخ استلام المبلغ المتفق عليه',t:'date'},'','sales')}</div>
+ <label class="f"><span>حالة الاستلام (للمؤجل)</span><select name="rcv"><option value="">بدون تغيير</option><option value="1">تم الاستلام</option><option value="0">لسا ما انستلم</option></select></label>
+ <div class="acts"><button class="btn" value="ok">${ic('save',18)} تطبيق على ${L.length}</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button></div></form>`;
+ const form=$('form',dlg());wireDt(form);form.pay.onchange=()=>{$('#bdue').hidden=form.pay.value!=='credit'};
+ form.onsubmit=async e=>{e.preventDefault();const sb=e.submitter;if(sb&&sb.value==='cancel'){dlg().close();return}
+  const date=form.date.value,buyer=form.buyer.value.trim(),pay=form.pay.value,due=($('[name=dueDate]',form)||{}).value||'',rcv=form.rcv.value;
+  if(!date&&!buyer&&!pay&&!rcv)return toast('ما غيّرت شي');
+  if(date&&date>today()&&!confirm('تاريخ البيع بالمستقبل. متأكد؟'))return;
+  if(pay==='credit'&&!due&&L.some(s=>s.payType!=='credit'||!s.dueDate))return toast('اكتب تاريخ استلام المبلغ للبيوع المؤجلة');
+  for(const s of L){const nd=date||s.date;for(const a of itemsOf(s))if(a.buyDate&&nd<a.buyDate)return toast('تاريخ البيع أقدم من تاريخ شراء '+a.tag+' ('+fmtD(a.buyDate)+')');
+   if(pay==='credit'&&due&&due<nd)return toast('تاريخ الاستلام أقدم من تاريخ البيع')}
+  for(const s of L){const rec={...s};if(date)rec.date=date;if(buyer)rec.buyer=buyer;
+   if(pay==='cash'){rec.payType='cash';rec.dueDate='';rec.received=false;delete rec.receivedDate}
+   if(pay==='credit'){rec.payType='credit';if(due)rec.dueDate=due;if(s.payType!=='credit')rec.received=false}
+   if(rcv&&rec.payType==='credit'){rec.received=rcv==='1';if(rec.received)rec.receivedDate=today();else delete rec.receivedDate}
+   await dbPut('sales',rec);
+   if(date||buyer)for(const a of itemsOf(s))await dbPut('animals',{...a,...(date?{saleDate:date}:{}),...(buyer?{buyer}:{})})}
+  SM.on=false;SM.sel.clear();await refresh();dlg().close();toast('تم تعديل '+L.length+' بيع');render()};
+ showDlg()}
 export function salesView(){
  const S=[...(D.sales||[])].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.id-a.id),RC=receivables();
  const legacy=(()=>{const m={};D.animals.filter(a=>isSold(a)&&!a.dead&&!(a.saleId&&(D.sales||[]).some(s=>s.id===a.saleId))).forEach(a=>{const k=a.saleDate+'|'+(a.buyer||'').trim();(m[k]=m[k]||{date:a.saleDate,buyer:(a.buyer||'').trim(),L:[]}).L.push(a)});return Object.values(m).sort((a,b)=>b.date.localeCompare(a.date))})();
  const ym=today().slice(0,7),mo=S.filter(s=>(s.date||'').startsWith(ym)).reduce((m,s)=>{const t=saleTotals(s);return{n:m.n+t.n,usd:m.usd+t.usd}},{n:0,usd:0});
  const out=RC.reduce((m,r)=>m+r.usd,0),late=RC.filter(r=>r.late>0).length;
- $('#view').innerHTML=`<h2>البيع</h2><button class="btn gold" type="button" id="snew">${ic('plus',18)} بيع جديد</button>
+ [...SM.sel].forEach(i=>{if(!S.some(x=>x.id===i))SM.sel.delete(i)});
+ const n=SM.sel.size,selBar=SM.on?`<div class="selbar"><b>محدد: ${n} من ${S.length}</b><button class="btn sm" id="ssa">${ic('select',16)}تحديد الكل</button><button class="btn ghost sm" id="ssn">إلغاء التحديد</button><button class="btn gold sm" id="ssb" ${n?'':'disabled'}>${ic('edit',16)}تعديل (${n})</button><button class="btn red sm" id="ssd" ${n?'':'disabled'}>${ic('trash',16)}حذف</button><button class="btn ghost sm" id="ssx">${ic('x',16)}خروج</button></div>`:'';
+
+ $('#view').innerHTML=`<h2>البيع</h2><div class="acts"><button class="btn gold" type="button" id="snew">${ic('plus',18)} بيع جديد</button>${S.length&&!SM.on?`<button class="btn ghost" type="button" id="sst">${ic('select',18)} تحديد</button>`:''}</div>${selBar}
  <div class="kpis"><div class="kpi"><small>مبيعات هالشهر</small><b>${mo.n} رأس · ${usd(mo.usd)}</b></div><div class="kpi"><small>مبالغ مؤجلة غير مستلمة</small><b>${RC.length?usd(out):'—'}${late?' · '+late+' متأخر':''}</b></div></div>
- <div class="list">${S.length?S.map(s=>{const t=saleTotals(s);return`<div class="row" data-sid="${s.id}"><div class="ico">${ic('dollar',20)}</div><div class="main"><b>${esc((s.buyer||'بدون اسم مشتري'))}</b>${itemsOf(s).some(isScrap)?' <span class="pill stk">ستك '+itemsOf(s).filter(isScrap).length+'</span>':''}<div class="meta"><span>${fmtD(s.date)}</span><span>${t.n} ${esc(s.type||'حيوان')}</span><span>${f1(t.kg)} كغ</span>${badge(s)}</div></div><div class="amt"><b>${usd(t.usd)}</b><small>${syp(t.syp)}</small></div></div>`}).join(''):'<p class="empty">ما في مبيعات مسجّلة بالصفحة الجديدة. اضغط «بيع جديد».</p>'}</div>
+ <div class="list">${S.length?S.map(s=>{const t=saleTotals(s);const on=SM.sel.has(s.id);return`<div class="row ${on?'sel':''}" data-sid="${s.id}">${SM.on?`<input type="checkbox" class="ck" ${on?'checked':''}>`:''}<div class="ico">${ic('dollar',20)}</div><div class="main"><b>${esc((s.buyer||'بدون اسم مشتري'))}</b>${itemsOf(s).some(isScrap)?' <span class="pill stk">ستك '+itemsOf(s).filter(isScrap).length+'</span>':''}<div class="meta"><span>${fmtD(s.date)}</span><span>${t.n} ${esc(s.type||'حيوان')}</span><span>${f1(t.kg)} كغ</span>${badge(s)}</div></div><div class="amt"><b>${usd(t.usd)}</b><small>${syp(t.syp)}</small></div></div>`}).join(''):'<p class="empty">ما في مبيعات مسجّلة بالصفحة الجديدة. اضغط «بيع جديد».</p>'}</div>
  ${legacy.length?`<details class="card"><summary><b>مبيعات قديمة (سُجّلت من تعديل الحيوان) — ${legacy.reduce((n,g)=>n+g.L.length,0)} رأس</b></summary><div class="list">${legacy.map(g=>`<div class="row" data-lg="${esc(g.L[0].tag)}"><div class="ico">${ic('dollar',20)}</div><div class="main"><b>${esc(g.buyer||'بدون اسم مشتري')}</b><div class="meta"><span>${fmtD(g.date)}</span><span>${g.L.length} حيوان: ${esc(g.L.slice(0,4).map(a=>a.tag).join('، '))}${g.L.length>4?'…':''}</span></div></div><div class="amt"><small>فاتورة</small></div></div>`).join('')}</div></details>`:''}`;
  $('#snew').onclick=()=>openSaleForm();
- $('#view').onclick=e=>{const r=e.target.closest('[data-sid]');if(r)return openSaleDetail(+r.dataset.sid);const g=e.target.closest('[data-lg]');if(g)openSaleInvoice(g.dataset.lg)}}
+ if($('#sst'))$('#sst').onclick=()=>{SM.on=true;SM.sel.clear();salesView()};
+ if(SM.on){$('#ssa').onclick=()=>{S.forEach(x=>SM.sel.add(x.id));salesView()};$('#ssn').onclick=()=>{SM.sel.clear();salesView()};$('#ssx').onclick=()=>{SM.on=false;SM.sel.clear();salesView()};
+  $('#ssd').onclick=()=>bulkDelete([...SM.sel]);$('#ssb').onclick=()=>{const ids=[...SM.sel];if(ids.length===1){const s=(D.sales||[]).find(x=>x.id===ids[0]);if(s)return openSaleForm(s)}openBulkSales(ids)}}
+ let lp=null;const lpx=()=>{if(lp){clearTimeout(lp.t);lp=null}};
+ $('#view').onpointerdown=e=>{const r=e.target.closest('[data-sid]');if(!r||SM.on)return;lpx();const id=+r.dataset.sid;lp={x:e.clientX,y:e.clientY,t:setTimeout(()=>{lp=null;SM.long=1;SM.on=true;SM.sel.clear();SM.sel.add(id);if(navigator.vibrate)navigator.vibrate(25);salesView()},450)}};
+ $('#view').onpointermove=e=>{if(lp&&(Math.abs(e.clientX-lp.x)>10||Math.abs(e.clientY-lp.y)>10))lpx()};$('#view').onpointerup=lpx;$('#view').onpointercancel=lpx;
+ $('#view').onclick=e=>{if(SM.long){SM.long=0;return}const r=e.target.closest('[data-sid]');if(r&&SM.on){const id=+r.dataset.sid;SM.sel.has(id)?SM.sel.delete(id):SM.sel.add(id);return salesView()}if(r)return openSaleDetail(+r.dataset.sid);const g=e.target.closest('[data-lg]');if(g)openSaleInvoice(g.dataset.lg)}}
 /* ===== تفاصيل بيع ===== */
 export function openSaleDetail(id){
  const s=(D.sales||[]).find(x=>x.id===id);if(!s)return;const L=itemsOf(s).sort(byNo),T=saleTotals(s);

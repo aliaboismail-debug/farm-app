@@ -266,3 +266,11 @@ dialog #toast{position:fixed;z-index:100}
 .profitbig{text-align:center;padding:12px;border-radius:14px;background:#e6f1ea;margin:6px 0 10px}.profitbig b{display:block;font-size:1.7rem;color:#1f5d3a}.profitbig small{opacity:.75}
 .profitbig.neg{background:#f8e4e0}.profitbig.neg b{color:#a02a1e}
 @media print{.profitcard{background:#fff!important;color:#000!important;border:1px solid #000}}
+
+/* 2.51: اختيار متعدد + الربح الحالي */
+.mfl{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:4px}
+.mfl .chk{margin:0}
+.curbox{margin:8px 0;padding:12px;border-radius:14px;border:1.5px solid var(--gold,#c9a227);background:var(--card,#fff)}
+.curbox .curbig{font-size:1.5rem;font-weight:800}.curbox.neg .curbig{color:#c0392b}.curbox.pos .curbig{color:#1e8e5a}
+.curbox .row2{display:flex;justify-content:space-between;gap:8px;font-size:.92rem;padding:2px 0}
+.curbox .row2 small{opacity:.75}

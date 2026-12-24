@@ -14,6 +14,7 @@ export const SECTIONS=[
  {id:'dead',icon:'alert',label:'النافقة',tab:'dead',tabs:['dead']},
  {id:'pens',icon:'building',label:'الحضائر',tab:'pens',tabs:['pens']},
  {id:'incomes',icon:'dollar',label:'إيرادات أخرى (روث…)',tab:'incomes',tabs:['incomes']},
+ {id:'expenses',icon:'wallet',label:'مصاريف عامة',tab:'expenses',tabs:['expenses']},
  {id:'fat',icon:'cow',label:'التسمين',tab:'fat',tabs:['fat']},
  {id:'check',icon:'check',label:'فحص البيانات',tab:'check',tabs:['check']},
  {id:'needs',icon:'scale',label:'احتياج العجل',tab:'needs',tabs:['needs']},
@@ -21,7 +22,7 @@ export const SECTIONS=[
  {id:'reports',icon:'chart',label:'الملخصات',tab:'reports',tabs:['reports']},
  {id:'guide',icon:'book',label:'الدليل',tab:'guide',tabs:['guide']}];
 export const BAR_MAX=4;
-export const DEFAULT_NAV={bar:['home','animals','weights','treatments'],more:['sales','scrap','dead','incomes','production','feed','premix','meals','fat','check','needs','calc','reports','guide']};
+export const DEFAULT_NAV={bar:['home','animals','weights','treatments'],more:['sales','scrap','dead','incomes','expenses','production','feed','premix','meals','fat','check','needs','calc','reports','guide']};
 const IDS=SECTIONS.map(s=>s.id);
 export const sec=id=>SECTIONS.find(s=>s.id===id);
 export const sectionOfTab=tab=>(SECTIONS.find(s=>s.tabs.includes(tab))||SECTIONS[0]).id;

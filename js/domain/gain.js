@@ -4,10 +4,10 @@ import {isSold,weightsOf} from './animals.js';
 import {dayDiff} from './format.js';
 export const isCalfT=a=>!a.type||a.type==='عجل';
 /* غرض الحيوان (يختاره المربي): عليه بيتحدد الفرز وحساب الزيادة. الحيوان القديم بلا غرض بينحسب من نوعو بدون ما نكتب شي بقاعدة البيانات */
-export const PURPOSES=['عجل تسمين','بكيرة تسمين','بكيرة تخشين','بقرة حليب','أخرى'];
-export const purposeOf=a=>{if(PURPOSES.includes(a.purpose))return a.purpose;const t=a.type||'عجل';
- return t==='بقرة'?'بقرة حليب':t==='بكيرة'?(a.fatStart?'بكيرة تسمين':'بكيرة تخشين'):t==='عجل'?'عجل تسمين':'أخرى'};
-export const purposeFor=type=>type==='بقرة'?'بقرة حليب':type==='بكيرة'?'بكيرة تخشين':type==='عجل'?'عجل تسمين':'أخرى';
+export const PURPOSES=['عجل تسمين','بكيرة تسمين','بكيرة تخشين','بقرة حليب','ثور','أخرى'];
+export const purposeOf=a=>{const t=a.type||'عجل';if(t==='ثور'&&(!a.purpose||a.purpose==='أخرى'))return 'ثور';if(PURPOSES.includes(a.purpose))return a.purpose;
+ return t==='بقرة'?'بقرة حليب':t==='بكيرة'?(a.fatStart?'بكيرة تسمين':'بكيرة تخشين'):t==='عجل'?'عجل تسمين':t==='ثور'?'ثور':'أخرى'};
+export const purposeFor=type=>type==='بقرة'?'بقرة حليب':type==='بكيرة'?'بكيرة تخشين':type==='عجل'?'عجل تسمين':type==='ثور'?'ثور':'أخرى';
 export const isFatHeifer=a=>purposeOf(a)==='بكيرة تسمين';
 export const fatKind=a=>{const p=purposeOf(a);return p==='عجل تسمين'?'calf':p==='بكيرة تسمين'?'heifer':null};
 export const gsgn=v=>v==null?'—':(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1);

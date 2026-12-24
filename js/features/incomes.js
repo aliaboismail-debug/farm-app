@@ -1,5 +1,6 @@
 /* إيرادات أخرى (بيع الروث وغيره): الكمية بالسيارة أو بالمتر المربع × سعر الوحدة، نقدي أو مؤجل. بتدخل بالملخصات وبالمبالغ المؤجلة */
 import {dbAll,dbDel,dbPut} from '../data/db.js';
+import {SECOPTS,secsText} from '../domain/alloc.js';
 import {INCOME_TYPES,UNITS,incNo,incSYP,incUSD} from '../domain/incomes.js';
 import {rateInfo} from '../domain/rates.js';
 import {dayDiff,esc,fmtD,num,today,usd} from '../domain/format.js';
@@ -33,6 +34,7 @@ export function openIncomeDetail(id){
  <div class="kpis k2"><div class="kpi"><small>الكمية</small><b>${q1(i.qty)}<span class="u"> ${esc(i.unit||'')}</span></b></div><div class="kpi"><small>سعر الوحدة</small><b>${n0(i.price)}<span class="u"> ل.س</span></b></div></div>
  <div class="kpis k2"><div class="kpi"><small>الإجمالي</small><b>${usd(incUSD(i))}</b></div><div class="kpi"><small>بالليرة الجديدة</small><b>${n0(incSYP(i))}<span class="u"> ل.س</span></b></div></div>
  ${num(i.rate)?`<div class="meta">سعر الصرف: <b>${num(i.rate)}</b></div>`:''}
+ <div class="meta">الإيراد لـ: <b>${esc(secsText(i.secs))}</b></div>
  ${i.note?`<p>${esc(i.note)}</p>`:''}
  ${(i.att||[]).length?`<div class="attl">${i.att.map((x,k)=>`<figure class="atf"><img src="${x.d}" data-i="${k}" alt=""><figcaption>${fmtStamp(x.t)}</figcaption></figure>`).join('')}</div>`:''}
  <div class="acts">${i.payType==='credit'&&!i.received?`<button class="btn gold" id="idr">${ic('check',18)} تم الاستلام</button>`:''}<button class="btn ghost" id="ide">${ic('edit',18)} تعديل</button><button class="btn red" id="idd">${ic('trash',18)} حذف</button><button class="btn ghost" id="idc">إغلاق</button></div></div>`;
@@ -57,6 +59,7 @@ export function openIncomeForm(inc){
  <label class="f"><span>اسم المشتري</span><input name="buyer" list="ibl" value="${esc(edit?inc.buyer||'':'')}" autocomplete="off"><datalist id="ibl">${buyers.map(b=>`<option value="${esc(b)}">`).join('')}</datalist></label>
  <label class="f"><span>نوع البيع</span><select name="pay"><option value="cash" ${!edit||inc.payType!=='credit'?'selected':''}>نقدي</option><option value="credit" ${edit&&inc.payType==='credit'?'selected':''}>مؤجل</option></select></label>
  <div id="idue" ${edit&&inc.payType==='credit'?'':'hidden'}>${fieldHTML({k:'dueDate',l:'تاريخ استلام المبلغ المتفق عليه',t:'date'},edit?inc.dueDate||'':'','incomes')}</div>
+ ${fieldHTML({k:'secs',l:'الإيراد لأي قسم؟ (اختر قسم أو أكتر، وفاضي = كل المزرعة)',t:'multi',o:SECOPTS},edit?inc.secs||[]:[],'incomes')}
  ${attachHTML('صور (إن وجدت)')}
  <label class="f"><span>ملاحظات</span><textarea name="note" rows="2">${esc(edit?inc.note||'':'')}</textarea></label>
  <div class="acts"><button class="btn" value="ok">${ic('save',18)} ${edit?'حفظ التعديل':'حفظ'}</button><button class="btn ghost" value="cancel" formnovalidate>إلغاء</button></div></form>`;
@@ -75,7 +78,7 @@ export function openIncomeForm(inc){
   if(!date)return toast('اكتب التاريخ');if(date>today()&&!confirm('التاريخ بالمستقبل. متأكد؟'))return;
   if(!(q>0))return toast('اكتب الكمية');if(!(p>0))return toast('اكتب سعر الوحدة بالليرة');if(!(r>0))return toast('اكتب سعر الصرف (ما في سعر مسجّل قريب)');
   if(credit){if(!due)return toast('اكتب تاريخ استلام المبلغ المتفق عليه');if(due<date)return toast('تاريخ الاستلام أقدم من تاريخ الإيراد')}
-  const rec={...(edit?inc:{}),type:form.type.value,date,unit:form.unit.value,qty:q,price:p,rate:r,buyer:form.buyer.value.trim(),payType:credit?'credit':'cash',dueDate:credit?due:'',received:credit&&edit?!!inc.received:false,note:form.note.value.trim(),att:att.map(x=>({...x}))};
+  const rec={...(edit?inc:{}),type:form.type.value,date,unit:form.unit.value,qty:q,price:p,rate:r,buyer:form.buyer.value.trim(),payType:credit?'credit':'cash',dueDate:credit?due:'',received:credit&&edit?!!inc.received:false,secs:form.secs.value?form.secs.value.split('|'):[],note:form.note.value.trim(),att:att.map(x=>({...x}))};
   if(!credit)delete rec.receivedDate;
   const id=await dbPut('incomes',rec),iid=edit?inc.id:id;await refresh();toast('انحفظ الإيراد');render();openIncomeDetail(iid)};
  showDlg()}

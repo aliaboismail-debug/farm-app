@@ -25,7 +25,7 @@ export function dashData(){
  if(all.length){let [y,m]=all[0].split('-').map(Number);const last=all[all.length-1];while(true){const k=y+'-'+String(m).padStart(2,'0');months.push(k);if(k>=last)break;m++;if(m>12){m=1;y++}}}
  const ms=months.slice(-12),cl=v=>Math.max(0,v||0);
  const eom=k=>{const [y,m]=k.split('-').map(Number),d=new Date(y,m,0),e=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');return e>today()?today():e};
- return{inF,sold,buy,tr,owedPh,feedT,owed,paid,avgAdg,pf,dueSoon,total:buy+feedT+tr+br+lab,br,lab,debts:owed+owedPh,neg,
+ return{inF,sold,buy,tr,owedPh,feedT,owed,paid,avgAdg,pf,dueSoon,total:buy+feedT+tr+br+lab+(D.expenses||[]).reduce((s,e)=>s+num(e.usd),0),br,lab,debts:owed+owedPh,neg,
   months:ms,B:ms.map(k=>cl(B[k])),F:ms.map(k=>cl(F[k])),T:ms.map(k=>cl(T[k])),S:ms.map(k=>cl(S2[k])),cnt:ms.map(k=>A.filter(a=>present(a,eom(k))).length)}}
 export function dueAll(){const soldTags=new Set(D.animals.filter(isSold).map(a=>a.tag));return D.treatments.filter(t=>t.nextDue&&!t.remindOff&&!soldTags.has(t.tag)&&tKind(t)!=='دفعة على الحساب'&&!D.treatments.some(u=>u.tag===t.tag&&groupOf(u)===groupOf(t)&&u.date>t.date)).map(t=>({...t,late:dayDiff(t.nextDue,today())}))}
 export const overdue=()=>dueAll().filter(t=>t.late>0);
