@@ -3,7 +3,9 @@ import {GUIDES,GUIDE_NOTE} from '../domain/guides.js';
 import {esc} from '../domain/format.js';
 import {$} from '../ui/dom.js';
 import {ic} from '../ui/icons.js';
+import {nav} from '../ui/shell.js';
 let Q='',OPEN=new Set();
+export function gotoGuide(id){OPEN.add(id);Q='';nav('guide')}
 export function guideView(){
  const q=Q.trim().toLowerCase(),L=GUIDES.filter(g=>!q||(g.title+' '+g.body.map(b=>b[0]+' '+b[1]).join(' ')).toLowerCase().includes(q));
  $('#view').innerHTML=`<h2 class="ph">${ic('book',26)}الدليل التعليمي</h2>

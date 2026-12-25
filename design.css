@@ -274,3 +274,12 @@ dialog #toast{position:fixed;z-index:100}
 .curbox .curbig{font-size:1.5rem;font-weight:800}.curbox.neg .curbig{color:#c0392b}.curbox.pos .curbig{color:#1e8e5a}
 .curbox .row2{display:flex;justify-content:space-between;gap:8px;font-size:.92rem;padding:2px 0}
 .curbox .row2 small{opacity:.75}
+
+/* المساعد المحلي */
+.as-log{max-height:46vh;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px;margin:6px 0}
+.as-b{max-width:90%;padding:9px 12px;border-radius:14px;line-height:1.75;font-size:15px}
+.as-b.me{align-self:flex-start;background:var(--g);color:#fff}
+.as-b.bot{align-self:flex-end;background:var(--soft);color:inherit}
+.as-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.as-chips{display:flex;gap:6px;overflow-x:auto;padding:6px 0}.as-chips .btn{flex:none;white-space:nowrap}
+.as-in{display:flex;gap:8px;margin:6px 0}.as-in input{flex:1;min-width:0;height:46px}

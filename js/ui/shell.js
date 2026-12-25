@@ -9,6 +9,6 @@ export function nav(t){if(t===V.tab)return;clearSel();stack.push(V.tab);history.
 function renderTabs(){$('#tabs').innerHTML=barHTML();
  $('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.s==='more')return toggleMore();const t=b.dataset.t;if(moreOpen())closeThen(()=>nav(t));else nav(t)}}
 initMore({go:nav,refresh:renderTabs});initNavDrag();
-export function renderHeader(){$('#btnBack').innerHTML=ic('arrow',22);$('#btnUndo').innerHTML=ic('undo',20)+'<span>تراجع</span>';$('#btnSettings').innerHTML=ic('sliders',22);$('#farmTitle').textContent=S.farmName||'إدارة مزرعة';$('#ownerTitle').textContent=S.ownerName?('المالك: '+S.ownerName):'العجول والأبقار'}
+export function renderHeader(){$('#btnBack').innerHTML=ic('arrow',22);$('#btnUndo').innerHTML=ic('undo',20)+'<span>تراجع</span>';$('#btnAsk').innerHTML=ic('chat',22);$('#btnSettings').innerHTML=ic('sliders',22);$('#farmTitle').textContent=S.farmName||'إدارة مزرعة';$('#ownerTitle').textContent=S.ownerName?('المالك: '+S.ownerName):'العجول والأبقار'}
 export function render(){renderTabs();renderHeader();routes[V.tab](V.tab);scrollTo(0,0);syncBack()}
 export const routes={};
