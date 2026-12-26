@@ -15,6 +15,7 @@ import {feedOf} from './mixes.js';
 import {profitReport} from './profit.js';
 import {stockAlerts} from './stock.js';
 import {curRate,rateInfo,rateOn} from './rates.js';
+import {doctorOf,money,nameFrom,payKind,treatName} from './acmd.js';
 
 export const norm=s=>String(s||'').toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,'')
  .replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
@@ -31,7 +32,7 @@ const REFW=kw('عجل|عجول|بقر|بقره|بكيره|حيوان|ثور|رق
 const T_DEBT=kw('دين|ديون|مديون|مديونيه|مستحق|مستحقات|باقي علي|رصيد');
 const T_LATE=kw('متاخر|متاخره|متاخرات|تاخير|تاخرت|تنبيه|تنبيهات');
 const T_DOSE=kw('جرعه|جرعات|لقاح|لقاحات|دواء|ادويه|علاج|علاجات|تطعيم');
-const T_PROFIT=kw('ربح|ربحت|ارباح|خسار|خسرت|خساره|صافي|مربح|ربحان|خسران');
+const T_PROFIT=kw('ربح|ربحت|ربحو|ربحه|ربحها|ارباح|خسار|خسرت|خساره|صافي|مربح|ربحان|خسران');
 const T_RATE=kw('صرف|دولار|سعر الدولار');
 const T_COST=kw('مصاريف|مصروف|صرفت|تكلفه|تكاليف|مصروفات|كلفني|كلفت');
 const T_ADG=kw('زياده');
@@ -208,10 +209,11 @@ const BUYW=kw('شراء|شريت|شريته|اشتريت|اشتريته|شرين
 const SALEW=kw('بعت|بعته|بعناه|مشتري|مباع|بعتو');
 const WEIGHTW=kw('وزن|وزنه|وزنو|كغ|كيلو|اوزان');
 const TREATW=kw('علاج|علاجات|لقاح|لقاحات|دواء|ادويه|جرعات|تطعيم|عطيته|اخد');
-const FEEDW=kw('علف|اكل|تغذيه|وجبات|اكله');
-const PROFW=kw('ربح|خساره|خسران|مربح|تكلفه|كلفه|كلف|كلفني|ربحان');
+const FEEDW=kw('علف|علفو|علفه|اكل|اكلو|تغذيه|وجبات|اكله');
+const PROFW=kw('ربح|ربحو|ربحه|ربحها|خساره|خسران|مربح|تكلفه|تكلفتو|تكلفته|كلفه|كلفو|كلفته|كلف|كلفني|ربحان');
 const NOTEW=kw('ملاحظات|ملاحظه');
 function findAnimals(n,T,N){
+ n=n.replace(/\b([a-z])[\s_-]+(\d+)/g,'$1$2');T=n.split(' ').map(stem);
  const m=n.match(/[a-z]?\d+/g)||[];if(!m.length)return[];const hit=[];
  [...new Set(m)].forEach(tok=>{
   if(/^[a-z]\d+$/.test(tok)){D.animals.forEach(a=>{if(String(a.tag).toLowerCase()===tok&&!hit.includes(a))hit.push(a)});return}
@@ -302,6 +304,24 @@ function weightFilter(n,T,A,q){
 
 /* ---------- أوامر إدخال سريع: بنعرض بطاقة تأكيد، ما بنحفظ قبل موافقة المربي ---------- */
 function amountOf(T){for(let i=0;i<T.length;i++){if(/^\d+(\.\d+)?$/.test(T[i])){let v=+T[i];const nx=T[i+1];if(nx==='الف'||nx==='الاف')v*=1000;else if(nx==='مليون')v*=1e6;return v}}return null}
+function payCmd(q,T,A){
+ const date=today(),mo=money(q),usdOf=()=>{if(mo.cur==='USD')return{c:mo.amount,t:usd(mo.amount)};const r=rateOn(date);if(!(r>0))return null;const c=Math.round(mo.amount/r*100)/100;return{c,t:`${mo.amount.toLocaleString('en-US')} ل.س (= ${usd(c)} بسعر ${r.toLocaleString('en-US')})`,note:`المبلغ الأصلي ${mo.amount.toLocaleString('en-US')} ل.س بسعر صرف ${r.toLocaleString('en-US')}`}};
+ const PH=pharmData(),phn=Object.keys(PH),sun=[...new Set(D.feed.map(f=>(f.supplier||'').trim()).filter(Boolean))];
+ const ph=nameFrom(q,phn,norm,'ph'),su=nameFrom(q,sun,norm,'su'),wantPh=A(kw('صيدليه|صيدلي')),wantSu=A(kw('مورد|تاجر|علف|خلطه'));
+ let who=null;
+ if(wantPh&&ph.v)who='ph';else if(wantSu&&su.known)who='su';else if(ph.known&&!su.known)who='ph';else if(su.known&&!ph.known)who='su';else if(wantPh&&!wantSu)who='ph';else if(wantSu&&!wantPh)who='su';
+ const list=who==='su'?sun:phn.filter(x=>x!=='(بدون اسم)');
+ if(!who||!(who==='ph'?ph:su).v)return{text:'لمين الدفعة؟ اذكر اسم الصيدلية أو المورد. مثال: «سجلي دفعة 500 ألف للصيدلية احمد رجب».'+(phn.length||sun.length?`\n(الصيدليات المسجّلة: ${phn.filter(x=>x!=='(بدون اسم)').join('، ')||'—'}\nالموردين: ${sun.join('، ')||'—'})`:''),acts:[],topic:'cmd'};
+ const nm=(who==='ph'?ph:su);
+ if(!nm.known)return{text:`ما لقيت ${who==='ph'?'صيدلية':'مورد'} باسم «${nm.v}» مسجّل بالتطبيق، فما سجّلت شي. (المسجّلين: ${list.join('، ')||'لا يوجد'})`,acts:[],topic:'cmd'};
+ if(!mo)return{text:'كم المبلغ؟ مثال: «سجلي دفعة 500 ألف للصيدلية '+nm.v+'» (بالليرة إلا إذا قلت دولار).',acts:[],topic:'cmd'};
+ const u=usdOf();if(!u)return{text:'المبلغ بالليرة وما في سعر صرف مسجّل لنحوّلو. سجّل سعر الصرف أول.',acts:[{label:'افتح سعر الصرف',fn:'rates'}],topic:'cmd'};
+ let rec,bal,store,done;
+ if(who==='ph'){const o=PH[nm.v];bal=o?o.owed:0;store='treatments';rec={date,kind:'دفعة على الحساب',tag:'',name:'',pharmacy:nm.v,costUSD:u.c,...(o&&o.loc?{pharmLoc:o.loc}:{}),...(o&&o.phone?{pharmPhone:o.phone}:{}),...(u.note?{notes:u.note}:{})}}
+ else{bal=0;D.feed.filter(f=>(f.supplier||'').trim()===nm.v).forEach(f=>{const x=num(f.totalUSD);if(f.kind==='شراء دين')bal+=x;else if(f.kind==='دفعة'||f.kind==='سلفة')bal-=x});store='feed';rec={date,kind:'دفعة',supplier:nm.v,totalUSD:u.c,...(u.note?{notes:u.note}:{})}}
+ done=`انسجلت دفعة ${u.t} ${who==='ph'?'للصيدلية':'للمورد'} «${nm.v}».`;
+ const rows=[['نوع الحركة','دفعة على الحساب'],[who==='ph'?'الصيدلية':'المورد',nm.v],['المبلغ',u.t],['رصيدك قبل الدفعة',bal>0.005?'عليك '+usd(bal):bal<-0.005?'إلك عنده '+usd(-bal):'مصفّى'],['رصيدك بعد الدفعة',(bal-u.c)>0.005?'عليك '+usd(bal-u.c):(bal-u.c)<-0.005?'إلك عنده '+usd(u.c-bal):'مصفّى'],['التاريخ',fmtD(date)]];
+ return{text:`تأكيد دفعة ${u.t} لـ «${nm.v}»`,card:{title:'تأكيد تسجيل دفعة',rows},acts:[{label:'تأكيد وحفظ',cmd:{store,rec,done}},{label:'إلغاء',cancel:true}],topic:'cmd'}}
 function parseCommand(q,n,T,A){
  const cmd=A(REC)||A(SAYR),isW=A(kw('وزن')),isAdv=A(kw('سلفه')),isGave=A(GAVE);
  if(isAdv&&A(REC)){
@@ -318,12 +338,25 @@ function parseCommand(q,n,T,A){
   if(!w)return{text:'ما فهمت الوزن. مثال: «سجل وزن 425 للعجل '+(noOf(a)??a.tag)+'».',acts:[],topic:'cmd'};
   const lw=lastW(a),rec={tag:a.tag,date:today(),weight:+w},odd=lw&&Math.abs(+w-lw.w)>lw.w*0.2;
   return{text:`تأكيد: تسجيل وزن ${w} كغ للحيوان ${a.tag} بتاريخ ${fmtD(today())}؟${lw?`\n(آخر وزن ${lw.w} كغ بتاريخ ${fmtD(lw.date)})`:''}${odd?'\nانتبه: الفرق كبير عن آخر وزن، تأكد من الرقم.':''}`,acts:[{label:'تأكيد وحفظ',cmd:{store:'weights',rec,done:`انسجل وزن ${w} كغ للحيوان ${a.tag}.`}},{label:'إلغاء',cancel:true}],topic:'cmd'}}
- if(isGave&&A(kw('ابره|ابر|لقاح|دواء|حقنه|علاج|مضاد|فيتامين'))){
-  const hit=findAnimals(n,T,N0(T));if(!hit.length)return{text:'ما لقيت الحيوان يلي قصدتو. اكتب مثلاً: «عجل 5 أخذ إبرة التهاب».',acts:[],topic:'cmd'};
-  const a=hit[0],m=String(q).match(/(?:أخذ|اخذ|أخد|اخد|عطيت\S*|أعطيت\S*|عطين\S*|ضربن\S*|ضربت\S*)\s+(.+)$/),name=(m?m[1]:'').trim();
-  if(!name)return{text:'شو العلاج يلي أخذو؟ مثال: «عجل 5 أخذ إبرة التهاب».',acts:[],topic:'cmd'};
-  const rec={date:today(),kind:'شراء نقدي',tag:a.tag,name,costUSD:0};
-  return{text:`تأكيد: تسجيل علاج «${name}» للحيوان ${a.tag} بتاريخ ${fmtD(today())}؟\n(بدون تكلفة، بتقدر تعدّلها بعدين من صفحة العلاجات. ما بينخصم من مخزون الأدوية تلقائياً.)`,acts:[{label:'تأكيد وحفظ',cmd:{store:'treatments',rec,done:`انسجل العلاج «${name}» للحيوان ${a.tag}.`}},{label:'إلغاء',cancel:true}],topic:'cmd'}}
+ const treatW=A(kw('جرعه|علاج|لقاح|ابره|ابر|حقنه|مضاد|فيتامين|دواء|تطعيم'));
+ if(A(REC)&&A(kw('دفعه|دفعت|سددت|تسديد|سداد'))&&!isAdv)return payCmd(q,T,A);
+ if(treatW&&(A(REC)||(isGave&&!A(kw('شو|ايش|كم|مين|هل|متي|وين'))))){
+  const hit=findAnimals(n,T,N0(T)),sing=hit.filter(a=>!isSold(a));
+  if(!hit.length)return{text:'ما لقيت الحيوان يلي قصدتو. اكتب مثلاً: «عجل A11 أخذ إبرة فيتامين نقدي بمبلغ 20 ألف».',acts:[],topic:'cmd'};
+  if((sing.length||hit.length)>1&&new Set((sing.length?sing:hit).map(a=>a.tag)).size>1)return{text:'لقيت أكتر من حيوان بهالرقم ('+(sing.length?sing:hit).map(a=>a.tag).join('، ')+')، اكتب الوسم كامل مثل '+(sing[0]||hit[0]).tag+'.',acts:[],topic:'cmd'};
+  const a=sing[0]||hit[0],skip=new Set([String(noOf(a)),...(String(a.tag).match(/\d+/g)||[])]),date=today(),mo=money(q,skip),pk=payKind(T);
+  const ph=nameFrom(q,Object.keys(pharmData()),norm,'ph').v,doc=doctorOf(q,ST.farmName||'أنا',A(kw('عطيت|عطيته|اعطيته|ضربت|ضربته|ضربناه|عطينا|ضربنا')));
+  const name=treatName(q,{pay:mo,doc:doc.phrase,phName:ph,refs:[a.tag,String(noOf(a))]});
+  if(!name)return{text:'شو اسم العلاج؟ مثال: «عجل '+a.tag+' أخذ إبرة التهاب نقدي».',acts:[],topic:'cmd'};
+  let cost=0,note='',amt='بدون مبلغ (بتقدر تعدّلو من صفحة العلاجات)';
+  if(mo){if(mo.cur==='USD'){cost=mo.amount;amt=usd(cost)}else{const r=rateOn(date);if(!(r>0))return{text:'المبلغ بالليرة وما في سعر صرف مسجّل لنحوّلو. سجّل سعر الصرف أول من صفحة سعر الصرف.',acts:[{label:'افتح سعر الصرف',fn:'rates'}],topic:'cmd'};
+   cost=Math.round(mo.amount/r*100)/100;note=`المبلغ الأصلي ${mo.amount.toLocaleString('en-US')} ل.س بسعر صرف ${r.toLocaleString('en-US')}`;amt=`${mo.amount.toLocaleString('en-US')} ل.س (= ${usd(cost)} بسعر ${r.toLocaleString('en-US')})`}}
+  const mk=kind=>({date,kind,tag:a.tag,name,costUSD:cost,...(ph?{pharmacy:ph}:{}),...(doc.v?{doctor:doc.v}:{}),...(note?{notes:note}:{})});
+  const KL={'شراء نقدي':'نقدي','شراء دين':'دين'},kinds=pk==='cash'?['شراء نقدي']:pk==='debt'?['شراء دين']:['شراء نقدي',...(ph?['شراء دين']:[])];
+  if(pk==='debt'&&!ph)return{text:'الشراء بالدين لازم له اسم صيدلية. مثال: «… بالدين من صيدلية احمد رجب».',acts:[],topic:'cmd'};
+  const rows=[['الحيوان',a.tag],['العلاج',name],['الدفع',pk?KL[kinds[0]]:'ما ذكرت (نقدي أو دين؟)'],['المبلغ',amt],['الصيدلية',ph||'—'],['بيد',doc.v||'—'],['التاريخ',fmtD(date)]];
+  const done=k=>`انسجل العلاج «${name}» للحيوان ${a.tag} (${KL[k]}${cost?' '+usd(cost):''}).`;
+  return{text:`تأكيد تسجيل علاج «${name}» للحيوان ${a.tag}`,card:{title:'تأكيد تسجيل علاج',rows},acts:[...kinds.map(k=>({label:kinds.length>1?'تأكيد وحفظ ('+KL[k]+')':'تأكيد وحفظ',cmd:{store:'treatments',rec:mk(k),done:done(k)}})),{label:'إلغاء',cancel:true}],topic:'cmd'}}
  return null}
 const N0=T=>' '+T.join(' ')+' ';
 
@@ -356,6 +389,9 @@ export function ask(q,ctx){
  if(A(EXPLAIN)&&last&&last.detail&&!(hit.length&&A(REFW))&&!topic)return{text:last.detail,acts:[],topic:last.topic};
  if(hit.length)return out(animalAns(hit,A,auto));
  const wf=date?null:weightFilter(n,T,A,q);if(wf)return wf;
+ /* ذكرت حيوان برقم/وسم وما لقيناه: ما نجاوب عن المزرعة كلها، منقول إنو غير موجود */
+ if(!date){const nn=n.replace(/\b([a-z])[\s_-]+(\d+)/g,'$1$2'),TT=nn.split(' ').map(stem),k=TT.findIndex((x,i)=>/^[a-z]?\d+$/.test(x)&&[TT[i-2],TT[i-1]].some(w=>w&&REFW.some(r=>tokHit(w,r))));
+  if(k>=0)return{text:`ما لقيت حيوان برقم «${TT[k]}» مسجّل بالتطبيق، فما بقدر أجاوب عنو. (راجع الرقم أو الوسم)`,acts:[{label:'افتح قائمة الحيوانات',tab:'animals'}],topic:'animal'}}
  let page=null,ps=0;PAGES.forEach(p=>{const s=p.k.reduce((a,k)=>a+((k.includes(' ')?N.includes(' '+k+' '):T.some(t=>tokHit(t,k)))?1+(k.split(' ').length-1)*2:0),0);if(s>ps){ps=s;page=p}});
  let r=null;
  if(A(T_DEBT))r=debtsAns(q,names,A);

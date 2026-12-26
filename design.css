@@ -292,3 +292,18 @@ dialog #toast{position:fixed;z-index:100}
 .as-card{display:flex;flex-direction:column;gap:5px}.as-card>div{display:flex;justify-content:space-between;gap:10px;border-top:1px dashed var(--line);padding-top:5px;font-size:14px}.as-card>div span{color:#667}
 .as-opt{display:flex;flex-wrap:wrap;gap:4px 14px;margin:4px 0;font-size:14px}.as-ai{width:100%;margin:6px 0}
 #asm.on{background:var(--gc);outline:2px solid var(--g)}.qa{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+
+/* المساعد: شاشة كاملة (2.55) */
+dialog.full{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0}
+dialog.full>.dl{max-height:100dvh;height:100%;display:flex;flex-direction:column}
+.dl.as h3 .x{display:none}.dl.as h3{display:flex;align-items:center;gap:8px}
+.as-back{display:inline-flex;align-items:center;gap:4px;border:0;background:var(--soft);color:var(--g);font:inherit;font-weight:700;border-radius:18px;padding:6px 12px;cursor:pointer}
+dialog.full .as-log{flex:1 1 auto;max-height:none;min-height:0}
+.as-st{display:flex;align-items:center;gap:8px;color:#c0392b;font-weight:700;padding:4px 2px}.as-st[hidden]{display:none}
+.as-st i{width:12px;height:12px;border-radius:50%;background:#c0392b;animation:aspulse 1s infinite}
+@keyframes aspulse{0%,100%{box-shadow:0 0 0 0 #c0392b66;transform:scale(1)}50%{box-shadow:0 0 0 9px #c0392b00;transform:scale(1.25)}}
+#asm.on{background:#fdecea;outline:2px solid #c0392b;color:#c0392b;animation:aspulse 1s infinite}
+
+/* العلاجات: اختيار الحيوانات حسب القسم (2.55) */
+.mgr{border:1px solid var(--line);border-radius:12px;padding:6px 10px;margin:6px 0;background:var(--card,#fff)}
+.mgh{display:flex;align-items:center;justify-content:space-between;gap:8px}.mgr .mtl{max-height:30vh;overflow:auto;margin-top:6px}.mgr .mtl[hidden]{display:none}

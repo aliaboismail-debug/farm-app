@@ -47,7 +47,7 @@ export function openBulk(k){
   D[k]=await dbAll(k);sel.clear();V.selMode=false;dlg().close();toast('تم تعديل '+recs.length);render()}
  showDlg()}
 const fullNote=b=>{const w=document.createElement('div');w.className='f full';w.appendChild(b);return w};
-export function openForm(k,item){
+export function openForm(k,item,pre){
  if(k==='mixes')return openMix(item);
  if(k==='feed'&&item&&(item.kind==='دفعة'||item.kind==='سلفة'))return openFeedPay(item.supplier,item);
  if(k==='treatments'&&item&&tKind(item)==='دفعة على الحساب')return openPay(item.pharmacy,item);
@@ -78,17 +78,20 @@ export function openForm(k,item){
   ty.addEventListener('change',()=>{if(!touched)pu.value=purposeFor(ty.value)})}
  let TMX=null;
  if(k==='treatments'&&!item){const sf=form.tag.closest('.f'),cur=D.animals.filter(a=>!isSold(a)&&!a.arch).sort(byNo);
-  const G=[['all','المزرعة كاملة',()=>true],['c','عجول التسمين',a=>purposeOf(a)==='عجل تسمين'],['h','بكيرات التسمين',a=>purposeOf(a)==='بكيرة تسمين'],['g','بكيرات التخشين والتلقيح',a=>purposeOf(a)==='بكيرة تخشين'],['m','أبقار الحليب',a=>purposeOf(a)==='بقرة حليب']];
+  const G=[['all','المزرعة كاملة',()=>true],['c','عجول التسمين',a=>purposeOf(a)==='عجل تسمين'],['h','بكيرات التسمين',a=>purposeOf(a)==='بكيرة تسمين'],['g','بكيرات التخشين والتلقيح',a=>purposeOf(a)==='بكيرة تخشين'],['m','أبقار الحليب',a=>purposeOf(a)==='بقرة حليب'],['o','ثيران وغيرها',a=>!['عجل تسمين','بكيرة تسمين','بكيرة تخشين','بقرة حليب'].includes(purposeOf(a))]];
   const bx=document.createElement('div');bx.className='f mt full';
-  bx.innerHTML='<label>الحيوانات اللي أخدت الدوا (اختر مجموعة أو أكتر، أو حدّد رؤوس بعينها)</label><div class="mtg">'+G.map(([id,t,fn])=>{const n=cur.filter(fn).length;return '<label class="chk"><input type="checkbox" data-g="'+id+'"'+(n?'':' disabled')+'> <b>'+t+'</b> ('+n+')</label>'}).join('')+'</div><details><summary>أو حدّد رؤوس بعينها</summary><div class="mtl">'+cur.map(a=>'<label class="chk"><input type="checkbox" class="mi" value="'+esc(a.tag)+'"> '+esc(a.tag)+' <small>'+esc(purposeOf(a))+'</small></label>').join('')+'</div></details><div class="seg" id="tpm"><button type="button" data-m="total" class="on">سعر إجمالي (بينقسم على الرؤوس)</button><button type="button" data-m="head">سعر الرأس الواحد</button></div><div class="note" id="tpn"></div>';
+  bx.innerHTML='<label>الحيوانات اللي أخدت الدوا: علّم القسم كله، أو اضغط «عرض الرؤوس» لتختار رأس أو أكتر</label><div class="mtg2">'+G.map(([id,t,fn])=>{const m=cur.filter(fn);if(id==='o'&&!m.length)return '';return '<div class="mgr"><div class="mgh"><label class="chk"><input type="checkbox" data-g="'+id+'"'+(m.length?'':' disabled')+'> <b>'+t+'</b> ('+m.length+')</label>'+(id!=='all'&&m.length?'<button type="button" class="btn ghost sm mgt" data-t="'+id+'">عرض الرؤوس ▾</button>':'')+'</div>'+(id!=='all'?'<div class="mtl" data-l="'+id+'" hidden>'+m.map(a=>'<label class="chk"><input type="checkbox" class="mi" value="'+esc(a.tag)+'"> '+esc(a.tag)+'</label>').join('')+'</div>':'')+'</div>'}).join('')+'</div><div class="seg" id="tpm"><button type="button" data-m="total" class="on">سعر إجمالي (بينقسم على الرؤوس)</button><button type="button" data-m="head">سعر الرأس الواحد</button></div><div class="note" id="tpn"></div>';
   sf.hidden=true;sf.after(bx);let mode='total';
   const mi=()=>[...bx.querySelectorAll('.mi')],sel0=()=>mi().filter(i=>i.checked).map(i=>i.value),pn=bx.querySelector('#tpn');
   const upn=()=>{const s=sel0().length,c=num(form.costUSD.value);pn.innerHTML=!s?'ما اخترت أي حيوان بعد':(c>0?(mode==='total'?s+' رأس · حصة الرأس <b>'+usd(c/s)+'</b> (الإجمالي '+usd(c)+')':s+' رأس × <b>'+usd(c)+'</b> = الإجمالي <b>'+usd(c*s)+'</b>'):s+' رأس مختارة. اكتب المبلغ.')};
-  const syncG=()=>G.forEach(([id,t,fn])=>{const cb=bx.querySelector('[data-g="'+id+'"]'),m=cur.filter(fn);cb.checked=m.length>0&&m.every(a=>mi().find(i=>i.value===a.tag).checked)});
+  const syncG=()=>G.forEach(([id,t,fn])=>{const cb=bx.querySelector('[data-g="'+id+'"]');if(!cb)return;const m=cur.filter(fn);cb.checked=m.length>0&&m.every(a=>mi().find(i=>i.value===a.tag).checked)});
   bx.querySelectorAll('[data-g]').forEach(cb=>cb.onchange=()=>{const fn=G.find(g=>g[0]===cb.dataset.g)[2];cur.filter(fn).forEach(a=>{mi().find(i=>i.value===a.tag).checked=cb.checked});syncG();upn()});
-  bx.querySelector('.mtl').onchange=()=>{syncG();upn()};
+  bx.querySelectorAll('.mgt').forEach(b=>b.onclick=()=>{const l=bx.querySelector('[data-l="'+b.dataset.t+'"]');l.hidden=!l.hidden;b.textContent=l.hidden?'عرض الرؤوس ▾':'إخفاء الرؤوس ▴'});
+  bx.addEventListener('change',e=>{if(e.target.classList.contains('mi')){syncG();upn()}});
   bx.querySelectorAll('#tpm button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;bx.querySelectorAll('#tpm button').forEach(x=>x.classList.toggle('on',x===b));upn()});
-  form.costUSD.addEventListener('input',upn);upn();
+  form.costUSD.addEventListener('input',upn);
+  if(pre){const c=mi().find(i=>i.value===pre);if(c){c.checked=true;const l=c.closest('.mtl');if(l){l.hidden=false;const bt=bx.querySelector('.mgt[data-t="'+l.dataset.l+'"]');if(bt)bt.textContent='إخفاء الرؤوس ▴'}syncG()}}
+  upn();
   TMX={sel:sel0,mode:()=>mode}}
  wireDt(form);
  const att=[...((item&&item.att)||[])];if(ATT[k])wireAttach(form,att,ATT[k]);

@@ -24,11 +24,11 @@ const html=t=>esc(t).replace(/\n/g,'<br>');
 /* إدخال صوتي: متصفح الجوال بيحوّل الصوت لنص عبر الإنترنت (مو بدونه) */
 export function listen(onText,onState){
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast('جهازك أو متصفحك ما بيدعم الإدخال الصوتي');return null}
- const r=new SR();r.lang='ar-SY';r.interimResults=false;r.maxAlternatives=1;
+ let got=false,err=false;const r=new SR();r.lang='ar-SY';r.interimResults=false;r.maxAlternatives=1;
  r.onstart=()=>onState&&onState(true);
- r.onresult=e=>{const t=e.results[0]&&e.results[0][0]&&e.results[0][0].transcript;if(t)onText(t)};
- r.onerror=e=>{const m={'not-allowed':'ما في إذن للميكروفون. فعّله من إعدادات المتصفح.','service-not-allowed':'ما في إذن للميكروفون.','network':'الصوت بيحتاج إنترنت. اكتب سؤالك أو جرّب لما يرجع النت.','no-speech':'ما سمعت شي، جرّب مرة تانية.','audio-capture':'ما لقيت ميكروفون.'}[e.error];if(m)toast(m)};
- r.onend=()=>{onState&&onState(false)};
+ r.onresult=e=>{const t=e.results[0]&&e.results[0][0]&&e.results[0][0].transcript;if(t){got=true;onText(t)}};
+ r.onerror=e=>{err=true;const m={'not-allowed':'ما في إذن للميكروفون. فعّله من إعدادات المتصفح.','service-not-allowed':'ما في إذن للميكروفون.','network':'الصوت بيحتاج إنترنت. اكتب سؤالك أو جرّب لما يرجع النت.','no-speech':'ما سمعت شي، جرّب مرة تانية.','audio-capture':'ما لقيت ميكروفون.'}[e.error];if(m)toast(m)};
+ r.onend=()=>{onState&&onState(false);if(!got&&!err)toast('ما سمعت شي، جرّب مرة تانية.')};
  try{r.start()}catch{toast('ما قدرت أشغّل الميكروفون')}return r}
 /* قراءة الرد بصوت (اختياري) */
 function speak(t){try{if(!S.asSpeak||!window.speechSynthesis)return;window.speechSynthesis.cancel();const u=new window.SpeechSynthesisUtterance(String(t).replace(/[•\n]+/g,'. '));u.lang='ar-SA';window.speechSynthesis.speak(u)}catch{/* */}}
@@ -40,13 +40,15 @@ function cardHTML(c){return `<div class="as-card"><b>${esc(c.title)}</b>${c.rows
 export function openAssistant(o){
  o=o||{};
  document.activeElement&&document.activeElement.blur&&document.activeElement.blur();
- dlg().innerHTML=`<div class="dl as"><h3>${ic('chat',22)} المساعد</h3>
+ dlg().innerHTML=`<div class="dl as"><h3><button type="button" class="as-back" id="asb">${ic('arrow',20)} رجوع</button>${ic('chat',22)} المساعد</h3>
  <div class="as-log" id="asl" aria-live="polite"></div>
  <div class="as-chips" id="asc">${suggestions().map(c=>`<button type="button" class="btn ghost sm" data-q="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+ <div class="as-st" id="ast" hidden><i></i> عم أسمعك… احكي هلأ</div>
  <form class="as-in" id="asf" autocomplete="off"><input id="asq" name="assistantq" autocomplete="off" enterkeyhint="send" placeholder="اسأل هنا ما تريد عن مزرعتك…"><button class="btn ghost" type="button" id="asm" aria-label="سؤال بالصوت">${ic('mic',18)}</button><button class="btn" type="submit" aria-label="إرسال">${ic('arrow',18)}</button></form>
  <div class="as-opt"><label class="chk"><input type="checkbox" id="asa"${S.asAutoOpen?' checked':''}> افتح بطاقة الحيوان تلقائياً</label><label class="chk"><input type="checkbox" id="ass"${S.asSpeak?' checked':''}> اقرأ الرد بصوت</label></div>
  <button type="button" class="btn gold as-ai" id="asc2">${ic('trend',18)} تحليل ذكي متقدم (يحتاج إنترنت)</button>
  <div class="note">المساعد بيجاوب من بيانات جوالك بدون إنترنت. السؤال بالصوت والتحليل المتقدم بيحتاجوا إنترنت.</div></div>`;
+ const dd=dlg();dd.classList.add('full');dd.addEventListener('close',()=>dd.classList.remove('full'),{once:true});
  showDlg();
  const d=dlg(),log=$('#asl',d),acts=[],ctx={last:null},inp=$('#asq',d);
  const bot=r=>{const base=acts.length;r.acts.forEach(a=>acts.push(a));
@@ -75,7 +77,8 @@ export function openAssistant(o){
   if(!confirm('التحليل الذكي بيبعت سؤالك لخدمة خارجية عبر الإنترنت. ما بنبعت بيانات مزرعتك غير يلي بتوافق عليه. موافق؟'))return;
   inp.value='';log.insertAdjacentHTML('beforeend',`<div class="as-b me">${esc(q)}</div>`);
   const g=await askCloud(q);bot({text:g.title+'\n'+g.msg,acts:[]})};
- let rec=null;const mic=$('#asm',d),listenNow=()=>{if(rec){try{rec.stop()}catch{/* */}rec=null;return}rec=listen(t=>send(t),on=>{mic.classList.toggle('on',on);if(!on)rec=null})};
+ let rec=null;const mic=$('#asm',d),listenNow=()=>{if(rec){try{rec.stop()}catch{/* */}rec=null;return}rec=listen(t=>send(t),on=>{mic.classList.toggle('on',on);$('#ast',d).hidden=!on;if(!on)rec=null})};
+ $('#asb',d).onclick=()=>d.close();
  mic.onclick=listenNow;
  if(o.q)setTimeout(()=>send(o.q),80);
  else if(o.voice)setTimeout(listenNow,200);
