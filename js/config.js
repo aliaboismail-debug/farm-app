@@ -1,2 +1,2 @@
 /* إعدادات ثابتة للتطبيق */
-export const APPV='2.53';
+export const APPV='2.54';

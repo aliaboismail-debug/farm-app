@@ -4,12 +4,13 @@ import {breedAlerts} from '../domain/breeding.js';
 import {dashData,overdue} from '../domain/dashboard.js';
 import {addDays,dayDiff,esc,fmtD,num,sgn,syp,today,usd} from '../domain/format.js';
 import {curRate} from '../domain/rates.js';
-import {D} from '../state.js';
+import {D,S} from '../state.js';
 import {barChart,lineChart,monLbl} from '../ui/charts.js';
 import {$} from '../ui/dom.js';
 import {ic,ltr} from '../ui/icons.js';
 import {nav} from '../ui/shell.js';
 import {openScan} from './qr.js';
+import {openAssistant,openQuickAdd} from './assistant.js';
 import {openAlerts} from './alerts.js';
 import {profitReport} from '../domain/profit.js';
 import {openProfit} from './profit.js';
@@ -46,7 +47,9 @@ export function home(){
  const scanBtn=`<button type="button" class="scanbar" data-go="scan">${ic('qr',22)}<span>مسح باركود حيوان</span><small>فتح الكاميرا</small></button>`;
  const P=profitReport(),pfv=(P.net<0?'−':'')+usd(Math.abs(P.net)),profitCard=`<button type="button" class="profitcard ${P.net<0?'neg':''}" data-go="profit"><span class="pi">${ic('wallet',26)}</span><span><small>صافي ربح المزرعة (بعد التكاليف والرواتب)</small><b>${ltr(pfv)}</b></span><em>التقرير المفصل ‹</em></button>`;
  const lateCard=ODL.length?`<div class="alert" data-go="alerts">${ic('alert',26)}<div><b>${ODL.length} جرعة / دواء متأخر عن موعده</b><small>التفاصيل</small></div></div>`:'';
- $('#view').innerHTML=`<h2>لوحة القيادة</h2>${hero}<div class="toprow">${scanBtn}${rateCard}</div>${lateCard}${profitCard}${gainCard}${rpCard}${issueCard}${recvCard}${stockAlerts().length?`<div class="alert" data-go="stock">${ic('flask',26)}<div><b>${stockAlerts().length} تنبيه مخزون أدوية (نقص / انتهاء)</b><small>التفاصيل</small></div></div>`:''}${BR.length?`<div class="alert" data-go="alerts">${ic('heart',26)}<div><b>${BR.length} تنبيه تكاثر (فحص حمل / ولادة)</b><small>التفاصيل</small></div></div>`:''}
+ const fn=S.farmName||'',farmT=fn?(/^مزرعة/.test(fn)?fn:'مزرعة '+fn):'مزرعتي',
+ sbar=`<section class="sbar"><div class="sb-t">${esc(farmT)}</div><div class="sb-box" role="search"><button type="button" class="sb-i" data-sb="plus" aria-label="إضافة سريعة">${ic('plus',22)}</button><button type="button" class="sb-ph" data-sb="open">اسأل هنا ما تريد عن مزرعتك…</button><button type="button" class="sb-i" data-sb="mic" aria-label="سؤال بالصوت">${ic('mic',22)}</button><button type="button" class="sb-i" data-sb="cam" aria-label="مسح باركود">${ic('camera',22)}</button></div></section>`;
+ $('#view').innerHTML=`<h2>لوحة القيادة</h2>${sbar}${hero}<div class="toprow">${scanBtn}${rateCard}</div>${lateCard}${profitCard}${gainCard}${rpCard}${issueCard}${recvCard}${stockAlerts().length?`<div class="alert" data-go="stock">${ic('flask',26)}<div><b>${stockAlerts().length} تنبيه مخزون أدوية (نقص / انتهاء)</b><small>التفاصيل</small></div></div>`:''}${BR.length?`<div class="alert" data-go="alerts">${ic('heart',26)}<div><b>${BR.length} تنبيه تكاثر (فحص حمل / ولادة)</b><small>التفاصيل</small></div></div>`:''}
  <div class="sec">الحيوانات</div><div class="kgrid">
  ${K('animals','cow',X.inF.length,'في المزرعة')}${K('animals','check',X.sold.length,'المباعة','gold')}
  ${K('weights','trend',X.avgAdg===null?'—':sgn(X.avgAdg)+' كغ','زيادة عجول التسمين اليومية')}${K('profit','wallet',pfv,'صافي ربح المزرعة','gold')}</div>
@@ -62,5 +65,6 @@ export function home(){
  <div class="helpcard" data-go="help">${ic('info',22)}<span>مساعدة وتواصل مع المطوّر</span></div>
  ${A.length?'':'<p class="empty">ابدأ بإضافة أول حيوان من تبويب «عجول وبقر»</p>'}`;
  $('#view').onclick=e=>{const tp=e.target.closest('[data-tip]');if(tp){const b=tp.closest('.chart');if(b)b.querySelector('.ctip').textContent=tp.dataset.tip;return}
+  const sb=e.target.closest('[data-sb]');if(sb){const k=sb.dataset.sb;return k==='plus'?openQuickAdd():k==='mic'?openAssistant({voice:true}):k==='cam'?openScan():openAssistant()}
   const c=e.target.closest('[data-go]');if(!c)return;const g=c.dataset.go;if(g==='rates')return openRates();if(g==='fetch')return openFetchRate();if(g==='help')return openHelp();if(g==='alerts')return openAlerts();if(g==='profit')return openProfit();if(g==='issues')return ONE?goToIssue(ONE.k,ONE.id):openIssues();if(g==='scan')return openScan();nav(g)}
 }
