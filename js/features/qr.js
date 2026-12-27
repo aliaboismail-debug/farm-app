@@ -53,8 +53,9 @@ export async function openQRSheet(){
 let scanStream=null;
 function stopScan(){if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}}
 export async function openScan(){
- const canCam=window.isSecureContext&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&('BarcodeDetector' in window);
- const camP=canCam?navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}}).catch(()=>null):null;
+ const canCam=window.isSecureContext&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia;
+ let camErr=null;
+ const camP=canCam?navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}}).catch(e=>{camErr=e;return null}):null;
  dlg().innerHTML=`<div class="dl"><h3>${ic('camera',22)} مسح باركود حيوان</h3><div id="scmsg" class="note">جارٍ تشغيل الكاميرا...</div><video id="scv" playsinline muted style="width:100%;border-radius:12px;background:#000;aspect-ratio:4/3;object-fit:cover"></video>
  <div class="f"><label>أو اكتب رقم الحيوان (مثلاً 16 أو E116)</label><input id="scn" autocomplete="off"></div>
  <div class="acts stk"><button class="btn" id="scg" autofocus>${ic('search',18)} فتح</button><button class="btn ghost" id="scc">إغلاق</button></div></div>`;
@@ -67,8 +68,16 @@ export async function openScan(){
  dlg().addEventListener('close',stopScan,{once:true});
  showDlg();const msg=$('#scmsg',dlg()),hv=()=>{$('#scv',dlg()).style.display='none'};
  if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg.textContent='الكاميرا بتشتغل بس على رابط HTTPS. اكتب الرقم.';hv();return}
- if(!('BarcodeDetector' in window)){msg.textContent='المتصفح ما بيقرأ الباركود. استعمل Chrome أو اكتب الرقم.';hv();return}
- try{const det=new BarcodeDetector({formats:['qr_code']});const st=await camP;if(!st)throw new Error('cam');if(!dlg().open){st.getTracks().forEach(t=>t.stop());return}scanStream=st;
+ /* قارئ الباركود: Chrome المدمج إذا اشتغل، وإلا قارئ jsQR المحلي (بدون إنترنت وبدون خدمات Google) */
+ let det=null;if('BarcodeDetector' in window){try{det=new BarcodeDetector({formats:['qr_code']})}catch{det=null}}
+ try{const st=await camP;if(!st)throw camErr||new Error('cam');if(!dlg().open){st.getTracks().forEach(t=>t.stop());return}scanStream=st;
   const v=$('#scv',dlg());v.srcObject=scanStream;await v.play();msg.textContent='وجّه الكاميرا عالباركود';
-  const tick=async()=>{if(!scanStream)return;try{const r=await det.detect(v);if(r.length){if(goPen(r[0].rawValue))return;const a=find(r[0].rawValue);if(a)return go(a);msg.textContent='باركود غير معروف: '+r[0].rawValue}}catch(e){}setTimeout(tick,300)};tick()}
- catch(e){hv();msg.textContent='ما قدرت أفتح الكاميرا. تأكد إنك سمحت للتطبيق باستعمال الكاميرا.'}}
+  let jq=null,cv=null,cx=null;
+  const viaJs=async()=>{if(!jq){await import('../vendor/jsqr.js');jq=window.jsQR;cv=document.createElement('canvas');cx=cv.getContext('2d',{willReadFrequently:true})}
+   const w=v.videoWidth,h=v.videoHeight;if(!w||!h)return null;const sc=Math.min(1,640/w);cv.width=Math.round(w*sc);cv.height=Math.round(h*sc);cx.drawImage(v,0,0,cv.width,cv.height);
+   const im=cx.getImageData(0,0,cv.width,cv.height),r=jq(im.data,im.width,im.height,{inversionAttempts:'attemptBoth'});return r?r.data:null};
+  const tick=async()=>{if(!scanStream)return;try{let raw=null;
+    if(det){try{const r=await det.detect(v);if(r.length)raw=r[0].rawValue}catch{det=null}}
+    if(!raw&&!det)raw=await viaJs();
+    if(raw){if(goPen(raw))return;const a=find(raw);if(a)return go(a);msg.textContent='باركود غير معروف: '+raw}}catch(e){/* */}setTimeout(tick,det?300:400)};tick()}
+ catch(e){hv();const n=e&&e.name;msg.textContent=n==='NotAllowedError'||n==='SecurityError'?'ما في إذن للكاميرا. فعّلها من إعدادات الموقع بالمتصفح (الأذونات ← الكاميرا) وبعدين افتح التطبيق من جديد. أو اكتب الرقم.':n==='NotFoundError'||n==='OverconstrainedError'?'ما لقيت كاميرا بالجهاز. اكتب الرقم.':n==='NotReadableError'||n==='AbortError'?'الكاميرا مشغولة بتطبيق تاني. سكّر التطبيقات التانية وجرّب، أو اكتب الرقم.':'ما قدرت أفتح الكاميرا ('+(n||'خطأ غير معروف')+'). اكتب الرقم بالخانة تحت.'}}

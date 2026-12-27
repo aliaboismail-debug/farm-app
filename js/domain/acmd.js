@@ -23,6 +23,7 @@ export function doctorOf(q,farm,firstPerson){
  if(m){const all=m[1].split(' ');let k=0;if(/^(?:الدكتور|دكتور|الدكتوره|دكتوره|د\.?|الاستاذ|الأستاذ|استاذ|أستاذ)$/.test(all[0])&&all.length>1)k=1;
   const w=cut(all.slice(k));if(w.length){const v=w.join(' '),lead=m[0].slice(0,m[0].length-m[1].length);return{v:me.includes(v)?farm:v,phrase:lead+all.slice(0,k+w.length).join(' ')}}}
  m=s.match(/(?:الدكتور|دكتور)\s+(\S+)/);if(m)return{v:m[1],phrase:m[0]};
+ if(/(?:^|\s)بيد(?:ي|ّي)(?:\s|$)/.test(s))return{v:farm,phrase:''};
  m=s.match(/(?:^|\s)(\S+)\s+(?:عطاه|اعطاه|أعطاه|عطاها|اعطاها|ضربه|ضربها|حقنه|حقنها)(?:\s|$)/);
  if(m&&!['سجل','سجلي','اضف','ضيف'].includes(m[1]))return{v:me.includes(m[1])?farm:m[1],phrase:m[0].trim()};
  if(firstPerson)return{v:farm,phrase:''};
@@ -42,6 +43,7 @@ export function treatName(q,o){
  if(o.doc)s=s.replace(o.doc,' ');
  if(o.phName)s=s.replace(new RegExp('(?:من\\s+)?(?:ل?صيدلي[ةه]\\s+)?'+esc(o.phName),'i'),' ');
  (o.refs||[]).forEach(r=>{if(r)s=s.replace(new RegExp('(?:^|\\s)(?:ل|لل)?(?:ال)?(?:عجل|بكيرة|بكيره|بقرة|بقره|حيوان|ثور)?\\s*(?:رقم\\s*)?'+esc(String(r))+'(?=\\s|$)','i'),' ')});
+ s=s.replace(/(?:^|\s)و?(?:ال)?(?:تنبيه|تذكير|نبهني|نبّهني|ذكرني)\s*(?:بعد|كل)?\s*\d+\s*(?:يوم|ايام|أيام|اسبوع|أسبوع|اسابيع|أسابيع|شهر|شهور|اشهر|أشهر)?/g,' ');
  s=s.replace(/(?:^|\s)(?:سجلي|سجل|اضف|ضيف|دخلي|دخل)(?=\s|$)/g,' ')
   .replace(/(?:^|\s)(?:اخذ|أخذ|أخد|اخد|اخذت|عطيت\S*|أعطيت\S*|عطين\S*|ضربن\S*|ضربت\S*|عطاه|اعطاه|أعطاه|ضربه|جرعة|جرعه)(?=\s|$)/g,' ')
   .replace(/(?:^|\s)(?:بمبلغ|مبلغ|بسعر|بقيمة|بتكلفة|وبمبلغ|وبسعر)(?=\s|$)/g,' ')
@@ -54,3 +56,43 @@ export function treatName(q,o){
   .replace(/(?:^|\s)(?:و|ب|ل)(?=\s)/g,' ')
   .replace(/\s+/g,' ').trim();
  return s}
+
+/* التنبيه: «والتنبيه بعد 30 يوم» ← عدد الأيام (يوم=1، أسبوع=7، شهر=30) أو 0 إذا ما انذكر */
+export function remindOf(q){
+ const m=AD(q).match(/(?:تنبيه|تذكير|نبهني|نبّهني|ذكرني)\s*(?:بعد|كل)?\s*(\d+)\s*(يوم|ايام|أيام|اسبوع|أسبوع|اسابيع|أسابيع|شهر|شهور|اشهر|أشهر)?/);
+ if(!m)return 0;const u=m[2]||'يوم';return Math.round(+m[1]*(/^[اأ]سب/.test(u)?7:/شهر|شهور/.test(u)?30:1))}
+/* أكتر من دوا بجملة وحدة: «ابرة فيتامين وابرة رباعي … الفيتامين بسعر $0.4 والرباعي بسعر $0.3». بيرجّع [{name,price:{amount,cur}|null}] أو null إذا أقل من دواءين */
+const NOUN=/^و?(?:ابر[ةه]|حقن[ةه]|جرع[ةه]|لقاح|تطعيم|مضاد)$/,DUAL=/^و?(?:ابرتين|حقنتين|جرعتين|لقاحين|تطعيمين)$/;
+const NSTOP=/^(?:و|ب|ل|لل)?(?:ال)?(?:سعر|مبلغ|قيم[ةه]|عجل|بكير|بقر|حيوان|ثور|رقم|نقد|دين|بيد|تنبيه|تذكير|انا|أنا|يلي|الي|اللي|مع|على|عالحساب|ابر|حقن|جرع|لقاح)/;
+const BRK=/^(?:و|ب|ل|لل)?(?:ال)?(?:عجل|بكير|بقر|حيوان|ثور|رقم|يلي|الي|اللي)/;
+export function multiTreat(q){
+ const s=AD(q).replace(/\s+/g,' ').trim(),T=s.split(' '),names=[];
+ const nm=(j,dual)=>{const o=[];while(j<T.length&&o.length<2){const w=T[j];if(/^[\d$]/.test(w)||w==='و'||NSTOP.test(w)||(dual&&o.length&&/^و./.test(w)))break;o.push(w);j++}return o};
+ for(let i=0;i<T.length;i++){
+  if(NOUN.test(T[i])){const n=nm(i+1);if(n.length){names.push({noun:T[i].replace(/^و/,''),w:n});i+=n.length}}
+  else if(DUAL.test(T[i])){const a=nm(i+1,true);if(!a.length)continue;const k=i+1+a.length;let b=[];
+   if(T[k]==='و')b=nm(k+1);else if(/^و./.test(T[k]||'')){const r=T[k].slice(1);b=[r,...nm(k+1).slice(0,1)].filter(Boolean)}
+   if(b.length){const nn=T[i].replace(/^و/,'').startsWith('ابر')?'ابرة':T[i].startsWith('حقن')?'حقنة':T[i].startsWith('جرع')?'جرعة':'لقاح';names.push({noun:nn,w:a},{noun:nn,w:b});i=k+b.length}}}
+ if(names.length<2)return null;
+ const items=names.map(x=>({name:x.noun+' '+x.w.join(' '),key:x.w[0].replace(/^ال/,''),price:null}));
+ /* سعر كل دوا: أول رقم بعد اسمو (حتى 5 كلمات، وقبل ما يبدأ دوا تاني أو التنبيه أو نقدي/دين) */
+ items.forEach((it,ix)=>{
+  const others=items.filter((_,j)=>j!==ix).map(o=>o.key);
+  for(let i=0;i<T.length&&!it.price;i++){
+   const w=T[i].replace(/^و/,'').replace(/^ال/,'');if(!w.startsWith(it.key))continue;
+   const seg=[];for(let j=i+1;j<T.length&&seg.length<5;j++){const x=T[j],c=x.replace(/^و/,'').replace(/^ال/,'');
+    if(BRK.test(x)||NOUN.test(x)||DUAL.test(x)||others.some(k=>c.startsWith(k))||/^(?:و?(?:ال)?تنبيه|و?(?:ال)?تذكير|نقد|دين|بيد)/.test(x.replace(/^و/,'')))break;seg.push(x)}
+   const m=money(seg.join(' '));if(m)it.price={amount:m.amount,cur:m.cur}}});
+ return items}
+/* عامل جديد: «سجل عامل جديد اسمو احمد تركمان دوام كامل بدون عطل اجرتو الاسبوعي 2500» */
+const WSTOP=/^(?:و?نوع|و?[اأإ]?لدوام|دوام|و?راتب\S*|و?براتب|و?[اأإ]جر\S*|و?بأجر\S*|و?[اأإ]جار\S*|و?يومي\S*|و?شهري\S*|و?[اأإ]سبوعي\S*|مياوم\S*|بدون|مع|و?عمر\S*|كامل|و?يشتغل|و?بدو|براتب|وراتب)$/;
+export function workerOf(q){
+ const s=AD(q).replace(/\s+/g,' ').trim();
+ const m=s.match(/(?:^|\s)[اإأ]سم(?:ه|و|ها)?(?:\s+العامل[ةه]?)?\s+(.+)$/)||s.match(/(?:^|\s)عامل[ةه]?(?:\s+جديد[ةه]?)?\s+(.+)$/);
+ let name='';if(m){const o=[];for(const w of m[1].split(' ')){if(/^[\d$]/.test(w)||WSTOP.test(w)||o.length>=3)break;o.push(w)}name=o.join(' ')}
+ const offMode=/بدون\s+عطل|كل\s+[اأ]لأيام|كل\s+الايام|كل\s+الأيام/.test(s)?'بدون عطلة':/مياوم/.test(s)?'مياومة':/مع\s+عطل|عطل[ةه]\s+الجمع/.test(s)?'مع عطلة':null;
+ const payPeriod=/[اأإ]سبوع/.test(s)?'أسبوعي':/يومي|باليوم|[اأإ]جر\s+اليوم|مياوم/.test(s)?'يومي':/شهر/.test(s)?'شهري':null;
+ const sal=money(name?s.replace(name,' '):s);
+ return{name,offMode,payPeriod,sal}}
+/* نفس الجملة بدون «والتنبيه بعد 30 يوم» حتى ما ينقرأ الرقم كمبلغ */
+export const noRemind=q=>AD(q).replace(/(?:^|\s)و?(?:ال)?(?:تنبيه|تذكير|نبهني|نبّهني|ذكرني)\s*(?:بعد|كل)?\s*\d+\s*(?:يوم|ايام|أيام|اسبوع|أسبوع|اسابيع|أسابيع|شهر|شهور|اشهر|أشهر)?/g,' ');

@@ -27,7 +27,10 @@ export function listen(onText,onState){
  let got=false,err=false;const r=new SR();r.lang='ar-SY';r.interimResults=false;r.maxAlternatives=1;
  r.onstart=()=>onState&&onState(true);
  r.onresult=e=>{const t=e.results[0]&&e.results[0][0]&&e.results[0][0].transcript;if(t){got=true;onText(t)}};
- r.onerror=e=>{err=true;const m={'not-allowed':'ما في إذن للميكروفون. فعّله من إعدادات المتصفح.','service-not-allowed':'ما في إذن للميكروفون.','network':'الصوت بيحتاج إنترنت. اكتب سؤالك أو جرّب لما يرجع النت.','no-speech':'ما سمعت شي، جرّب مرة تانية.','audio-capture':'ما لقيت ميكروفون.'}[e.error];if(m)toast(m)};
+ /* «not-allowed» ممكن تكون إذن فعلاً، أو خدمة تحويل الصوت لنص (Google) مو واصلة عالاتصال الحالي: منفرّق بين الحالتين */
+ const denied=async()=>{let st='';try{st=(await navigator.permissions.query({name:'microphone'})).state}catch{/* */}
+  toast(st==='granted'?'إذن الميكروفون مفعّل، بس خدمة تحويل الصوت لنص (من Google) ما اشتغلت عالاتصال الحالي. الصوت بيحتاج إنترنت واصل لـ Google. اكتب سؤالك أو جرّب شبكة تانية.':'ما في إذن للميكروفون. فعّله من إعدادات الموقع بالمتصفح (الأذونات ← الميكروفون).')};
+ r.onerror=e=>{err=true;if(e.error==='not-allowed'||e.error==='service-not-allowed'){denied();return}const m={'network':'الصوت بيحتاج إنترنت. اكتب سؤالك أو جرّب لما يرجع النت.','no-speech':'ما سمعت شي، جرّب مرة تانية.','audio-capture':'ما لقيت ميكروفون.'}[e.error];if(m)toast(m)};
  r.onend=()=>{onState&&onState(false);if(!got&&!err)toast('ما سمعت شي، جرّب مرة تانية.')};
  try{r.start()}catch{toast('ما قدرت أشغّل الميكروفون')}return r}
 /* قراءة الرد بصوت (اختياري) */
@@ -57,7 +60,7 @@ export function openAssistant(o){
   if(a.say){bot({text:a.say,acts:[]});return}
   if(a.fill){inp.value=a.fill;inp.focus();return}
   if(a.cancel){bot({text:'تم الإلغاء، ما انحفظ شي.',acts:[]});return}
-  if(a.cmd){const c=a.cmd;try{await dbPut(c.store,c.rec);D[c.store]=await dbAll(c.store);render();bot({text:'✔ '+c.done+' وتحدّثت الحسابات.',acts:[]})}catch{bot({text:'ما قدرت أحفظ. جرّب من الصفحة مباشرة.',acts:[]})}return}
+  if(a.cmd){const c=a.cmd;try{for(const r of (c.recs||[c.rec]))await dbPut(c.store,r);D[c.store]=await dbAll(c.store);render();bot({text:'✔ '+c.done+' وتحدّثت الحسابات.',acts:[]})}catch{bot({text:'ما قدرت أحفظ. جرّب من الصفحة مباشرة.',acts:[]})}return}
   if(a.tab)return afterClose(()=>{if(V.tab!==a.tab)nav(a.tab);else render()});
   if(a.fn&&FN[a.fn])return FN[a.fn]();
   if(a.animal){const x=D.animals.find(r=>r.tag===a.animal);if(x)openAnimal(x);return}
@@ -69,7 +72,8 @@ export function openAssistant(o){
  bot(help());
  $('#asf',d).onsubmit=e=>{e.preventDefault();const q=inp.value;inp.value='';send(q)};
  d.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>send(b.dataset.q));
- log.onclick=e=>{const b=e.target.closest('[data-a]');if(b)run(acts[+b.dataset.a])};
+ /* بعد التأكيد أو الإلغاء بنعطّل أزرار هالبطاقة حتى ما ينحفظ السجل مرتين بالغلط */
+ log.onclick=e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const x=acts[+b.dataset.a];if(x&&(x.cmd||x.cancel)){const g=b.closest('.as-acts');if(g)g.querySelectorAll('button').forEach(y=>{if(acts[+y.dataset.a]&&(acts[+y.dataset.a].cmd||acts[+y.dataset.a].cancel))y.disabled=true})}run(x)};
  $('#asa',d).onchange=e=>setSet('asAutoOpen',e.target.checked);
  $('#ass',d).onchange=e=>{setSet('asSpeak',e.target.checked);if(!e.target.checked&&window.speechSynthesis)window.speechSynthesis.cancel()};
  /* التحليل الذكي السحابي: موافقة خصوصية أولاً، ثم فحص الباقة والرصيد */

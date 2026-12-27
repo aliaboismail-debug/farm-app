@@ -7,7 +7,7 @@ import {allocAll} from './alloc.js';
 import {breedAlerts} from './breeding.js';
 import {pharmData,tKind} from './accounts.js';
 import {dashData,dueAll,overdue} from './dashboard.js';
-import {dayDiff,fmtD,num,today,usd} from './format.js';
+import {addDays,dayDiff,fmtD,num,today,usd} from './format.js';
 import {farmGain,purposeOf} from './gain.js';
 import {GUIDES} from './guides.js';
 import {animalProfit,sectionCurrent} from './market.js';
@@ -15,7 +15,7 @@ import {feedOf} from './mixes.js';
 import {profitReport} from './profit.js';
 import {stockAlerts} from './stock.js';
 import {curRate,rateInfo,rateOn} from './rates.js';
-import {doctorOf,money,nameFrom,payKind,treatName} from './acmd.js';
+import {doctorOf,money,multiTreat,nameFrom,payKind,noRemind,remindOf,treatName,workerOf} from './acmd.js';
 
 export const norm=s=>String(s||'').toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,'')
  .replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
@@ -28,7 +28,7 @@ const NAV_AUTO=kw('افتح|افتحلي|فتح|فتحلي|روح|وديني|و�
 const NAV_SOFT=kw('وين|فين|اعرض|اعرضلي|شوف|ارني|فرجيني|صفحه|شاشه');
 const HOW_MANY=kw('كم|قديش|عدد|كام|شو عدد|قد ايش');
 const ANIMALW=kw('عجل|عجول|عجولي|بقر|بقره|ابقار|بقرات|حلوب|حلوبه|بكيره|بكيرات|بكاكير|حيوان|حيوانات|راس|روس|ثور|ثيران|مواشي|عندي');
-const REFW=kw('عجل|عجول|بقر|بقره|بكيره|حيوان|ثور|رقم|وسم|بطاقه');
+const REFW=kw('عجل|عجول|بقر|بقره|بكيره|حيوان|ثور|رقم|رقمو|رقمه|رقمها|وسم|بطاقه');
 const T_DEBT=kw('دين|ديون|مديون|مديونيه|مستحق|مستحقات|باقي علي|رصيد');
 const T_LATE=kw('متاخر|متاخره|متاخرات|تاخير|تاخرت|تنبيه|تنبيهات');
 const T_DOSE=kw('جرعه|جرعات|لقاح|لقاحات|دواء|ادويه|علاج|علاجات|تطعيم');
@@ -331,6 +331,17 @@ function parseCommand(q,n,T,A){
   if(!amt)return{text:`ما فهمت المبلغ. مثال: «سجل سلفة 50 ألف للعامل ${wk.name}».`,acts:[],topic:'cmd'};
   const rec={date:today(),worker:wk.name,kind:'سلفة',amount:amt};
   return{text:`تأكيد: تسجيل سلفة ${amt.toLocaleString('en-US')} ل.س للعامل «${wk.name}» بتاريخ ${fmtD(today())}؟`,acts:[{label:'تأكيد وحفظ',cmd:{store:'wlog',rec,done:`انسجلت سلفة ${amt.toLocaleString('en-US')} ل.س للعامل ${wk.name}.`}},{label:'إلغاء',cancel:true}],topic:'cmd'}}
+ if(A(REC)&&A(kw('عامل|عامله'))&&!isAdv&&A(kw('جديد|اسم|اسمو|اسمه|اسمها'))){
+  const w=workerOf(q);
+  if(!w.name)return{text:'شو اسم العامل؟ مثال: «سجل عامل جديد اسمو احمد راتبو 800 ألف شهري».',acts:[],topic:'cmd'};
+  if(D.workers.some(x=>norm(x.name)===norm(w.name)))return{text:`في عامل مسجّل بهالاسم «${w.name}»، فما سجّلت شي.`,acts:[{label:'افتح العمال',tab:'workers'}],topic:'cmd'};
+  if(!w.sal)return{text:`شو راتب العامل «${w.name}»؟ مثال: «سجل عامل جديد اسمو ${w.name} راتبو 800 ألف شهري».`,acts:[],topic:'cmd'};
+  let sal=w.sal.amount;
+  if(w.sal.cur==='USD'){const r=rateOn(today());if(!(r>0))return{text:'الراتب بالدولار وما في سعر صرف مسجّل لنحوّلو لليرة. سجّل سعر الصرف أول.',acts:[{label:'افتح سعر الصرف',fn:'rates'}],topic:'cmd'};sal=Math.round(sal*r)}
+  const offMode=w.offMode||'مع عطلة',payPeriod=w.payPeriod||(offMode==='مياومة'?'يومي':'شهري'),dflt=' (افتراضي، ما ذكرتو)';
+  const rec={name:w.name,offMode,payPeriod,salary:sal,startDate:today()};
+  const rows=[['الاسم',w.name],['نوع الدوام',offMode+(w.offMode?'':dflt)],['نوع الراتب',payPeriod+(w.payPeriod||offMode==='مياومة'?'':dflt)],['الراتب',sal.toLocaleString('en-US')+' ل.س'],['تاريخ البدء',fmtD(today())]];
+  return{text:`تأكيد تسجيل عامل جديد «${w.name}»`,card:{title:'تأكيد تسجيل عامل جديد',rows},acts:[{label:'تأكيد وحفظ',cmd:{store:'workers',rec,done:`انسجل العامل الجديد ${w.name} (${payPeriod}، ${sal.toLocaleString('en-US')} ل.س).`}},{label:'إلغاء',cancel:true}],topic:'cmd'}}
  if(isW&&cmd){
   const hit=findAnimals(n,T,N0(T));
   if(!hit.length)return{text:'ما لقيت الحيوان يلي قصدتو. اكتب مثلاً: «سجل وزن 425 للعجل 101».',acts:[],topic:'cmd'};
@@ -344,17 +355,33 @@ function parseCommand(q,n,T,A){
   const hit=findAnimals(n,T,N0(T)),sing=hit.filter(a=>!isSold(a));
   if(!hit.length)return{text:'ما لقيت الحيوان يلي قصدتو. اكتب مثلاً: «عجل A11 أخذ إبرة فيتامين نقدي بمبلغ 20 ألف».',acts:[],topic:'cmd'};
   if((sing.length||hit.length)>1&&new Set((sing.length?sing:hit).map(a=>a.tag)).size>1)return{text:'لقيت أكتر من حيوان بهالرقم ('+(sing.length?sing:hit).map(a=>a.tag).join('، ')+')، اكتب الوسم كامل مثل '+(sing[0]||hit[0]).tag+'.',acts:[],topic:'cmd'};
-  const a=sing[0]||hit[0],skip=new Set([String(noOf(a)),...(String(a.tag).match(/\d+/g)||[])]),date=today(),mo=money(q,skip),pk=payKind(T);
+  const a=sing[0]||hit[0],skip=new Set([String(noOf(a)),...(String(a.tag).match(/\d+/g)||[])]),date=today(),q2=noRemind(q),mo=money(q2,skip),pk=payKind(T);
   const ph=nameFrom(q,Object.keys(pharmData()),norm,'ph').v,doc=doctorOf(q,ST.farmName||'أنا',A(kw('عطيت|عطيته|اعطيته|ضربت|ضربته|ضربناه|عطينا|ضربنا')));
-  const name=treatName(q,{pay:mo,doc:doc.phrase,phName:ph,refs:[a.tag,String(noOf(a))]});
+  const rem=remindOf(q),mt=multiTreat(q),remRow=rem?'بعد '+rem+' يوم':'—',remF=rem?{remindDays:rem,nextDue:addDays(date,rem)}:{};
+  const NORATE={text:'المبلغ بالليرة وما في سعر صرف مسجّل لنحوّلو. سجّل سعر الصرف أول من صفحة سعر الصرف.',acts:[{label:'افتح سعر الصرف',fn:'rates'}],topic:'cmd'};
+  if(mt){
+   const tot=mt.every(i=>!i.price)&&mo?mo:null,L=[];
+   for(const it of mt){const pr=it.price||(tot?{amount:tot.amount/mt.length,cur:tot.cur}:null);
+    if(!pr){L.push({it,usd:0,note:'',show:'بدون مبلغ'});continue}
+    if(pr.cur==='USD'){L.push({it,usd:pr.amount,note:'',show:usd(pr.amount)});continue}
+    const r=rateOn(date);if(!(r>0))return NORATE;const c=Math.round(pr.amount/r*100)/100;
+    L.push({it,usd:c,note:`المبلغ الأصلي ${pr.amount.toLocaleString('en-US')} ل.س بسعر صرف ${r.toLocaleString('en-US')}`,show:`${Math.round(pr.amount*100)/100} ل.س (= ${usd(c)})`})}
+   const KL2={'شراء نقدي':'نقدي','شراء دين':'دين'},kinds2=pk==='cash'?['شراء نقدي']:pk==='debt'?['شراء دين']:['شراء نقدي',...(ph?['شراء دين']:[])];
+   if(pk==='debt'&&!ph)return{text:'الشراء بالدين لازم له اسم صيدلية. مثال: «… بالدين من صيدلية احمد رجب».',acts:[],topic:'cmd'};
+   const mkR=(l,kind)=>({date,kind,tag:a.tag,name:l.it.name,costUSD:l.usd,...(ph?{pharmacy:ph}:{}),...(doc.v?{doctor:doc.v}:{}),...(l.note?{notes:l.note}:{}),...remF});
+   const rows2=[['الحيوان',a.tag],...L.map((l,i)=>['العلاج '+(i+1),l.it.name+' — '+l.show]),['الدفع',pk?KL2[kinds2[0]]:'ما ذكرت (نقدي أو دين؟)'],['الصيدلية',ph||'—'],['بيد',doc.v||'—'],['التنبيه',remRow],['التاريخ',fmtD(date)]];
+   if(tot)rows2.push(['ملاحظة','المبلغ الإجمالي انقسم بالتساوي على العلاجات']);
+   const done2=k=>`انسجل ${L.length===2?'علاجين':L.length+' علاجات'} للحيوان ${a.tag} (${KL2[k]}): ${L.map(l=>l.it.name).join('، ')}.`;
+   return{text:`تأكيد تسجيل ${L.length===2?'علاجين':L.length+' علاجات'} للحيوان ${a.tag}`,card:{title:'تأكيد تسجيل علاجات',rows:rows2},acts:[...kinds2.map(k=>({label:kinds2.length>1?'تأكيد وحفظ ('+KL2[k]+')':'تأكيد وحفظ',cmd:{store:'treatments',recs:L.map(l=>mkR(l,k)),done:done2(k)}})),{label:'إلغاء',cancel:true}],topic:'cmd'}}
+  const name=treatName(q2,{pay:mo,doc:doc.phrase,phName:ph,refs:[a.tag,String(noOf(a))]});
   if(!name)return{text:'شو اسم العلاج؟ مثال: «عجل '+a.tag+' أخذ إبرة التهاب نقدي».',acts:[],topic:'cmd'};
   let cost=0,note='',amt='بدون مبلغ (بتقدر تعدّلو من صفحة العلاجات)';
   if(mo){if(mo.cur==='USD'){cost=mo.amount;amt=usd(cost)}else{const r=rateOn(date);if(!(r>0))return{text:'المبلغ بالليرة وما في سعر صرف مسجّل لنحوّلو. سجّل سعر الصرف أول من صفحة سعر الصرف.',acts:[{label:'افتح سعر الصرف',fn:'rates'}],topic:'cmd'};
    cost=Math.round(mo.amount/r*100)/100;note=`المبلغ الأصلي ${mo.amount.toLocaleString('en-US')} ل.س بسعر صرف ${r.toLocaleString('en-US')}`;amt=`${mo.amount.toLocaleString('en-US')} ل.س (= ${usd(cost)} بسعر ${r.toLocaleString('en-US')})`}}
-  const mk=kind=>({date,kind,tag:a.tag,name,costUSD:cost,...(ph?{pharmacy:ph}:{}),...(doc.v?{doctor:doc.v}:{}),...(note?{notes:note}:{})});
+  const mk=kind=>({date,kind,tag:a.tag,name,costUSD:cost,...(ph?{pharmacy:ph}:{}),...(doc.v?{doctor:doc.v}:{}),...(note?{notes:note}:{}),...remF});
   const KL={'شراء نقدي':'نقدي','شراء دين':'دين'},kinds=pk==='cash'?['شراء نقدي']:pk==='debt'?['شراء دين']:['شراء نقدي',...(ph?['شراء دين']:[])];
   if(pk==='debt'&&!ph)return{text:'الشراء بالدين لازم له اسم صيدلية. مثال: «… بالدين من صيدلية احمد رجب».',acts:[],topic:'cmd'};
-  const rows=[['الحيوان',a.tag],['العلاج',name],['الدفع',pk?KL[kinds[0]]:'ما ذكرت (نقدي أو دين؟)'],['المبلغ',amt],['الصيدلية',ph||'—'],['بيد',doc.v||'—'],['التاريخ',fmtD(date)]];
+  const rows=[['الحيوان',a.tag],['العلاج',name],['الدفع',pk?KL[kinds[0]]:'ما ذكرت (نقدي أو دين؟)'],['المبلغ',amt],['الصيدلية',ph||'—'],['بيد',doc.v||'—'],['التنبيه',remRow],['التاريخ',fmtD(date)]];
   const done=k=>`انسجل العلاج «${name}» للحيوان ${a.tag} (${KL[k]}${cost?' '+usd(cost):''}).`;
   return{text:`تأكيد تسجيل علاج «${name}» للحيوان ${a.tag}`,card:{title:'تأكيد تسجيل علاج',rows},acts:[...kinds.map(k=>({label:kinds.length>1?'تأكيد وحفظ ('+KL[k]+')':'تأكيد وحفظ',cmd:{store:'treatments',rec:mk(k),done:done(k)}})),{label:'إلغاء',cancel:true}],topic:'cmd'}}
  return null}
