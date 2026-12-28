@@ -356,7 +356,7 @@ function parseCommand(q,n,T,A){
   if(!hit.length)return{text:'ما لقيت الحيوان يلي قصدتو. اكتب مثلاً: «عجل A11 أخذ إبرة فيتامين نقدي بمبلغ 20 ألف».',acts:[],topic:'cmd'};
   if((sing.length||hit.length)>1&&new Set((sing.length?sing:hit).map(a=>a.tag)).size>1)return{text:'لقيت أكتر من حيوان بهالرقم ('+(sing.length?sing:hit).map(a=>a.tag).join('، ')+')، اكتب الوسم كامل مثل '+(sing[0]||hit[0]).tag+'.',acts:[],topic:'cmd'};
   const a=sing[0]||hit[0],skip=new Set([String(noOf(a)),...(String(a.tag).match(/\d+/g)||[])]),date=today(),q2=noRemind(q),mo=money(q2,skip),pk=payKind(T);
-  const ph=nameFrom(q,Object.keys(pharmData()),norm,'ph').v,doc=doctorOf(q,ST.farmName||'أنا',A(kw('عطيت|عطيته|اعطيته|ضربت|ضربته|ضربناه|عطينا|ضربنا')));
+  const ph=nameFrom(q,Object.keys(pharmData()),norm,'ph').v,doc=doctorOf(q2,ST.farmName||'أنا',A(kw('عطيت|عطيته|اعطيته|ضربت|ضربته|ضربناه|عطينا|ضربنا')));
   const rem=remindOf(q),mt=multiTreat(q),remRow=rem?'بعد '+rem+' يوم':'—',remF=rem?{remindDays:rem,nextDue:addDays(date,rem)}:{};
   const NORATE={text:'المبلغ بالليرة وما في سعر صرف مسجّل لنحوّلو. سجّل سعر الصرف أول من صفحة سعر الصرف.',acts:[{label:'افتح سعر الصرف',fn:'rates'}],topic:'cmd'};
   if(mt){
@@ -369,7 +369,7 @@ function parseCommand(q,n,T,A){
    const KL2={'شراء نقدي':'نقدي','شراء دين':'دين'},kinds2=pk==='cash'?['شراء نقدي']:pk==='debt'?['شراء دين']:['شراء نقدي',...(ph?['شراء دين']:[])];
    if(pk==='debt'&&!ph)return{text:'الشراء بالدين لازم له اسم صيدلية. مثال: «… بالدين من صيدلية احمد رجب».',acts:[],topic:'cmd'};
    const mkR=(l,kind)=>({date,kind,tag:a.tag,name:l.it.name,costUSD:l.usd,...(ph?{pharmacy:ph}:{}),...(doc.v?{doctor:doc.v}:{}),...(l.note?{notes:l.note}:{}),...remF});
-   const rows2=[['الحيوان',a.tag],...L.map((l,i)=>['العلاج '+(i+1),l.it.name+' — '+l.show]),['الدفع',pk?KL2[kinds2[0]]:'ما ذكرت (نقدي أو دين؟)'],['الصيدلية',ph||'—'],['بيد',doc.v||'—'],['التنبيه',remRow],['التاريخ',fmtD(date)]];
+   const rows2=[['الحيوان',a.tag],...L.map((l,i)=>['العلاج '+(i+1),l.it.name+' — '+l.show]),['الدفع',pk?KL2[kinds2[0]]:kinds2.length===1?'نقدي (افتراضي، ما ذكرت دين)':'ما ذكرت (نقدي أو دين؟)'],['الصيدلية',ph||'—'],['بيد',doc.v||'—'],['التنبيه',remRow],['التاريخ',fmtD(date)]];
    if(tot)rows2.push(['ملاحظة','المبلغ الإجمالي انقسم بالتساوي على العلاجات']);
    const done2=k=>`انسجل ${L.length===2?'علاجين':L.length+' علاجات'} للحيوان ${a.tag} (${KL2[k]}): ${L.map(l=>l.it.name).join('، ')}.`;
    return{text:`تأكيد تسجيل ${L.length===2?'علاجين':L.length+' علاجات'} للحيوان ${a.tag}`,card:{title:'تأكيد تسجيل علاجات',rows:rows2},acts:[...kinds2.map(k=>({label:kinds2.length>1?'تأكيد وحفظ ('+KL2[k]+')':'تأكيد وحفظ',cmd:{store:'treatments',recs:L.map(l=>mkR(l,k)),done:done2(k)}})),{label:'إلغاء',cancel:true}],topic:'cmd'}}
@@ -381,7 +381,8 @@ function parseCommand(q,n,T,A){
   const mk=kind=>({date,kind,tag:a.tag,name,costUSD:cost,...(ph?{pharmacy:ph}:{}),...(doc.v?{doctor:doc.v}:{}),...(note?{notes:note}:{}),...remF});
   const KL={'شراء نقدي':'نقدي','شراء دين':'دين'},kinds=pk==='cash'?['شراء نقدي']:pk==='debt'?['شراء دين']:['شراء نقدي',...(ph?['شراء دين']:[])];
   if(pk==='debt'&&!ph)return{text:'الشراء بالدين لازم له اسم صيدلية. مثال: «… بالدين من صيدلية احمد رجب».',acts:[],topic:'cmd'};
-  const rows=[['الحيوان',a.tag],['العلاج',name],['الدفع',pk?KL[kinds[0]]:'ما ذكرت (نقدي أو دين؟)'],['المبلغ',amt],['الصيدلية',ph||'—'],['بيد',doc.v||'—'],['التنبيه',remRow],['التاريخ',fmtD(date)]];
+  const rows=[['الحيوان',a.tag],['العلاج',name],['الدفع',pk?KL[kinds[0]]:kinds.length===1?'نقدي (افتراضي، ما ذكرت دين)':'ما ذكرت (نقدي أو دين؟)'],['المبلغ',amt],['الصيدلية',ph||'—'],['بيد',doc.v||'—'],['التنبيه',remRow],['التاريخ',fmtD(date)]];
+  if(mo&&mo.cur!=='USD'&&mo.amount<50)rows.push(['تنبيه','المبلغ صغير جداً بالليرة. إذا قصدك دولار قول «دولار» أو اكتب $.']);
   const done=k=>`انسجل العلاج «${name}» للحيوان ${a.tag} (${KL[k]}${cost?' '+usd(cost):''}).`;
   return{text:`تأكيد تسجيل علاج «${name}» للحيوان ${a.tag}`,card:{title:'تأكيد تسجيل علاج',rows},acts:[...kinds.map(k=>({label:kinds.length>1?'تأكيد وحفظ ('+KL[k]+')':'تأكيد وحفظ',cmd:{store:'treatments',rec:mk(k),done:done(k)}})),{label:'إلغاء',cancel:true}],topic:'cmd'}}
  return null}
@@ -400,7 +401,11 @@ export function suggestions(){
 
 const NOTFOUND=(n)=>`ما لقيت ${n.length?'«'+n.join(' ')+'» ':'شي بهالسؤال '}مسجّل بالتطبيق (بحثت بالحيوانات والموردين والصيدليات والعلاجات والعمال والسجلات). إذا هي معلومة من خارج التطبيق فهي مو موجودة فيه، وإذا هي من مزرعتك فيمكن لسا ما انسجلت.`;
 
+/* الصوت بيكتب حرف الوسم بالعربي: «سي 414» ← c414، بس إذا في حيوان بهالوسم فعلاً (حتى ما نخرّب «فيتامين سي» أو الأرقام التانية) */
+const LET={'ايه':'a','إيه':'a','بي':'b','سي':'c','دي':'d','اي':'e','إي':'e','اف':'f','إف':'f','جي':'g'};
+function letterFix(q){return String(q).replace(/(^|\s)(ايه|إيه|بي|سي|دي|اي|إي|اف|إف|جي)\s*([0-9٠-٩]{1,4})(?=\s|$)/g,(m,sp,l,d)=>{const dg=d.replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)),tag=LET[l]+dg;return D.animals.some(a=>String(a.tag).toLowerCase()===tag)?sp+tag:m})}
 export function ask(q,ctx){
+ q=letterFix(q);
  const out=r=>{if(r&&r.detail&&!r.acts.some(a=>a.say))r.acts=[...r.acts,{label:'التفاصيل',say:r.detail}];return r};
  const n=norm(q);if(!n)return help();
  const T=n.split(' ').map(stem),N=' '+T.join(' ')+' ';
