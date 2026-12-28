@@ -219,7 +219,7 @@ function findAnimals(n,T,N){
   if(/^[a-z]\d+$/.test(tok)){D.animals.forEach(a=>{if(String(a.tag).toLowerCase()===tok&&!hit.includes(a))hit.push(a)});return}
   const i=T.indexOf(tok),ref=[T[i-2],T[i-1],T[i+1]].some(w=>w&&REFW.some(k=>tokHit(w,k)));
   if(!(ref||T.length<=2))return;
-  D.animals.forEach(a=>{if((String(a.tag).toLowerCase()===tok||noOf(a)===+tok)&&!hit.includes(a))hit.push(a)})});
+  D.animals.forEach(a=>{if((String(a.tag).toLowerCase()===tok||noOf(a)===+tok||String(a.tag).replace(/\D/g,'')===tok)&&!hit.includes(a))hit.push(a)})});
  return hit.sort((a,b)=>isSold(a)-isSold(b))}
 function animalAns(hit,A,auto){
  if(hit.length>1)return{text:`لقيت ${hit.length} حيوانات بهالرقم، اختار واحد:`,acts:hit.slice(0,6).map(a=>({label:a.tag+' — '+(PL[purposeOf(a)]||''),animal:a.tag})),topic:'animal'};
@@ -373,7 +373,7 @@ function parseCommand(q,n,T,A){
    if(tot)rows2.push(['ملاحظة','المبلغ الإجمالي انقسم بالتساوي على العلاجات']);
    const done2=k=>`انسجل ${L.length===2?'علاجين':L.length+' علاجات'} للحيوان ${a.tag} (${KL2[k]}): ${L.map(l=>l.it.name).join('، ')}.`;
    return{text:`تأكيد تسجيل ${L.length===2?'علاجين':L.length+' علاجات'} للحيوان ${a.tag}`,card:{title:'تأكيد تسجيل علاجات',rows:rows2},acts:[...kinds2.map(k=>({label:kinds2.length>1?'تأكيد وحفظ ('+KL2[k]+')':'تأكيد وحفظ',cmd:{store:'treatments',recs:L.map(l=>mkR(l,k)),done:done2(k)}})),{label:'إلغاء',cancel:true}],topic:'cmd'}}
-  const name=treatName(q2,{pay:mo,doc:doc.phrase,phName:ph,refs:[a.tag,String(noOf(a))]});
+  const name=treatName(q2,{pay:mo,doc:doc.phrase,phName:ph,refs:[a.tag,String(noOf(a)),String(a.tag).replace(/\D/g,'')]});
   if(!name)return{text:'شو اسم العلاج؟ مثال: «عجل '+a.tag+' أخذ إبرة التهاب نقدي».',acts:[],topic:'cmd'};
   let cost=0,note='',amt='بدون مبلغ (بتقدر تعدّلو من صفحة العلاجات)';
   if(mo){if(mo.cur==='USD'){cost=mo.amount;amt=usd(cost)}else{const r=rateOn(date);if(!(r>0))return{text:'المبلغ بالليرة وما في سعر صرف مسجّل لنحوّلو. سجّل سعر الصرف أول من صفحة سعر الصرف.',acts:[{label:'افتح سعر الصرف',fn:'rates'}],topic:'cmd'};
