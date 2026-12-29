@@ -13,9 +13,10 @@ import {GUIDES} from './guides.js';
 import {animalProfit,sectionCurrent} from './market.js';
 import {feedOf} from './mixes.js';
 import {profitReport} from './profit.js';
-import {stockAlerts} from './stock.js';
+import {availableOn,stockAlerts,stockSummary} from './stock.js';
+import {FARM_SRC} from './srcconst.js';
 import {curRate,rateInfo,rateOn} from './rates.js';
-import {doctorOf,money,multiTreat,nameFrom,payKind,noRemind,remindOf,treatName,workerOf} from './acmd.js';
+import {doctorOf,money,multiTreat,nameFrom,payKind,noRemind,remindOf,splitTreat,stockUse,treatName,workerOf} from './acmd.js';
 
 export const norm=s=>String(s||'').toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,'')
  .replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
@@ -48,7 +49,7 @@ const ABOVE=kw('فوق|اكتر|اكثر|اعلي|اكبر|زيد|تجاوز|ي�
 const BELOW=kw('تحت|اقل|اصغر|دون|ينقص');
 const REC=kw('سجل|سجلي|اضف|ضيف|دخل|دخلي');
 const SAYR=kw('صار|صارت|صارو|بقي|وصل');
-const GAVE=kw('اخد|اخذ|اخذت|اخذو|اخدت|عطيت|عطيته|عطيتو|اعطيته|عطينا|ضربنا|ضربته|ضربناه');
+const GAVE=kw('اخد|اخذ|اخذت|اخذو|اخدت|عطيت|عطيته|عطيتو|اعطيته|عطينا|ضربنا|ضربته|ضربناه|اعطيت|اعطينا|اعطيناه|ضربت');
 const SYPQ=kw('ليره|سوري|بالليره|بالسوري|حسب سعر|بسعر|سعر اليوم|اخر سعر|سعر يوم');
 const STOP=new Set(kw('شو|ايش|كيف|ليش|هل|في|من|الي|الى|علي|على|عن|مع|لما|اذا|يعني|بدي|عندي|انا|هاد|هاي|هيك|كم|وين|متي|ممكن|بس|لازم|يصير|صار|اعمل|اسوي|شلون|عجلي|هو|هي|ما|مو|عم|لي|مني|منو|كان|كانت|قديش|اديش|ادش'));
 
@@ -349,7 +350,7 @@ function parseCommand(q,n,T,A){
   if(!w)return{text:'ما فهمت الوزن. مثال: «سجل وزن 425 للعجل '+(noOf(a)??a.tag)+'».',acts:[],topic:'cmd'};
   const lw=lastW(a),rec={tag:a.tag,date:today(),weight:+w},odd=lw&&Math.abs(+w-lw.w)>lw.w*0.2;
   return{text:`تأكيد: تسجيل وزن ${w} كغ للحيوان ${a.tag} بتاريخ ${fmtD(today())}؟${lw?`\n(آخر وزن ${lw.w} كغ بتاريخ ${fmtD(lw.date)})`:''}${odd?'\nانتبه: الفرق كبير عن آخر وزن، تأكد من الرقم.':''}`,acts:[{label:'تأكيد وحفظ',cmd:{store:'weights',rec,done:`انسجل وزن ${w} كغ للحيوان ${a.tag}.`}},{label:'إلغاء',cancel:true}],topic:'cmd'}}
- const treatW=A(kw('جرعه|علاج|لقاح|ابره|ابر|حقنه|مضاد|فيتامين|دواء|تطعيم'));
+ const treatW=A(kw('جرعه|علاج|لقاح|ابره|ابر|حقنه|مضاد|فيتامين|دواء|دوا|تطعيم'));
  if(A(REC)&&A(kw('دفعه|دفعت|سددت|تسديد|سداد'))&&!isAdv)return payCmd(q,T,A);
  if(treatW&&(A(REC)||(isGave&&!A(kw('شو|ايش|كم|مين|هل|متي|وين'))))){
   const hit=findAnimals(n,T,N0(T)),sing=hit.filter(a=>!isSold(a));
@@ -359,6 +360,27 @@ function parseCommand(q,n,T,A){
   const ph=nameFrom(q,Object.keys(pharmData()),norm,'ph').v,doc=doctorOf(q2,ST.farmName||'أنا',A(kw('عطيت|عطيته|اعطيته|ضربت|ضربته|ضربناه|عطينا|ضربنا')));
   const rem=remindOf(q),mt=multiTreat(q),remRow=rem?'بعد '+rem+' يوم':'—',remF=rem?{remindDays:rem,nextDue:addDays(date,rem)}:{};
   const NORATE={text:'المبلغ بالليرة وما في سعر صرف مسجّل لنحوّلو. سجّل سعر الصرف أول من صفحة سعر الصرف.',acts:[{label:'افتح سعر الصرف',fn:'rates'}],topic:'cmd'};
+  const sg=splitTreat(q),su0=sg?null:stockUse(q,stockSummary());
+  if(su0){if(su0.err)return STKERR();if(!(su0.qty>0))return STKQTY(su0,a.tag);
+   const sr=stockRec(su0,a,date,doc,remF),rows0=[['الحيوان',a.tag],['العلاج',su0.item],['المصدر','من مخزون المزرعة (بينخصم من الرصيد)'],['الكمية للرأس',su0.qty+' '+sr.u],['الكلفة',sr.c?usd(sr.c)+' (من متوسط سعر الشراء)':'بدون كلفة، ما في سعر شراء مسجّل بالمخزون'],['الرصيد قبل',sr.av+' '+sr.u],['بيد',doc.v||'—'],['التنبيه',remRow],['التاريخ',fmtD(date)]];
+   if(sr.neg)rows0.push(['تنبيه','الكمية أكبر من المتوفر: الرصيد بيصير سالب وبيطلع تنبيه «يرجى تزويد الصيدلية».']);
+   return{text:`تأكيد تسجيل علاج «${su0.item}» من المخزون للحيوان ${a.tag}`,card:{title:'تأكيد علاج من المخزون',rows:rows0},acts:[{label:'تأكيد وحفظ',cmd:{store:'treatments',rec:sr.rec,done:`انسجل العلاج «${su0.item}» (${su0.qty} ${sr.u}) للحيوان ${a.tag} وانخصم من المخزون.`}},{label:'إلغاء',cancel:true}],topic:'cmd'}}
+  if(sg){
+   /* كل علاج بتفاصيلو: سعرو، بيد مين، نقدي/دين، تنبيهو */
+   const refs=[a.tag,String(noOf(a)),String(a.tag).replace(/\D/g,'')],fp=A(kw('عطيت|عطيته|اعطيته|ضربت|ضربته|ضربناه|عطينا|ضربنا')),phNames=Object.keys(pharmData()),R=[];
+   for(let i=0;i<sg.length;i++){
+    const s=sg[i],s2=noRemind(s).replace(/\$/g,' $ ').replace(/(?:^|\s)(?:ابرتين|حقنتين|جرعتين|لقاحين|تطعيمين|علاجين)(?=\s|$)/g,' ').replace(/\s+/g,' ').trim(),sT=norm(s).split(' ').map(stem),m=money(s2,skip),k=payKind(sT),p=nameFrom(s,phNames,norm,'ph').v,d=doctorOf(s2,ST.farmName||'أنا',fp),rd=remindOf(s),su=stockUse(s,stockSummary());
+    if(su){if(su.err)return STKERR();if(!(su.qty>0))return STKQTY(su,a.tag);const sr=stockRec(su,a,date,d,rd?{remindDays:rd,nextDue:addDays(date,rd)}:{});R.push(sr);continue}
+    const nm=treatName(s2,{pay:m,doc:d.phrase,phName:p,refs});
+    if(!nm)return{text:'ما فهمت اسم العلاج رقم '+(i+1)+'. اكتب اسمو بعد كلمة جرعة أو ابرة، مثلاً: «جرعة فيتامين بسعر 0.5$».',acts:[],topic:'cmd'};
+    if(k==='debt'&&!p)return{text:'العلاج «'+nm+'» بالدين، والدين لازم له اسم صيدلية. مثال: «… بالدين من صيدلية احمد رجب».',acts:[],topic:'cmd'};
+    let c=0,note='',show='بدون مبلغ';
+    if(m){if(m.cur==='USD'){c=m.amount;show=usd(c)}else{const r=rateOn(date);if(!(r>0))return NORATE;c=Math.round(m.amount/r*100)/100;note=`المبلغ الأصلي ${m.amount.toLocaleString('en-US')} ل.س بسعر صرف ${r.toLocaleString('en-US')}`;show=`${Math.round(m.amount*100)/100} ل.س (= ${usd(c)})`}}
+    const kind=k==='debt'?'شراء دين':'شراء نقدي',remf=rd?{remindDays:rd,nextDue:addDays(date,rd)}:{};
+    R.push({rec:{date,kind,tag:a.tag,name:nm,costUSD:c,...(p?{pharmacy:p}:{}),...(d.v?{doctor:d.v}:{}),...(note?{notes:note}:{}),...remf},show,line:[k==='debt'?'دين':k==='cash'?'نقدي':'نقدي (افتراضي)',p?'صيدلية '+p:'',d.v?'بيد '+d.v:'',rd?'تنبيه بعد '+rd+' يوم':''].filter(Boolean).join(' · ')})}
+   const rowsS=[['الحيوان',a.tag]];R.forEach((x,i)=>{rowsS.push(['العلاج '+(i+1),x.rec.name+' — '+x.show]);rowsS.push(['تفاصيل '+(i+1),x.line])});rowsS.push(['التاريخ',fmtD(date)]);
+   const cnt=R.length===2?'علاجين':R.length+' علاجات';
+   return{text:`تأكيد تسجيل ${cnt} للحيوان ${a.tag}`,card:{title:'تأكيد تسجيل علاجات',rows:rowsS},acts:[{label:'تأكيد وحفظ',cmd:{store:'treatments',recs:R.map(x=>x.rec),done:`انسجل ${cnt} للحيوان ${a.tag}: ${R.map(x=>x.rec.name).join('، ')}.`}},{label:'إلغاء',cancel:true}],topic:'cmd'}}
   if(mt){
    const tot=mt.every(i=>!i.price)&&mo?mo:null,L=[];
    for(const it of mt){const pr=it.price||(tot?{amount:tot.amount/mt.length,cur:tot.cur}:null);
@@ -386,6 +408,12 @@ function parseCommand(q,n,T,A){
   const done=k=>`انسجل العلاج «${name}» للحيوان ${a.tag} (${KL[k]}${cost?' '+usd(cost):''}).`;
   return{text:`تأكيد تسجيل علاج «${name}» للحيوان ${a.tag}`,card:{title:'تأكيد تسجيل علاج',rows},acts:[...kinds.map(k=>({label:kinds.length>1?'تأكيد وحفظ ('+KL[k]+')':'تأكيد وحفظ',cmd:{store:'treatments',rec:mk(k),done:done(k)}})),{label:'إلغاء',cancel:true}],topic:'cmd'}}
  return null}
+const STKERR=()=>{const l=stockSummary().map(x=>x.item);return{text:l.length?'ما لقيت هالدوا بمخزون المزرعة. الموجود: '+l.join('، ')+'.\nاكتب اسمو متل ما هو بالمخزون، مثال: «اعطيت العجل C313 5 مل من '+l[0]+' من المخزون».':'مخزون المزرعة فاضي. سجّل «وارد» بالمخزون أول، أو اكتب العلاج بدون «من المخزون» ليتسجل «من برّا».',acts:[{label:'افتح المخزون',tab:'stock'}],topic:'cmd'}};
+const STKQTY=(su,tag)=>({text:'كم الكمية للرأس الواحد من «'+su.item+'»؟ مثال: «اعطيت العجل '+tag+' 5 '+(su.unit&&/غ|جرام|غرام/.test(su.unit)?'غ':'مل')+' من '+su.item+' من المخزون».',acts:[],topic:'cmd'});
+const stockRec=(su,a,date,doc,remf)=>{const sm=stockSummary().find(x=>x.item===su.item),av=availableOn(su.item,date),r2=x=>Math.round(x*100)/100,c=Math.round(su.qty*(sm?sm.avg:0)*1e4)/1e4,u=su.unit||'',neg=su.qty>av+1e-9;
+ return{rec:{date,kind:FARM_SRC,src:FARM_SRC,tag:a.tag,name:su.item,stkItem:su.item,qty:su.qty,costUSD:c,...(doc&&doc.v?{doctor:doc.v}:{}),...remf},c,u,av:r2(av),neg,
+  show:su.qty+' '+u+' من المخزون ('+(c?usd(c):'بدون كلفة، ما في سعر شراء مسجّل')+')',
+  line:'من مخزون المزرعة'+(doc&&doc.v?' · بيد '+doc.v:'')+(remf.remindDays?' · تنبيه بعد '+remf.remindDays+' يوم':'')+(neg?' · ⚠️ المتوفر '+r2(av)+' فقط، الرصيد بيصير سالب':'')}};
 const N0=T=>' '+T.join(' ')+' ';
 
 /* أسئلة جاهزة حسب حالة المزرعة الفعلية */

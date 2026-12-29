@@ -307,3 +307,5 @@ dialog.full .as-log{flex:1 1 auto;max-height:none;min-height:0}
 /* العلاجات: اختيار الحيوانات حسب القسم (2.55) */
 .mgr{border:1px solid var(--line);border-radius:12px;padding:6px 10px;margin:6px 0;background:var(--card,#fff)}
 .mgh{display:flex;align-items:center;justify-content:space-between;gap:8px}.mgr .mtl{max-height:30vh;overflow:auto;margin-top:6px}.mgr .mtl[hidden]{display:none}
+
+.alert.bad{outline:2px solid #c0392b;background:#ffecec;animation:badp 1.8s ease-in-out infinite}

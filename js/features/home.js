@@ -17,6 +17,7 @@ import {openProfit} from './profit.js';
 import {integrityChecks} from '../domain/integrity.js';
 import {goToIssue,openIssues} from './issues.js';
 import {stockAlerts} from '../domain/stock.js';
+import {equipAlerts} from '../domain/equip.js';
 import {openFetchRate,openRates} from './rates.js';
 import {openHelp} from './settings.js';
 import {receivables} from '../domain/sales.js';
@@ -49,7 +50,7 @@ export function home(){
  const lateCard=ODL.length?`<div class="alert" data-go="alerts">${ic('alert',26)}<div><b>${ODL.length} جرعة / دواء متأخر عن موعده</b><small>التفاصيل</small></div></div>`:'';
  const fn=S.farmName||'',farmT=fn?(/^مزرعة/.test(fn)?fn:'مزرعة '+fn):'مزرعتي',
  sbar=`<section class="sbar"><div class="sb-t">${esc(farmT)}</div><div class="sb-box" role="search"><button type="button" class="sb-i" data-sb="plus" aria-label="إضافة سريعة">${ic('plus',22)}</button><button type="button" class="sb-ph" data-sb="open">اسأل هنا ما تريد عن مزرعتك…</button><button type="button" class="sb-i" data-sb="mic" aria-label="سؤال بالصوت">${ic('mic',22)}</button><button type="button" class="sb-i" data-sb="cam" aria-label="مسح باركود">${ic('camera',22)}</button></div></section>`;
- $('#view').innerHTML=`<h2>لوحة القيادة</h2>${sbar}${hero}<div class="toprow">${scanBtn}${rateCard}</div>${lateCard}${profitCard}${gainCard}${rpCard}${issueCard}${recvCard}${stockAlerts().length?`<div class="alert" data-go="stock">${ic('flask',26)}<div><b>${stockAlerts().length} تنبيه مخزون أدوية (نقص / انتهاء)</b><small>التفاصيل</small></div></div>`:''}${BR.length?`<div class="alert" data-go="alerts">${ic('heart',26)}<div><b>${BR.length} تنبيه تكاثر (فحص حمل / ولادة)</b><small>التفاصيل</small></div></div>`:''}
+ $('#view').innerHTML=`<h2>لوحة القيادة</h2>${sbar}${hero}<div class="toprow">${scanBtn}${rateCard}</div>${lateCard}${profitCard}${gainCard}${rpCard}${issueCard}${recvCard}${stockAlerts().length?`<div class="alert ${stockAlerts().some(s=>s.neg)?'bad':''}" data-go="stock">${ic('flask',26)}<div><b>${stockAlerts().length} تنبيه مخزون أدوية (نقص / انتهاء)${stockAlerts().some(s=>s.neg)?' — في دوا رصيده سالب، زوّد الصيدلية':''}</b><small>التفاصيل</small></div></div>`:''}${equipAlerts().length?`<div class="alert" data-go="equip">${ic('building',26)}<div><b>${equipAlerts().length} تنبيه معدات وآليات (عطل مفتوح / صيانة مستحقة)</b><small>التفاصيل</small></div></div>`:''}${BR.length?`<div class="alert" data-go="alerts">${ic('heart',26)}<div><b>${BR.length} تنبيه تكاثر (فحص حمل / ولادة)</b><small>التفاصيل</small></div></div>`:''}
  <div class="sec">الحيوانات</div><div class="kgrid">
  ${K('animals','cow',X.inF.length,'في المزرعة')}${K('animals','check',X.sold.length,'المباعة','gold')}
  ${K('weights','trend',X.avgAdg===null?'—':sgn(X.avgAdg)+' كغ','زيادة عجول التسمين اليومية')}${K('profit','wallet',pfv,'صافي ربح المزرعة','gold')}</div>

@@ -3,7 +3,7 @@ import {resizePhoto} from '../services/images.js';
 import {ic} from './icons.js';
 import {openImage} from './dialog.js';
 import {$,toast} from './dom.js';
-export const ATT={feed:'صور فاتورة العلف',weights:'صور العجل ولوحة الميزان',treatments:'صور فاتورة الدواء'};
+export const ATT={feed:'صور فاتورة العلف',weights:'صور العجل ولوحة الميزان',treatments:'صور فاتورة الدواء',stock:'صور المنتج (العلبة / الفاتورة)',equip:'صور المعدّة',eqlog:'صور العطل / الصيانة'};
 const p2=n=>String(n).padStart(2,'0');
 export const fmtStamp=iso=>{const d=new Date(iso);return isNaN(d)?'':p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear()+' '+p2(d.getHours())+':'+p2(d.getMinutes())};
 export const attachHTML=title=>`<div class="att"><label class="lbl">${title} <small>(بتنحفظ مع تاريخ ووقت التصوير)</small></label><div class="attl" id="attl"></div><div class="phc"><label class="btn sm">${ic('camera',16)} تصوير<input type="file" accept="image/*" capture="environment" id="atc" hidden></label><label class="btn ghost sm">${ic('image',16)} من المعرض<input type="file" accept="image/*" id="atg" hidden></label></div></div>`;

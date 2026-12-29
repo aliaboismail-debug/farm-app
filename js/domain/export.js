@@ -25,6 +25,8 @@ export function exportSheets(){
   {name:'الصيدليات',rows:ph},
   {name:'مخزون الأدوية',rows:[['الصنف','الرصيد','الوحدة','حد أدنى','متوسط التكلفة $','قيمة المخزون $','أقرب انتهاء']].concat(stockSummary().map(x=>[x.item,rnd(x.qty),x.unit,x.min||'',rnd(x.avg),rnd(x.valueUSD),x.nextExp]))},
   {name:'حركات المخزون',rows:exportRows('stock')},
+  {name:'المعدات والآليات',rows:exportRows('equip')},
+  {name:'الصيانة والأعطال',rows:exportRows('eqlog')},
   {name:'العلف',rows:exportRows('feed')},
   {name:'الموردين',rows:sp},
   {name:'التلقيح',rows:exportRows('inseminations',[['الولادة المتوقعة',i=>calvingDue(i.date)]])},

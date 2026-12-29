@@ -4,7 +4,7 @@ import {ic} from '../ui/icons.js';
 import {tKind} from '../domain/accounts.js';
 import {byNo,isSold,lastW,nextNo,noOf,parseNo,withdrawInfo} from '../domain/animals.js';
 import {purposeOf,purposeFor} from '../domain/gain.js';
-import {ENT} from '../domain/entities.js';
+import {ENT,FARM_SRC} from '../domain/entities.js';
 import {addDays,esc,fmtD,num,syp,today,usd} from '../domain/format.js';
 import {curRate,rateInfo,rateOn} from '../domain/rates.js';
 import {modeOf,periodOf,MONEY_KINDS} from '../domain/workers.js';
@@ -18,13 +18,13 @@ import {openPhoto} from './photos.js';
 import {ATT,attachHTML,wireAttach} from '../ui/attach.js';
 import {estWeight,FORMULA_TOL} from '../domain/formula.js';
 import {openMix} from './mixes.js';
-import {availableOn,stockSummary} from '../domain/stock.js';
+import {availableOn,stockSummary,treatDeductId} from '../domain/stock.js';
 import {feedItems,feedPrice,rationPrice,stockEstimate} from '../domain/mixes.js';
 import {openQR} from './qr.js';
 import {openFeedPay,openPay} from './statements.js';
 export function openBulk(k){
  const E=ENT[k],ids=[...sel];if(!ids.length)return;
- const FL=E.fields.filter(f=>f.t!=='multi'&&f.k!=='docFee'&&f.k!=='stockBefore'&&!(k==='animals'&&(f.k==='tag'||f.k==='no'))).map(f=>{const g={...f,req:0};if(k==='treatments'&&f.k==='kind')g.o=f.o.filter(x=>x!=='دفعة على الحساب');if(k==='treatments'&&f.k==='remindDays')g.l='نبّهني بعد كم يوم؟ (اتركها فاضية = ما بتتغير). مثال: 2 للالتهاب، 90 للدمية';if(k==='treatments'&&f.k==='nextDue')g.l='أو حدّد تاريخ التنبيه (اتركه فاضي = ما بيتغير)';return g});
+ const FL=E.fields.filter(f=>f.t!=='multi'&&f.k!=='docFee'&&f.k!=='stockBefore'&&!(k==='animals'&&(f.k==='tag'||f.k==='no'))&&!(k==='treatments'&&['src','stkItem','qty'].includes(f.k))&&!(k==='stock'&&['cartons','perCarton','packSize'].includes(f.k))).map(f=>{const g={...f,req:0};if(k==='treatments'&&f.k==='kind')g.o=f.o.filter(x=>x!=='دفعة على الحساب');if(k==='treatments'&&f.k==='remindDays')g.l='نبّهني بعد كم يوم؟ (اتركها فاضية = ما بتتغير). مثال: 2 للالتهاب، 90 للدمية';if(k==='treatments'&&f.k==='nextDue')g.l='أو حدّد تاريخ التنبيه (اتركه فاضي = ما بيتغير)';return g});
  dlg().innerHTML=`<form class="dl" autocomplete="off"><h3>${ic('edit',22)} تعديل جماعي (${ids.length} ${esc(E.one)})</h3><div class="note">عبّي بس الخانات اللي بدك تغيّرها، وبتنطبق على كل المحدد. <b>الخانات الفاضية ما بتتغير.</b></div><div class="f2">${FL.map(f=>fieldHTML(f,'',k)).join('')}</div>${k==='treatments'?'<label class="chk" style="margin-top:10px"><input type="checkbox" id="roff"> '+ic('belloff',18)+' إلغاء التنبيه للعلاجات المحددة (بدون حذف السجل)</label>':''}
  <div class="acts stk"><button class="btn" type="submit">${ic('save',18)} تطبيق على ${ids.length}</button><button class="btn ghost" type="button" id="bc">إلغاء</button></div></form>`;
  const f=$('form',dlg());wireDt(f);$('#bc',dlg()).onclick=()=>dlg().close();
@@ -97,13 +97,33 @@ export function openForm(k,item,pre){
  const att=[...((item&&item.att)||[])];if(ATT[k])wireAttach(form,att,ATT[k]);
  if(k==='treatments'){const PER=[[/طباق/,90],[/دمي/,90],[/رباعي/,90],[/فيتامين/,30]];const nm=form.name,rd=form.remindDays;if(!item)nm.addEventListener('change',()=>{if(rd.value)return;const m=PER.find(p=>p[0].test(nm.value));if(m){rd.value=m[1];toast('اقترحت تنبيه بعد '+m[1]+' يوم (تقدر تعدّله أو تمسحه)')}});
   const ph=form.pharmacy;const fill=()=>{const r=D.treatments.filter(t=>(t.pharmacy||'').trim()===ph.value.trim()).pop();if(r){if(!form.pharmLoc.value)form.pharmLoc.value=r.pharmLoc||'';if(!form.pharmPhone.value)form.pharmPhone.value=r.pharmPhone||''}};ph.addEventListener('change',fill);ph.addEventListener('blur',fill)}
+
+ if(k==='treatments'){const fw=n=>form[n].closest('.f'),box=document.createElement('div');box.className='note';fw('qty').after(fullNote(box));
+  const r2=x=>Math.round(x*100)/100,heads=()=>TMX?Math.max(TMX.sel().length,1):1;
+  const up=()=>{const farm=form.src.value===FARM_SRC;['stkItem','qty'].forEach(n=>{fw(n).hidden=!farm});['kind','costUSD','pharmacy','pharmLoc','pharmPhone'].forEach(n=>{fw(n).hidden=farm});form.costUSD.required=!farm;box.hidden=!farm;if(!farm)return;
+   const it=form.stkItem.value,q=num(form.qty.value),sm=it?stockSummary().find(x=>x.item===it):null;
+   if(!it){box.innerHTML='اختر الدوا من مخزون المزرعة. إذا القائمة فاضية سجّل «وارد» أول من تبويب «مخزون».';return}
+   const av=availableOn(it,form.date.value||today(),item?treatDeductId(item):undefined),need=q*heads(),after=av-need,u=sm?esc(sm.unit||''):'';
+   let h='المتوفر بالمخزون: <b>'+r2(av)+' '+u+'</b>'+(sm&&sm.packSize>0?' (≈ '+r2(av/sm.packSize)+' عبوة × '+sm.packSize+')':'');
+   if(q>0){h+=' · المطلوب: <b>'+r2(need)+' '+u+'</b>'+(heads()>1?' ('+heads()+' رأس × '+r2(q)+')':'')+' · الباقي: <b>'+r2(after)+'</b>';
+    if(sm&&sm.avg>0)h+='<br>كلفة الرأس الواحد (من متوسط سعر الشراء): <b>'+usd(q*sm.avg)+'</b>';else h+='<br>ما في سعر شراء مسجّل لهالدوا بالمخزون، فالكلفة صفر. سجّل مبلغ بالوارد.';
+    if(after<-1e-9)h+='<br><b style="color:#c0392b">⚠️ الكمية ما بتكفي: الرصيد بيصير سالب. بتقدر تحفظ، بس زوّد الصيدلية بوارد جديد.</b>'}
+   box.innerHTML=h};
+  form.src.onchange=up;form.stkItem.onchange=()=>{if(!form.name.value&&form.stkItem.value){form.name.value=form.stkItem.value;form.name.dispatchEvent(new Event('change'))}up()};
+  form.qty.addEventListener('input',up);form.date.addEventListener('change',up);form.addEventListener('change',e=>{if(e.target.classList&&(e.target.classList.contains('mi')||e.target.dataset.g!==undefined))up()});up()}
  if(k==='wlog'){const lab=form.amount.closest('.f').querySelector('label,span,small');const vis=()=>{const kd=form.kind.value;form.frac.closest('.f').hidden=kd!=='يوم جزئي';const am=kd==='تأخير'||MONEY_KINDS.includes(kd);form.amount.closest('.f').hidden=!am;
    const t=kd==='تأخير'?'ساعات التأخير (1 = خصم 10% · 2 = 20% · 3 = 35% · 4+ = 50% من أجر اليوم)':kd==='تعديل الراتب'?'الراتب الجديد (ل.س) — من هذا التاريخ':'المبلغ (ل.س)';if(lab)lab.firstChild.textContent=t};form.kind.onchange=vis;vis()}
  if(k==='rations'){const box=document.createElement('div');box.className='note';form.price.closest('.f').after(fullNote(box));const up=()=>{const it=form.mix.value,d=form.date.value||today(),man=num(form.price.value),f=it?feedPrice(it,d):null,kg=num(form.kgPerDay.value);const pk=man>0?man:it?rationPrice({mix:it},d):0;box.innerHTML=it?(pk>0?'سعر الكغ <b>'+usd(pk)+'</b> '+(man>0?'(يدوي)':f?'(آخر تسجيل '+fmtD(f.date)+(f.supplier?' — '+esc(f.supplier):'')+')':'(من خلطة قديمة)')+(kg>0?' · كلفة الرأس باليوم <b>'+usd(pk*kg)+'</b>':''):'ما في سعر لهالمادة — سجّل شراءها بتبويب خلطات أو اكتب سعر يدوي'):'اختر العلف وبتشوف سعر الكغ هون'};form.mix.onchange=form.date.onchange=form.price.oninput=form.kgPerDay.oninput=up;up()}
  if(k==='stock'){const vis=()=>{const kd=form.kind.value,fw=n=>form[n].closest('.f')||form.querySelector('.dt[data-k='+n+']').closest('.f');
-   fw('costUSD').hidden=fw('expiry').hidden=kd!=='وارد';fw('tag').hidden=kd!=='صرف';fw('supplier').hidden=kd!=='وارد'};
+   fw('costUSD').hidden=fw('expiry').hidden=fw('cartons').hidden=fw('perCarton').hidden=fw('packSize').hidden=kd!=='وارد';const pkn=form.querySelector('#pkn');if(pkn)pkn.hidden=kd!=='وارد';fw('tag').hidden=kd!=='صرف';fw('supplier').hidden=kd!=='وارد'};
   const fill=()=>{const sm=stockSummary().find(x=>x.item===form.item.value.trim());if(sm){if(!form.unit.value)form.unit.value=sm.unit;if(!form.min.value&&sm.min)form.min.value=sm.min}};
-  form.kind.onchange=vis;form.item.onchange=fill;vis()}
+  form.kind.onchange=vis;form.item.onchange=fill;vis();
+  const pb=document.createElement('div');pb.className='note';pb.id='pkn';form.packSize.closest('.f').after(fullNote(pb));pb.hidden=form.kind.value!=='وارد';
+  const calc=()=>{const c=num(form.cartons.value)||1,pc=num(form.perCarton.value),ps=num(form.packSize.value),u=esc(form.unit.value||'');
+   if(pc>0&&ps>0){const tot=Math.round(c*pc*ps*1e4)/1e4;form.qty.value=tot;pb.innerHTML='= '+c*pc+' عبوة × '+ps+' '+u+' = <b>'+tot+' '+u+'</b>'}
+   else pb.innerHTML='عبّي عدد العبوات وسعة العبوة لتنحسب الكمية الإجمالية لحالها (أو اكتبها يدوي).'};
+  ['cartons','perCarton','packSize','unit'].forEach(n=>form[n].addEventListener('input',calc));if(item&&num(form.perCarton.value)>0)calc();else calc()}
+ if(k==='eqlog'){const sv=()=>{form.status.closest('.f').hidden=form.kind.value!=='عطل'};form.kind.onchange=sv;sv()}
  if(k==='animals'&&form.breed){const bn=form.breedNew;form.breed.onchange=()=>{bn.hidden=form.breed.value!=='__new';if(!bn.hidden)bn.focus()}}
  if(k==='workers'){if(item&&!item.offMode)form.offMode.value=modeOf(item);if(item&&!item.payPeriod)form.payPeriod.value=periodOf(item);
   const sync=src=>{if(src==='off'&&form.offMode.value==='مياومة')form.payPeriod.value='يومي';if(src==='per'&&form.payPeriod.value!=='يومي'&&form.offMode.value==='مياومة')form.offMode.value='مع عطلة'};
@@ -151,7 +171,16 @@ export function openForm(k,item,pre){
    n.usd=Math.round(num(n.amount)/rt*1e4)/1e4;n.rate=n.cur==='$'?'':rt}
   if(k==='feed'){if(n.kind==='شراء نقدي'||n.kind==='شراء دين'){if(n.stockBefore===''||n.stockBefore===undefined||isNaN(n.stockBefore))n.stockBefore=stockEstimate(n.item,n.date,o.id)}else delete n.stockBefore}
   let TM=null;
-  if(k==='treatments'&&TMX&&(n.kind||'شراء دين')!=='دفعة على الحساب'){const sl=TMX.sel();if(!sl.length){e.preventDefault();return toast('اختر حيوان واحد على الأقل (أو مجموعة)')}
+  if(k==='treatments'&&n.src!==FARM_SRC){n.stkItem='';n.qty=''}
+  if(k==='treatments'&&n.src===FARM_SRC){n.kind=FARM_SRC;
+   if(!n.stkItem){e.preventDefault();return toast('اختر الدوا من مخزون المزرعة')}
+   if(!(num(n.qty)>0)){e.preventDefault();return toast('اكتب الكمية المعطاة للرأس الواحد')}
+   const sl=TMX?TMX.sel():(n.tag?[n.tag]:[]);if(!sl.length){e.preventDefault();return toast('اختر حيوان واحد على الأقل')}
+   const sm=stockSummary().find(x=>x.item===n.stkItem),need=num(n.qty)*(TMX?sl.length:1),av=availableOn(n.stkItem,n.date,item?treatDeductId(item):undefined),r2=x=>Math.round(x*100)/100;
+   if(need>av+1e-9&&!confirm('المطلوب ('+r2(need)+') أكبر من المتوفر ('+r2(av)+') من «'+n.stkItem+'». الرصيد بيصير سالب وبيطلع تنبيه أحمر لحد ما تسجّل وارد. تكمل؟')){e.preventDefault();return}
+   n.name=n.name||n.stkItem;n.pharmacy=n.pharmLoc=n.pharmPhone='';n.costUSD=Math.round(num(n.qty)*(sm?sm.avg:0)*1e4)/1e4;
+   if(TMX){n.tag=sl[0];TM=sl}}
+  else if(k==='treatments'&&TMX&&(n.kind||'شراء دين')!=='دفعة على الحساب'){const sl=TMX.sel();if(!sl.length){e.preventDefault();return toast('اختر حيوان واحد على الأقل (أو مجموعة)')}
    if(!(num(n.costUSD)>0)){e.preventDefault();return toast('اكتب المبلغ')}
    n.costUSD=Math.round((TMX.mode()==='total'?num(n.costUSD)/sl.length:num(n.costUSD))*1e4)/1e4;n.tag=sl[0];TM=sl}
   if(MT){const sl=MT();if(!sl.length){e.preventDefault();return toast('اختر حيوان واحد على الأقل أو «الكل»')}n.tag=sl[0]}
@@ -165,6 +194,10 @@ export function openForm(k,item,pre){
    if(a&&a.buyDate&&n.date<a.buyDate){e.preventDefault();return toast('تاريخ الوزنة ('+fmtD(n.date)+') أقدم من تاريخ شراء الحيوان ('+fmtD(a.buyDate)+') — راجع اليوم والشهر')}
    if(n.date>today()&&!confirm('تاريخ الوزنة بالمستقبل. متأكد؟')){e.preventDefault();return}}
   if(k==='animals'&&n.breed==='__new'){n.breed=(form.breedNew.value||'').trim().replace(/\s+/g,' ');if(!n.breed){e.preventDefault();return toast('اكتب اسم السلالة الجديدة أو اختر من القائمة')}}
+  if(k==='equip'){if(!n.name){e.preventDefault();return toast('اكتب اسم المعدّة')}if(!n.cat){e.preventDefault();return toast('اختر التصنيف')}
+   if(D.equip.some(x=>x.name===n.name&&x.id!==o.id)){e.preventDefault();return toast('في معدّة بنفس الاسم — فرّق بينهم (مثلاً أضف رقم)')}
+   if(item&&o.name!==n.name)for(const r of D.eqlog.filter(x=>x.equip===o.name)){r.equip=n.name;await dbPut('eqlog',r)}}
+  if(k==='eqlog'){if(!n.equip){e.preventDefault();return toast('اختر المعدّة (سجّلها من «معدات» أول)')}if(n.kind!=='عطل')n.status=''}
   if(k==='workers'){if(!n.name){e.preventDefault();return toast('اكتب اسم العامل')}
    if(D.workers.some(x=>x.name===n.name&&x.id!==o.id)){e.preventDefault();return toast('في عامل بنفس الاسم — فرّق بينهم (مثلاً أضف حرف)')}
    if(!(num(n.salary)>0)){e.preventDefault();return toast('اكتب الراتب')}
@@ -175,6 +208,7 @@ export function openForm(k,item,pre){
    const wk=D.workers.find(x=>x.name===n.worker);if(wk&&n.date<wk.startDate&&n.kind!=='دفعة'){e.preventDefault();return toast('التاريخ أقدم من تاريخ بدء العامل ('+fmtD(wk.startDate)+')')}
    if(n.kind==='تأخير'||MONEY_KINDS.includes(n.kind)){if(!(num(n.amount)>0)){e.preventDefault();return toast(n.kind==='تأخير'?'اكتب ساعات التأخير':'اكتب المبلغ')}n.frac=''}
    else{n.amount='';if(n.kind==='يوم جزئي'){if(n.frac===''||n.frac===undefined){e.preventDefault();return toast('اختر الجزء اللي اشتغلو')}}else n.frac=''}}
+  if(k==='stock'){if(n.kind==='وارد'&&num(n.perCarton)>0&&num(n.packSize)>0)n.qty=Math.round((num(n.cartons)||1)*num(n.perCarton)*num(n.packSize)*1e4)/1e4;if(n.kind!=='وارد'){n.cartons=n.perCarton=n.packSize=''}}
   if(k==='stock'){const q=num(n.qty);if(n.kind==='جرد (تسوية)'?!(q>=0):!(q>0)){e.preventDefault();return toast(n.kind==='جرد (تسوية)'?'اكتب الكمية الفعلية الموجودة':'اكتب كمية أكبر من صفر')}
    if(n.kind!=='وارد'){n.costUSD='';n.expiry=''}if(n.kind!=='صرف')n.tag='';if(n.kind!=='وارد')n.supplier=n.supplier||'';
    if(n.kind==='صرف'||n.kind==='تلف / منتهي'){const av=availableOn(n.item,n.date,o.id);if(q>av+1e-9){e.preventDefault();return toast('المتوفر من «'+n.item+'» بهالتاريخ: '+(Math.round(av*100)/100)+' فقط. سجّل الوارد أو اعمل جرد أول')}}
@@ -205,5 +239,5 @@ export function openForm(k,item,pre){
    else await dbPut('treatments',{...fb,tag:'الكل',costUSD:fee})}
   let calfMsg='';if(k==='calvings'&&!item&&n.calfTag&&n.status!=='نافق'&&!D.animals.some(x=>x.tag===n.calfTag)){const ri=rateInfo(n.date);await dbPut('animals',{tag:n.calfTag,no:parseNo(n.calfTag)??nextNo(),type:n.sex==='أنثى'?'بكيرة':'عجل',buyDate:n.date,buyWeight:n.calfWeight||'',buyRate:ri?ri.rate:(num(S.rate)||''),notes:'مولود من '+n.tag});calfMsg=' وانضاف «'+n.calfTag+'» كحيوان جديد';D.animals=await dbAll('animals')}
   D[k]=await dbAll(k);if(k==='animals'){D.weights=await dbAll('weights');D.treatments=await dbAll('treatments')}toast('تم الحفظ'+calfMsg+(TM&&TM.length>1?' لـ '+TM.length+' رأس':''));render();if(k==='animals'&&!item){const na=D.animals.find(x=>x.tag===n.tag);if(na)setTimeout(()=>openQR(na,true),450)}};
- const del=$('#del',dlg());if(del)del.onclick=async()=>{if(k==='workers')for(const r of D.wlog.filter(x=>x.worker===o.name))await dbDel('wlog',r.id);await dbDel(k,o.id);D.wlog=await dbAll('wlog');D[k]=await dbAll(k);dlg().close();toast('تم الحذف');render()};
+ const del=$('#del',dlg());if(del)del.onclick=async()=>{if(k==='equip'){for(const r of D.eqlog.filter(x=>x.equip===o.name))await dbDel('eqlog',r.id);D.eqlog=await dbAll('eqlog')}if(k==='workers')for(const r of D.wlog.filter(x=>x.worker===o.name))await dbDel('wlog',r.id);await dbDel(k,o.id);D.wlog=await dbAll('wlog');D[k]=await dbAll(k);dlg().close();toast('تم الحذف');render()};
  showDlg()}
