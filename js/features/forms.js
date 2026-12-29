@@ -2,7 +2,7 @@
 import {dbAll,dbDel,dbPut} from '../data/db.js';
 import {ic} from '../ui/icons.js';
 import {tKind} from '../domain/accounts.js';
-import {byNo,isSold,lastW,nextNo,noOf,parseNo,withdrawInfo} from '../domain/animals.js';
+import {animalHistory,byNo,isSold,lastW,nextNo,noOf,parseNo,withdrawInfo} from '../domain/animals.js';
 import {purposeOf,purposeFor} from '../domain/gain.js';
 import {ENT,FARM_SRC} from '../domain/entities.js';
 import {addDays,esc,fmtD,num,syp,today,usd} from '../domain/format.js';
@@ -120,6 +120,7 @@ export function openForm(k,item,pre){
   form.kind.onchange=vis;form.item.onchange=fill;vis();
   const pb=document.createElement('div');pb.className='note';pb.id='pkn';form.packSize.closest('.f').after(fullNote(pb));pb.hidden=form.kind.value!=='وارد';
   const calc=()=>{const c=num(form.cartons.value)||1,pc=num(form.perCarton.value),ps=num(form.packSize.value),u=esc(form.unit.value||'');
+   if(ps>0&&/^\s*عبو/.test(form.unit.value||'')){pb.innerHTML='<b style="color:#c0392b">⚠️ الوحدة «عبوة» وسعة العبوة '+ps+': غيّر الوحدة لـ «مل» (أو «غ») وإلا الكمية بتظهر 500 عبوة بدل 500 مل.</b>';return}
    if(pc>0&&ps>0){const tot=Math.round(c*pc*ps*1e4)/1e4;form.qty.value=tot;pb.innerHTML='= '+c*pc+' عبوة × '+ps+' '+u+' = <b>'+tot+' '+u+'</b>'}
    else pb.innerHTML='عبّي عدد العبوات وسعة العبوة لتنحسب الكمية الإجمالية لحالها (أو اكتبها يدوي).'};
   ['cartons','perCarton','packSize','unit'].forEach(n=>form[n].addEventListener('input',calc));if(item&&num(form.perCarton.value)>0)calc();else calc()}
@@ -208,6 +209,7 @@ export function openForm(k,item,pre){
    const wk=D.workers.find(x=>x.name===n.worker);if(wk&&n.date<wk.startDate&&n.kind!=='دفعة'){e.preventDefault();return toast('التاريخ أقدم من تاريخ بدء العامل ('+fmtD(wk.startDate)+')')}
    if(n.kind==='تأخير'||MONEY_KINDS.includes(n.kind)){if(!(num(n.amount)>0)){e.preventDefault();return toast(n.kind==='تأخير'?'اكتب ساعات التأخير':'اكتب المبلغ')}n.frac=''}
    else{n.amount='';if(n.kind==='يوم جزئي'){if(n.frac===''||n.frac===undefined){e.preventDefault();return toast('اختر الجزء اللي اشتغلو')}}else n.frac=''}}
+  if(k==='stock'&&n.kind==='وارد'&&num(n.packSize)>0&&/^\s*عبو/.test(n.unit||'')){e.preventDefault();return toast('الوحدة الأساسية لازم تكون «مل» أو «غ» (مو «عبوة») لما تكتب سعة العبوة')}
   if(k==='stock'){if(n.kind==='وارد'&&num(n.perCarton)>0&&num(n.packSize)>0)n.qty=Math.round((num(n.cartons)||1)*num(n.perCarton)*num(n.packSize)*1e4)/1e4;if(n.kind!=='وارد'){n.cartons=n.perCarton=n.packSize=''}}
   if(k==='stock'){const q=num(n.qty);if(n.kind==='جرد (تسوية)'?!(q>=0):!(q>0)){e.preventDefault();return toast(n.kind==='جرد (تسوية)'?'اكتب الكمية الفعلية الموجودة':'اكتب كمية أكبر من صفر')}
    if(n.kind!=='وارد'){n.costUSD='';n.expiry=''}if(n.kind!=='صرف')n.tag='';if(n.kind!=='وارد')n.supplier=n.supplier||'';
@@ -239,5 +241,5 @@ export function openForm(k,item,pre){
    else await dbPut('treatments',{...fb,tag:'الكل',costUSD:fee})}
   let calfMsg='';if(k==='calvings'&&!item&&n.calfTag&&n.status!=='نافق'&&!D.animals.some(x=>x.tag===n.calfTag)){const ri=rateInfo(n.date);await dbPut('animals',{tag:n.calfTag,no:parseNo(n.calfTag)??nextNo(),type:n.sex==='أنثى'?'بكيرة':'عجل',buyDate:n.date,buyWeight:n.calfWeight||'',buyRate:ri?ri.rate:(num(S.rate)||''),notes:'مولود من '+n.tag});calfMsg=' وانضاف «'+n.calfTag+'» كحيوان جديد';D.animals=await dbAll('animals')}
   D[k]=await dbAll(k);if(k==='animals'){D.weights=await dbAll('weights');D.treatments=await dbAll('treatments')}toast('تم الحفظ'+calfMsg+(TM&&TM.length>1?' لـ '+TM.length+' رأس':''));render();if(k==='animals'&&!item){const na=D.animals.find(x=>x.tag===n.tag);if(na)setTimeout(()=>openQR(na,true),450)}};
- const del=$('#del',dlg());if(del)del.onclick=async()=>{if(k==='equip'){for(const r of D.eqlog.filter(x=>x.equip===o.name))await dbDel('eqlog',r.id);D.eqlog=await dbAll('eqlog')}if(k==='workers')for(const r of D.wlog.filter(x=>x.worker===o.name))await dbDel('wlog',r.id);await dbDel(k,o.id);D.wlog=await dbAll('wlog');D[k]=await dbAll(k);dlg().close();toast('تم الحذف');render()};
+ const del=$('#del',dlg());if(del)del.onclick=async()=>{if(k==='animals'){const h=animalHistory(o);if(h.total){alert('ما بينحذف «'+o.tag+'»: إلو سجل ('+h.parts.join('، ')+').\nحذفو بيمسح تكاليفو من حسابات المزرعة وبيرجّع أدويتو للمخزون.\nإذا مباع فهو بالأرشيف أصلاً، وإذا نافق سجّل نفوق.');return}}if(k==='equip'){for(const r of D.eqlog.filter(x=>x.equip===o.name))await dbDel('eqlog',r.id);D.eqlog=await dbAll('eqlog')}if(k==='workers')for(const r of D.wlog.filter(x=>x.worker===o.name))await dbDel('wlog',r.id);await dbDel(k,o.id);D.wlog=await dbAll('wlog');D[k]=await dbAll(k);dlg().close();toast('تم الحذف');render()};
  showDlg()}

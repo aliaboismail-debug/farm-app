@@ -23,3 +23,12 @@ export const treatUSDa=a=>treatUSD(a.tag)+D.inseminations.filter(i=>i.tag===a.ta
 export const profitBeforeFeed=a=>isSold(a)?saleUSD(a)-buyUSD(a)-treatUSDa(a):null;
 export function withdrawInfo(a){let best=null,nm='';D.treatments.forEach(t=>{const w=num(t.withdrawDays);if(!(w>0)||tKind(t)==='دفعة على الحساب')return;
  if(!(t.tag===a.tag||(t.tag==='الكل'&&present(a,t.date))))return;const u=addDays(t.date,w);if(!best||u>best){best=u;nm=t.name}});return best?{until:best,name:nm}:null}
+
+/* أرشيف: كل حيوان مباع أو نافق (له تاريخ بيع) أو مؤرشف قديماً. بيطلع من «الحالية» ويفضل سجلو وتكاليفو بالحسابات */
+export const isArch=a=>isSold(a)||!!a.arch;
+export const archKind=a=>a.dead?'نافق':isSold(a)?'مباع':'مؤرشف';
+/* سجل الحيوان: إذا إلو علاجات/علف/تلقيح/ولادات/حليب/بيع ما بينحذف (بينأرشف). الأوزان لحالها ما بتمنع */
+export function animalHistory(a){const t=a.tag,c=(k,f)=>(D[k]||[]).filter(f||(x=>x.tag===t)).length,P=[];
+ const tr=c('treatments',x=>x.tag===t&&tKind(x)!=='دفعة على الحساب'),rt=c('rations'),ins=c('inseminations'),cv=c('calvings'),ml=c('milk');
+ if(tr)P.push(tr+' علاج');if(rt)P.push(rt+' سجل علف');if(ins)P.push(ins+' تلقيح');if(cv)P.push(cv+' ولادة');if(ml)P.push(ml+' سجل حليب');if(isSold(a))P.push(a.dead?'تسجيل نفوق':'بيع');
+ return{total:P.length,parts:P}}

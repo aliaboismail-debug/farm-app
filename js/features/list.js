@@ -1,8 +1,8 @@
 /* قوائم السجلات: بحث، فلترة، تحديد جماعي */
 import {dbAll,dbDel,dbPut,req,tx} from '../data/db.js';
-import {FACC,TACC,feedGroups,negRows,pharmCalc,pharmGroups,supplierBalances,tKind} from '../domain/accounts.js';
+import {FACC,TACC,feedGroups,negRows,pharmCalc,pharmGroups,supplierBalances,tKind,unpaidDebts} from '../domain/accounts.js';
 import {fatKind,farmGain} from '../domain/gain.js';
-import {adg,buyUSD,byNo,isSold,lastW,noOf,withdrawInfo} from '../domain/animals.js';
+import {adg,animalHistory,archKind,buyUSD,byNo,isArch,isSold,lastW,noOf,withdrawInfo} from '../domain/animals.js';
 import {breedAll,calvingDue,activeIns} from '../domain/breeding.js';
 import {laborMonthUSD,modeOf,periodOf,MONEY_KINDS,statusToday,workerBalance,workerMonth} from '../domain/workers.js';
 import {openCows} from './cows.js';
@@ -31,14 +31,15 @@ import {openBulk,openForm} from './forms.js';
 import {openQRSheet,openScan} from './qr.js';
 import {openFeedPay,openFeedStmt,openPay,openPharm} from './statements.js';
 const clip=o=>o.att&&o.att.length?` <span class="tag sold ib">${ic('clip',12)}${o.att.length}</span>`:'';
-let DUE=new Map();
+let DUE=new Map(),UNP=new Map(),ARCHN=0;
 const meta=(i,t)=>`<span class="mi">${ic(i,14)}${t}</span>`;
 const KCLS={'شراء دين':'debt','شراء نقدي':'cash','دفعة على الحساب':'pay',[FARM_SRC]:'pay'};
+const arA=tag=>{const a=D.animals.find(x=>x.tag===tag);return a&&isArch(a)?a:null};
 function treatRow(o){const kd=tKind(o),x=DUE.get(o.id),isPay=kd==='دفعة على الحساب';
  const st=x?(x.late>0?'late':x.late>=-7?'soon':''):'';
  const badge=x?(x.late>0?`<span class="pill late">${ic('clock',13)}متأخر ${x.late} يوم</span>`:x.late===0?`<span class="pill soon">${ic('bell',13)}اليوم</span>`:`<span class="pill ${st}">${ic('bell',13)}بعد ${-x.late} يوم</span>`):'';
- return `<div class="ico ${KCLS[kd]||''}">${ic(isPay?'wallet':'syringe',20)}</div><div class="main"><b>${isPay?'دفعة على الحساب':esc(o.name)+' <span class="tg">'+esc(o.tag)+'</span>'}${clip(o)}</b>
- <div class="meta">${meta('calendar',fmtD(o.date))}${o.pharmacy?meta('building',esc(o.pharmacy)+(o.pharmLoc?' ('+esc(o.pharmLoc)+')':'')):''}${o.src===FARM_SRC&&o.stkItem?meta('flask','من المخزون: '+num(o.qty)+' '+esc((stockSummary().find(s=>s.item===String(o.stkItem).trim())||{}).unit||'')):''}${o.doctor?meta('user',esc(o.doctor)):''}${o.nextDue&&!isPay&&(!x||o.remindOff)?meta('bell',(o.remindOff?'ملغى: ':'القادمة ')+fmtD(o.nextDue)):''}</div>${badge?'<div class="meta">'+badge+'</div>':''}</div>
+ return `<div class="ico ${KCLS[kd]||''}">${ic(isPay?'wallet':'syringe',20)}</div><div class="main"><b>${isPay?'دفعة على الحساب':(UNP.has(o.id)&&arA(o.tag)?'<span style="color:#c0392b">★ </span>':'')+esc(o.name)+' <span class="tg">'+esc(o.tag)+'</span>'}${clip(o)}</b>
+ <div class="meta">${meta('calendar',fmtD(o.date))}${o.pharmacy?meta('building',esc(o.pharmacy)+(o.pharmLoc?' ('+esc(o.pharmLoc)+')':'')):''}${o.src===FARM_SRC&&o.stkItem?meta('flask','من المخزون: '+num(o.qty)+' '+esc((stockSummary().find(s=>s.item===String(o.stkItem).trim())||{}).unit||'')):''}${o.doctor?meta('user',esc(o.doctor)):''}${o.nextDue&&!isPay&&(!x||o.remindOff)?meta('bell',(o.remindOff?'ملغى: ':'القادمة ')+fmtD(o.nextDue)):''}</div>${badge?'<div class="meta">'+badge+'</div>':''}${UNP.has(o.id)&&arA(o.tag)?'<div class="meta" style="color:#c0392b"><b>★ '+archKind(arA(o.tag))+' — بقي ثمن علاجه غير مسدد للصيدلية ('+usd(UNP.get(o.id))+')</b></div>':''}</div>
  <div class="amt"><b>${usd(o.costUSD)}</b>${isPay&&o.paySYP?'<small>'+syp(o.paySYP)+'</small>':''}<span class="pill ${KCLS[kd]||''}">${esc(kd===FARM_SRC?'مخزون':kd.replace('شراء ','').replace(' على الحساب',''))}</span></div>`}
 const PI={expenses:'wallet',stock:'flask',workers:'user',wlog:'clock',mixes:'flask',rations:'wheat',milk:'drop',inseminations:'heart',calvings:'cow',animals:'cow',weights:'scale',treatments:'syringe',feed:'wheat',rates:'dollar',equip:'building',eqlog:'list'};
 const SK={animals:['tag','no','type','breed','seller','notes']};
@@ -48,7 +49,7 @@ function animalRow(o){const w=lastW(o),g=fatKind(o)?adg(o):null,sold=isSold(o),w
  const av=o.photo?`<img class="th av" data-tag="${esc(o.tag)}" src="${o.photo}" alt="" loading="lazy">`:`<div class="ico av">${ic('cow',22)}</div>`;
  return `${av}<div class="main"><b>${noOf(o)!==null?'<span class="no">#'+noOf(o)+'</span> ':''}${esc(o.tag)} <span class="tg">${esc(o.type||'')}</span></b>
  <div class="meta">${o.breed?meta('tag',esc(o.breed)):''}${g!==null?meta('trend',sgn(g)+' كغ/يوم'):''}${o.buyDate?meta('calendar',fmtD(o.buyDate)):''}</div>${lock?`<div class="meta"><span class="pill late">${ic('lock',13)}سحب لـ ${fmtD(wi.until)}</span></div>`:''}</div>
- <div class="amt"><b>${w?w.w+' كغ':'—'}</b><span class="pill ${sold?'':'cash'}">${sold?'مباع':'في المزرعة'}</span>${sold?`<button type="button" class="btn gold" data-inv="${esc(o.tag)}" style="padding:4px 10px;margin-top:4px;font-size:.8rem">${ic('print',14)} فاتورة</button>`:''}</div>`}
+ <div class="amt"><b>${w?w.w+' كغ':'—'}</b><span class="pill ${sold?'':'cash'}">${sold?archKind(o):'في المزرعة'}</span>${sold?`<button type="button" class="btn gold" data-inv="${esc(o.tag)}" style="padding:4px 10px;margin-top:4px;font-size:.8rem">${ic('print',14)} فاتورة</button>`:''}</div>`}
 function weightRow(o){const pv=WPREV.get(o.id),d=pv?num(o.weight)-pv.w:null,days=pv?dayDiff(pv.date,o.date):0;
  return `<div class="ico">${ic('scale',20)}</div><div class="main"><b><span class="tg">${esc(o.tag)}</span>${clip(o)}</b><div class="meta">${meta('calendar',fmtD(o.date))}${d!==null?`<span class="pill ${d>=0?'pay':'late'}">${ic('trend',13)}${sgn(d)} كغ${days>0?' خلال '+days+' يوم':''}</span>`:''}</div></div><div class="amt"><b>${num(o.weight)} كغ</b>${o.est?'<small>تقديري ±2</small>':''}</div>`}
 function feedRow(o){const c=FACC.cls(o),kg=num(o.kg);
@@ -95,8 +96,9 @@ function rowHTML(k,o){
 export function listView(k){
  if(V.selTab!==k){V.selTab=k;V.selMode=false;V.negOnly=false;sel.clear()}
  const E=ENT[k];let items=D[k].slice().sort((a,b)=>(b.date||b.buyDate||'').localeCompare(a.date||a.buyDate||'')||b.id-a.id);
- if(k==='animals')items=D.animals.filter(a=>V.aFilter==='arch'?a.arch:!a.arch&&!a.dead&&(V.aFilter==='all'||(V.aFilter==='sold'?isSold(a):!isSold(a)))).sort(byNo);
+ if(k==='animals'){const af=V.aFilter==='sold'?'arch':V.aFilter,sb=V.aSub||'all';items=D.animals.filter(a=>af==='all'||(af==='arch'?isArch(a)&&(sb==='all'||(sb==='dead'?!!a.dead:sb==='sold'?!a.dead:true)):!isArch(a))).sort(byNo)}
  if(V.query){const q=V.query.trim().toLowerCase();items=items.filter(o=>hay(k,o).includes(q))}
+ if(k==='treatments'){const arT=new Set(D.animals.filter(isArch).map(a=>a.tag));UNP=unpaidDebts();ARCHN=items.filter(o=>arT.has(o.tag)&&!UNP.has(o.id)).length;if(!V.tArch)items=items.filter(o=>!(arT.has(o.tag)&&!UNP.has(o.id)))}
  if(V.negOnly&&(k==='treatments'||k==='feed')){const ids=new Set(negRows(k).map(r=>r.id));items=items.filter(o=>ids.has(o.id))}
  DUE=new Map(dueAll().map(t=>[t.id,t]));
  if(k==='treatments'&&V.tFilter!=='all'){const f=V.tFilter;items=items.filter(o=>{const kd=tKind(o),x=DUE.get(o.id);return f==='late'?x&&x.late>0:f==='soon'?x&&x.late<=0:f==='debt'?kd==='شراء دين':f==='cash'?kd==='شراء نقدي':kd==='دفعة على الحساب'})}
@@ -139,8 +141,8 @@ export function listView(k){
  if(k==='treatments'||k==='stock')hdr+=`<div class="seg">${[['treatments','علاجات'],['stock','مخزون ('+stockSummary().length+')'],['equip','معدات ('+D.equip.length+')']].map(([v,l])=>`<button type="button" data-bk="${v}" class="${k===v?'on':''}">${l}</button>`).join('')}</div>`;
  if(k==='feed'||k==='mixes'||k==='rations')hdr+=`<div class="seg">${[['feed','خلطات'],['rations','توزيع ('+D.rations.length+')']].map(([v,l])=>`<button type="button" data-bk="${v}" class="${k===v?'on':''}">${l}</button>`).join('')}</div>`;
  const n=sel.size;
- const selBar=V.selMode?`<div class="selbar"><b>محدد: ${n} من ${items.length}</b><button class="btn sm" id="sa">${ic('select',16)}تحديد الكل</button><button class="btn ghost sm" id="sn">إلغاء التحديد</button><button class="btn gold sm" id="sb" ${n?'':'disabled'}>${ic('edit',16)}تعديل (${n})</button>${k==='animals'?`<button class="btn gold sm" id="sar" ${n?'':'disabled'}>${ic('download',16)}${V.aFilter==='arch'?'استرجاع':'أرشفة'}</button>`:''}<button class="btn red sm" id="sd" ${n?'':'disabled'}>${ic('trash',16)}حذف</button><button class="btn ghost sm" id="sx">${ic('x',16)}خروج</button></div>`:'';
- $('#view').innerHTML=`<h2 class="ph">${ic(PI[k]||'list',26)}${E.title}</h2>${hdr}${extra}${k==='animals'?`<div class="seg">${[['in','الحالية ('+D.animals.filter(a=>!isSold(a)&&!a.arch).length+')'],['sold','المباعة ('+D.animals.filter(a=>isSold(a)&&!a.arch&&!a.dead).length+')'],['all','الكل ('+D.animals.filter(a=>!a.arch&&!a.dead).length+')'],['arch','الأرشيف ('+D.animals.filter(a=>a.arch).length+')']].map(([v,l])=>`<button type="button" data-af="${v}" class="${V.aFilter===v?'on':''}">${l}</button>`).join('')}</div>`:''}<div class="bar"><input id="q" name="farmsearch" autocomplete="off" enterkeyhint="search" placeholder="بحث..." value="${esc(V.query)}"><button class="btn gold" id="add">${ic('plus',18)}إضافة</button>${k==='treatments'?`<button class="btn ghost" id="ph">${ic('building',18)}كشف الصيدليات</button><button class="btn ghost" id="pay">${ic('wallet',18)}دفعة</button>`:''}${k==='feed'?`<button class="btn ghost" id="fst">${ic('list',18)}كشف حساب</button><button class="btn ghost" id="fpay">${ic('wallet',18)}دفعة</button>`:''}${k==='animals'?`<button class="btn ghost" id="qsh">${ic('qr',18)}QR</button><button class="btn ghost" id="qsc">${ic('camera',18)}مسح</button>`:''}${V.selMode?'':`<button class="btn ghost" id="st">${ic('select',18)}تحديد</button>`}</div>${selBar}
+ const selBar=V.selMode?`<div class="selbar"><b>محدد: ${n} من ${items.length}</b><button class="btn sm" id="sa">${ic('select',16)}تحديد الكل</button><button class="btn ghost sm" id="sn">إلغاء التحديد</button><button class="btn gold sm" id="sb" ${n?'':'disabled'}>${ic('edit',16)}تعديل (${n})</button><button class="btn red sm" id="sd" ${n?'':'disabled'}>${ic('trash',16)}حذف</button><button class="btn ghost sm" id="sx">${ic('x',16)}خروج</button></div>`:'';
+ $('#view').innerHTML=`<h2 class="ph">${ic(PI[k]||'list',26)}${E.title}</h2>${hdr}${extra}${k==='animals'?`<div class="seg">${[['in','الحالية ('+D.animals.filter(a=>!isArch(a)).length+')'],['arch','الأرشيف ('+D.animals.filter(isArch).length+')'],['all','الكل ('+D.animals.length+')']].map(([v,l])=>`<button type="button" data-af="${v}" class="${(V.aFilter==='sold'?'arch':V.aFilter)===v?'on':''}">${l}</button>`).join('')}</div>${(V.aFilter==='arch'||V.aFilter==='sold')?`<div class="seg">${[['all','كل الأرشيف'],['sold','مباعة ('+D.animals.filter(a=>isSold(a)&&!a.dead).length+')'],['dead','نافقة ('+D.animals.filter(a=>a.dead).length+')']].map(([v,l])=>`<button type="button" data-as="${v}" class="${(V.aSub||'all')===v?'on':''}">${l}</button>`).join('')}</div>`:''}`:''}<div class="bar"><input id="q" name="farmsearch" autocomplete="off" enterkeyhint="search" placeholder="بحث..." value="${esc(V.query)}"><button class="btn gold" id="add">${ic('plus',18)}إضافة</button>${k==='treatments'?`<button class="btn ghost" id="ph">${ic('building',18)}كشف الصيدليات</button><button class="btn ghost" id="pay">${ic('wallet',18)}دفعة</button>${ARCHN?`<button class="btn ${V.tArch?'gold':'ghost'}" id="tar">${ic('list',18)}علاجات الأرشيف (${ARCHN})</button>`:''}`:''}${k==='feed'?`<button class="btn ghost" id="fst">${ic('list',18)}كشف حساب</button><button class="btn ghost" id="fpay">${ic('wallet',18)}دفعة</button>`:''}${k==='animals'?`<button class="btn ghost" id="qsh">${ic('qr',18)}QR</button><button class="btn ghost" id="qsc">${ic('camera',18)}مسح</button>`:''}${V.selMode?'':`<button class="btn ghost" id="st">${ic('select',18)}تحديد</button>`}</div>${selBar}
  <div class="list">${items.map(o=>{const on=sel.has(String(o.id));return `<div class="row ${on?'sel':''}" data-id="${o.id}">${V.selMode?`<input type="checkbox" class="ck" ${on?'checked':''} tabindex="-1">`:''}${rowHTML(k,o)}${V.selMode?'':`<button class="btn ghost sm ebtn" data-e="${o.id}" aria-label="تعديل">${ic('edit',18)}</button>`}</div>`}).join('')||'<p class="empty">ما في سجلات بعد</p>'}</div>`;
  {const bad=integrityKeys();if(bad.size)document.querySelectorAll('#view .row[data-id]').forEach(r=>{if(bad.has(k+':'+r.dataset.id))r.classList.add('bad')})}
  $('#q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}};
@@ -152,7 +154,9 @@ export function listView(k){
  document.querySelectorAll('[data-bk]').forEach(b=>b.onclick=()=>{if(V.tab===b.dataset.bk)return;V.tab=b.dataset.bk;V.query='';render()});
  document.querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>{V.tFilter=b.dataset.tf;listView(k)});
  document.querySelectorAll('[data-ff]').forEach(b=>b.onclick=()=>{V.fFilter=b.dataset.ff;listView(k)});
- document.querySelectorAll('[data-af]').forEach(b=>b.onclick=()=>{V.aFilter=b.dataset.af;sel.clear();listView(k)});
+ document.querySelectorAll('[data-af]').forEach(b=>b.onclick=()=>{V.aFilter=b.dataset.af;V.aSub='all';sel.clear();listView(k)});
+ document.querySelectorAll('[data-as]').forEach(b=>b.onclick=()=>{V.aSub=b.dataset.as;sel.clear();listView(k)});
+ if($('#tar'))$('#tar').onclick=()=>{V.tArch=!V.tArch;listView(k)};
  if($('#ph'))$('#ph').onclick=()=>openPharm();
  if($('#pay'))$('#pay').onclick=()=>openPay();
  if($('#fst'))$('#fst').onclick=()=>openFeedStmt();if($('#fpay'))$('#fpay').onclick=()=>openFeedPay();
@@ -165,12 +169,9 @@ export function listView(k){
   $('#sn').onclick=()=>{sel.clear();listView(k)};
   $('#sx').onclick=()=>{V.selMode=false;sel.clear();listView(k)};
   $('#sb').onclick=()=>openBulk(k);
-  if($('#sar'))$('#sar').onclick=async()=>{if(!sel.size)return;const un=V.aFilter==='arch',L=[...sel].map(id=>D.animals.find(x=>String(x.id)===id)).filter(Boolean);
-   const ok=un?L:L.filter(isSold),skip=L.length-ok.length;
-   if(!ok.length)return toast('الأرشفة للمباع أو النافق أو المذبوح: سجّل تاريخ بيع (وسعر 0 للنافق) أول');
-   for(const a of ok){if(un)delete a.arch;else a.arch=1;await dbPut('animals',a)}
-   D.animals=await dbAll('animals');sel.clear();V.selMode=false;toast((un?'رجعو للمزرعة: ':'انأرشفو: ')+ok.length+(skip?' (تخطيت '+skip+' مو مباع)':''));render()};
   $('#sd').onclick=async()=>{if(!sel.size)return;let cas=false;
+   if(k==='animals'){const bad=[...sel].map(id=>D.animals.find(x=>String(x.id)===id)).filter(a=>a&&animalHistory(a).total);
+    if(bad.length){bad.forEach(a=>sel.delete(String(a.id)));alert('ما بينحذف: '+bad.map(a=>a.tag).join('، ')+'\nلأنو إلهم سجل (علاجات/علف/بيع…). حذفهم بيمسح تكاليفهم من حسابات المزرعة وبيرجّع أدويتهم للمخزون.\nالمباع والنافق بالأرشيف أصلاً.'+(sel.size?'\n\nرح يكمل حذف الباقي ('+sel.size+') اللي بدون سجل.':''));if(!sel.size){listView(k);return}}}
    if(k==='animals'){const tg=new Set([...sel].map(id=>(D.animals.find(x=>String(x.id)===id)||{}).tag));const nw=D.weights.filter(w=>tg.has(w.tag)).length,nt=D.treatments.filter(t=>tg.has(t.tag)).length;
     cas=(nw+nt>0)&&confirm('كمان احذف سجلاتها: '+nw+' وزنة و '+nt+' علاج؟\n\nموافق = احذفها كمان (بتنقص من التكاليف الإجمالية)\nإلغاء = خلّي الأوزان والعلاجات'); if(cas){for(const w of D.weights.filter(w=>tg.has(w.tag)))await dbDel('weights',w.id);for(const t of D.treatments.filter(t=>tg.has(t.tag)))await dbDel('treatments',t.id);D.weights=await dbAll('weights');D.treatments=await dbAll('treatments')}}
    for(const id of [...sel]){const r=D[k].find(x=>String(x.id)===id);if(r)await dbDel(k,r.id)}

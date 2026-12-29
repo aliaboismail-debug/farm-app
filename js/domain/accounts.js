@@ -34,3 +34,13 @@ export function pharmCalc(groups,mode,custom,acc){acc=acc||TACC;
   if(extra>1e-9){R.owedUSD-=extra;R.owedSYP-=extra*vr}});
  R.diffSYP=R.debtSYP-R.wouldCashSYP;R.diffUSD=vr>0?R.diffSYP/vr:0;return R}
 export const negRows=k=>D[k].filter(r=>(k==='feed'?num(r.totalUSD):num(r.costUSD))<0);
+
+/* ديون الصيدليات غير المسدّدة لكل علاج: الدفعات بتسدد الأقدم أولاً (الدفعة المقدّمة بتغطي الأحدث). بيرجّع Map(رقم العلاج ← المتبقي بالدولار) */
+export function unpaidDebts(){const m=new Map(),g={};
+ D.treatments.forEach(t=>{if(t.kind===FARM_SRC)return;const p=(t.pharmacy||'').trim()||'(بدون اسم)';(g[p]=g[p]||[]).push(t)});
+ Object.values(g).forEach(rows=>{const debts=[];let credit=0;
+  rows.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.id-b.id)).forEach(t=>{const k=tKind(t),u=num(t.costUSD);
+   if(k==='دفعة على الحساب'){credit+=u;for(const d of debts){if(credit<=1e-9)break;const tk=Math.min(credit,d.rem);d.rem-=tk;credit-=tk}}
+   else if(k==='شراء دين'){const d={t,rem:u},tk=Math.min(credit,u);d.rem-=tk;credit-=tk;debts.push(d)}});
+  debts.forEach(d=>{if(d.rem>1e-6)m.set(d.t.id,d.rem)})});
+ return m}
