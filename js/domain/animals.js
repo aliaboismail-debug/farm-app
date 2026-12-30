@@ -32,3 +32,11 @@ export function animalHistory(a){const t=a.tag,c=(k,f)=>(D[k]||[]).filter(f||(x=
  const tr=c('treatments',x=>x.tag===t&&tKind(x)!=='دفعة على الحساب'),rt=c('rations'),ins=c('inseminations'),cv=c('calvings'),ml=c('milk');
  if(tr)P.push(tr+' علاج');if(rt)P.push(rt+' سجل علف');if(ins)P.push(ins+' تلقيح');if(cv)P.push(cv+' ولادة');if(ml)P.push(ml+' سجل حليب');if(isSold(a))P.push(a.dead?'تسجيل نفوق':'بيع');
  return{total:P.length,parts:P}}
+/* ترقيم الوسوم: حرف الدفعة + ترتيبو بالدفعة (رقم واحد) + رقمو التسلسلي بالمزرعة. مثال E116 = دفعة E، الثاني فيها، رقمو 16 */
+export const tagParts=t=>{const m=String(t||'').trim().match(/^([A-Za-z])(\d)(\d+)$/);return m?{L:m[1].toUpperCase(),i:+m[2],no:+m[3]}:null};
+export const noTaken=(no,exceptId)=>{const n=+no;if(!Number.isFinite(n))return null;return D.animals.find(a=>a.id!==exceptId&&noOf(a)===n)||null};
+export const freeNo=(tag,exceptId)=>{const p=parseNo(tag);return p!==null&&!noTaken(p,exceptId)?p:nextNo()};
+export const nextLetter=()=>{const u=new Set(D.animals.map(a=>(tagParts(a.tag)||{}).L).filter(Boolean));for(let c=65;c<=90;c++){const L=String.fromCharCode(c);if(!u.has(L))return L}return 'A'};
+export const lastLetter=()=>{const l=D.animals.filter(a=>tagParts(a.tag)).sort(byNo).pop();return l?tagParts(l.tag).L:null};
+export const bornLetter=()=>{const l=D.animals.filter(a=>tagParts(a.tag)&&/^مولود من/.test(a.notes||'')).sort((a,b)=>(a.id||0)-(b.id||0)).pop();return l?tagParts(l.tag).L:nextLetter()};
+export const suggestTag=L=>{L=L||lastLetter()||nextLetter();const is=D.animals.map(a=>tagParts(a.tag)).filter(p=>p&&p.L===L).map(p=>p.i);const i=is.length?(Math.max(...is)+1)%10:0;return L+i+nextNo()};
