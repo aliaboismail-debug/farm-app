@@ -1,5 +1,6 @@
 /* حسابات الصيدليات والموردين: الدفعات، الدين، ونقدي مقابل دين (بدون واجهة) */
 import {D} from '../state.js';
+import {docAccount,docNames,sypOf} from './doctors.js';
 import {num,today} from './format.js';
 import {rateOn} from './rates.js';
 import {FARM_SRC} from './srcconst.js';
@@ -7,7 +8,7 @@ export const tKind=t=>t.kind||'شراء نقدي';
 /* نوع الدواء للتنبيهات: «رباعي ايفر مكتين» و«رباعي اباماك» نفس النوع، فالتنبيه القديم بيروح لما تعطي الثاني */
 export const GROUP_WORDS=['رباعي','طباق','دمي','فيتامين','طفيليات'];
 export const groupOf=t=>{const g=String(t.group||'').trim();if(g)return g;const n=String(t.name||'');return GROUP_WORDS.find(w=>n.includes(w))||n};
-export function pharmData(){const m={};D.treatments.forEach(t=>{if(t.kind===FARM_SRC)return;const p=(t.pharmacy||'').trim()||'(بدون اسم)';const o=m[p]=m[p]||{name:p,loc:'',phone:'',cash:0,debt:0,paid:0,rows:[]};
+export function pharmData(){const m={};D.treatments.forEach(t=>{if(t.kind===FARM_SRC||t.drAcc)return;const p=(t.pharmacy||'').trim()||'(بدون اسم)';const o=m[p]=m[p]||{name:p,loc:'',phone:'',cash:0,debt:0,paid:0,rows:[]};
  if(t.pharmLoc)o.loc=t.pharmLoc;if(t.pharmPhone)o.phone=t.pharmPhone;const k=tKind(t),c=num(t.costUSD);
  if(k==='شراء نقدي')o.cash+=c;else if(k==='شراء دين')o.debt+=c;else o.paid+=c;o.rows.push(t)});
  Object.values(m).forEach(o=>{o.total=o.cash+o.debt;o.owed=o.debt-o.paid});return m}
@@ -37,10 +38,11 @@ export const negRows=k=>D[k].filter(r=>(k==='feed'?num(r.totalUSD):num(r.costUSD
 
 /* ديون الصيدليات غير المسدّدة لكل علاج: الدفعات بتسدد الأقدم أولاً (الدفعة المقدّمة بتغطي الأحدث). بيرجّع Map(رقم العلاج ← المتبقي بالدولار) */
 export function unpaidDebts(){const m=new Map(),g={};
- D.treatments.forEach(t=>{if(t.kind===FARM_SRC)return;const p=(t.pharmacy||'').trim()||'(بدون اسم)';(g[p]=g[p]||[]).push(t)});
+ D.treatments.forEach(t=>{if(t.kind===FARM_SRC||t.drAcc)return;const p=(t.pharmacy||'').trim()||'(بدون اسم)';(g[p]=g[p]||[]).push(t)});
  Object.values(g).forEach(rows=>{const debts=[];let credit=0;
   rows.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.id-b.id)).forEach(t=>{const k=tKind(t),u=num(t.costUSD);
    if(k==='دفعة على الحساب'){credit+=u;for(const d of debts){if(credit<=1e-9)break;const tk=Math.min(credit,d.rem);d.rem-=tk;credit-=tk}}
    else if(k==='شراء دين'){const d={t,rem:u},tk=Math.min(credit,u);d.rem-=tk;credit-=tk;debts.push(d)}});
   debts.forEach(d=>{if(d.rem>1e-6)m.set(d.t.id,d.rem)})});
+ for(const n of docNames())for(const[id,rem]of docAccount(n).left){const t=D.treatments.find(x=>x.id===id);if(t&&sypOf(t)>0)m.set(id,num(t.costUSD)*rem/sypOf(t))}
  return m}

@@ -9,6 +9,7 @@ import {mixCost} from './mixes.js';
 import {stockSummary} from './stock.js';
 import {workerBalance,workerMonth} from './workers.js';
 import {ENT} from './entities.js';
+import {docAccount,docByName,docNames,sypOf} from './doctors.js';
 import {num,today} from './format.js';
 function exportRows(k,extraCols){const E=ENT[k];const F=E.fields.filter(f=>f.k!=='docFee');
  const head=F.map(f=>f.l).concat((extraCols||[]).map(c=>c[0]));
@@ -21,8 +22,9 @@ export function exportSheets(){
  const sheets=[
   {name:'الحيوانات',rows:exportRows('animals',[['سعر الشراء $',a=>rnd(buyUSD(a))],['سعر البيع $',a=>isSold(a)?rnd(saleUSD(a)):''],['آخر وزن كغ',a=>{const w=lastW(a);return w?w.w:''}],['الغرض',a=>purposeOf(a)],['زيادة يومية كغ',a=>{const g=fatKind(a)?adg(a):null;return g===null?'':rnd(g)}],['تكلفة العلاجات $',a=>rnd(treatUSDa(a))],['ربح قبل العلف $',a=>{const p=profitBeforeFeed(a);return p===null?'':rnd(p)}]])},
   {name:'الأوزان',rows:exportRows('weights')},
-  {name:'العلاجات',rows:exportRows('treatments',[['سعر الصرف يوم الدفع',t=>t.payRate||''],['المدفوع بالليرة',t=>t.paySYP||'']])},
+  {name:'العلاجات',rows:exportRows('treatments',[['سعر الصرف يوم الدفع',t=>t.payRate||''],['المدفوع بالليرة',t=>t.paySYP||''],['حساب الطبيب',t=>t.drAcc||''],['مبلغ الطبيب ل.س',t=>t.drAcc?Math.round(sypOf(t)):'']])},
   {name:'الصيدليات',rows:ph},
+  {name:'الأطباء',rows:[['الطبيب','النوع','الهاتف','على الحساب ل.س','دفعات ل.س','دفع فوري ل.س','المتبقي ل.س']].concat(docNames().map(n=>{const a=docAccount(n),d=docByName(n)||{};return[n,d.dtype||'',d.phone||'',Math.round(a.debt),Math.round(a.paid),Math.round(a.cash),Math.round(a.owed)]}))},
   {name:'مخزون الأدوية',rows:[['الصنف','الرصيد','الوحدة','حد أدنى','متوسط التكلفة $','قيمة المخزون $','أقرب انتهاء']].concat(stockSummary().map(x=>[x.item,rnd(x.qty),x.unit,x.min||'',rnd(x.avg),rnd(x.valueUSD),x.nextExp]))},
   {name:'حركات المخزون',rows:exportRows('stock')},
   {name:'المعدات والآليات',rows:exportRows('equip')},

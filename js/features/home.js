@@ -59,7 +59,7 @@ export function home(){
  ${K('feed','wheat',usd(X.feedT),'مشتريات العلف','gold')}${K('treatments','flask',usd(X.tr),'العلاجات (نقد + دين)','gold')}</div>
  <div class="sec">الديون والمدفوعات</div><div class="kgrid">
  ${K('feed','wallet',usd(X.debts),'إجمالي الديون','red')}${K('feed','wheat',usd(X.owed),'عليّ للموردين','red')}
- ${K('treatments','flask',usd(X.owedPh),'عليّ للصيدليات','red')}${K('feed','check',usd(X.paid),'المبالغ المدفوعة (نقد + دفعات)','grey')}</div>
+ ${K('treatments','flask',usd(X.owedPh),'عليّ للصيدليات','red')}${X.owedDr>0.005?K('doctors','user',usd(X.owedDr),'عليّ للأطباء','red'):''}${K('feed','check',usd(X.paid),'المبالغ المدفوعة (نقد + دفعات)','grey')}</div>
  <div class="sec">التنبيهات</div><div class="kgrid">
  ${K('alerts','bell',X.dueSoon.filter(t=>t.late<=0&&t.late>=-14).length,'جرعات خلال 14 يوم','gold')}${K('alerts','alert',late,'جرعات متأخرة','red')}</div>
  ${charts?`<div class="sec">الرسوم البيانية</div><div class="charts">${charts}</div>`:''}

@@ -16,6 +16,7 @@ import {profitReport} from './profit.js';
 import {availableOn,stockAlerts,stockSummary} from './stock.js';
 import {FARM_SRC} from './srcconst.js';
 import {curRate,rateInfo,rateOn} from './rates.js';
+import {docAccount,docNames,rateAt} from './doctors.js';
 import {doctorOf,money,multiTreat,nameFrom,payKind,noRemind,remindOf,splitTreat,stockUse,treatName,workerOf} from './acmd.js';
 
 export const norm=s=>String(s||'').toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,'')
@@ -133,6 +134,7 @@ function parties(){
   if(f.kind==='شراء دين'){o.usd+=t;o.syp+=t*r;o.rows.push(f)}else if(f.kind==='دفعة'||f.kind==='سلفة'){o.usd-=t;o.syp-=t*r;o.rows.push(f)}else o.rows.push(f)});
  const L=Object.values(sup);
  Object.values(ph).forEach(p=>{let sy=0;p.rows.forEach(t=>{const k=tKind(t),c=num(t.costUSD),r=rateOn(t.date);if(k==='شراء دين')sy+=c*r;else if(k!=='شراء نقدي')sy-=c*r});L.push({kind:'علاج',name:p.name,usd:p.owed,syp:sy,rows:p.rows})});
+ for(const n of docNames()){const a=docAccount(n);L.push({kind:'طبيب',name:n,usd:a.owed/rateAt(today()),syp:a.owed,rows:a.rows})}
  return L}
 const rowLine=(r,kind)=>kind==='علف'?`${fmtD(r.date)} — ${r.kind}${r.item?' '+r.item:''}${num(r.kg)?' '+r.kg+' كغ':''}: ${usd(r.totalUSD)}`:`${fmtD(r.date)} — ${tKind(r)}${r.name?' '+r.name:''}${r.tag&&r.tag!=='الكل'?' ('+r.tag+')':''}: ${usd(r.costUSD)}`;
 function debtsAns(q,names,A){
@@ -143,15 +145,16 @@ function debtsAns(q,names,A){
  const pos=L.filter(p=>p.usd>0.005).sort((a,b)=>b.usd-a.usd),tot=pos.reduce((s,p)=>s+p.usd,0);
  const sypLine=s=>`${Math.round(s).toLocaleString('en-US')} ل.س`;
  const lines=[];
- if(names.length){L.forEach(p=>{lines.push(`${p.kind==='علف'?'مورد علف':'صيدلية'} «${p.name}»: ${p.usd>0.005?'عليك '+usd(p.usd):p.usd<-0.005?'إلك عنده '+usd(-p.usd):'مصفّى (صفر)'}`)})}
+ if(names.length){L.forEach(p=>{lines.push(`${p.kind==='علف'?'مورد علف':p.kind==='طبيب'?'طبيب':'صيدلية'} «${p.name}»: ${p.usd>0.005?'عليك '+usd(p.usd):p.usd<-0.005?'إلك عنده '+usd(-p.usd):'مصفّى (صفر)'}`)})}
  else{lines.push(tot>0.005?`إجمالي ديونك: ${usd(tot)}`:'ما في ديون مسجلة عليك حالياً (علف أو صيدليات).');
-  const f=pos.filter(p=>p.kind==='علف'),c=pos.filter(p=>p.kind==='علاج');
+  const f=pos.filter(p=>p.kind==='علف'),c=pos.filter(p=>p.kind==='علاج'),dr=pos.filter(p=>p.kind==='طبيب');
+  if(dr.length)lines.push(`للأطباء: ${usd(dr.reduce((s,p)=>s+p.usd,0))}`,...dr.map(p=>`  • ${p.name}: ${sypLine(p.syp)}`));
   if(f.length)lines.push(`للموردين (علف): ${usd(f.reduce((s,p)=>s+p.usd,0))}`,...f.map(p=>`  • ${p.name}: ${usd(p.usd)}`));
   if(c.length)lines.push(`للصيدليات: ${usd(c.reduce((s,p)=>s+p.usd,0))}`,...c.map(p=>`  • ${p.name}: ${usd(p.usd)}`))}
  if(want&&pos.length){const sd=pos.reduce((s,p)=>s+p.syp,0);
   lines.push('','بالليرة السورية (الديون مسجلة بالدولار أصلاً):',`• بسعر اليوم (${rt.toLocaleString('en-US')}): ${sypLine(tot*rt)}`,`• بسعر يوم كل عملية (شراء ودفعة بسعر يومها): ${sypLine(sd)}`,`• الفرق: ${sypLine(Math.abs(tot*rt-sd))} (${tot*rt>=sd?'بسعر اليوم أعلى':'بسعر يوم العملية أعلى'})`)}
  else if(pos.length&&!names.length)lines.push('','(ديونك مسجلة بالدولار. اسألني «ديوني بالليرة» لعرضها بالسوري.)');
- const detail=L.filter(p=>p.rows.length).map(p=>`${p.kind==='علف'?'مورد علف':'صيدلية'} «${p.name}» (${p.usd>0.005?'عليك '+usd(p.usd):'مصفّى'}):\n`+[...p.rows].sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,15).map(r=>'  '+rowLine(r,p.kind)).join('\n')).join('\n\n')||null;
+ const detail=L.filter(p=>p.rows.length).map(p=>`${p.kind==='علف'?'مورد علف':p.kind==='طبيب'?'طبيب':'صيدلية'} «${p.name}» (${p.usd>0.005?'عليك '+usd(p.usd):'مصفّى'}):\n`+[...p.rows].sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,15).map(r=>'  '+rowLine(r,p.kind)).join('\n')).join('\n\n')||null;
  return{text:lines.join('\n'),acts:[{label:'افتح العلف',tab:'feed'},{label:'افتح العلاجات',tab:'treatments'}],detail,topic:'debt'}}
 
 /* ---------- الجرعات ---------- */

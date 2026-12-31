@@ -1,7 +1,7 @@
 /* حقول النماذج المشتركة: التاريخ (يوم/شهر/سنة) والاختيار والتحقق */
 import {byNo,isSold} from '../domain/animals.js';
 import {MONTHS,esc} from '../domain/format.js';
-import {D} from '../state.js';
+import {D,S} from '../state.js';
 import {feedItems} from '../domain/mixes.js';
 import {libNames} from '../domain/mixcalc.js';
 import {stockNames} from '../domain/stock.js';
@@ -19,7 +19,7 @@ export function fieldHTML(f,v,k){const [LM,LH]=splitL(f.l||'');
  if(f.t==='date'){const p=String(val).split('-');const y=p[0]||'',m=p[1]?+p[1]:0,d=p[2]?+p[2]:'';
   return `<div class="f full"><label>${esc(LM)}${f.req?' *':''} <small>(يوم / شهر / سنة)</small></label><div class="dt" data-k="${f.k}"><input type="number" class="dd" inputmode="numeric" min="1" max="31" placeholder="يوم" autocomplete="off" value="${d}"><select class="mm"><option value="">الشهر</option>${MONTHS.map((n,i)=>`<option value="${i+1}" ${m===i+1?'selected':''}>${i+1} - ${n}</option>`).join('')}</select><input type="number" class="yy" inputmode="numeric" min="2000" max="2100" placeholder="سنة" autocomplete="off" value="${y}"></div><input type="hidden" name="${f.k}" value="${esc(val)}">${lh(LH)}</div>`}
  if(f.t==='multi'){const sl=Array.isArray(v)?v:[];return `<div class="f full mf" data-k="${f.k}"><label>${esc(LM)}</label><div class="mfl">${f.o.map(([x,l])=>`<label class="chk"><input type="checkbox" class="mfc" value="${esc(x)}" ${sl.includes(x)?'checked':''}> ${esc(l)}</label>`).join('')}</div><input type="hidden" name="${f.k}" value="${esc(sl.join('|'))}">${lh(LH)}</div>`}
- if(f.dyn){const L=[...new Set(D.treatments.map(x=>(x[f.dyn]||'').trim()).filter(Boolean))];
+ if(f.dyn){const extra=f.dyn==='doctor'?[...(D.doctors||[]).map(x=>x.name),...D.workers.map(x=>x.name),S.farmName||'']:[];const L=[...new Set([...extra,...D.treatments.map(x=>x[f.dyn]||'')].map(x=>String(x).trim()).filter(Boolean))];
   return `<div class="f"><label>${esc(LM)}</label><input name="${f.k}" type="${f.t==='tel'?'tel':'text'}" autocomplete="off" list="dl_${f.k}" value="${esc(val)}"><datalist id="dl_${f.k}">${L.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>${lh(LH)}</div>`}
  if(f.t==='select')inp=`<select name="${f.k}"><option value=""></option>${f.o.map(o=>`<option ${o===val?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
  else if(f.t==='tag'){const okA=a=>k==='milk'?(a.type==='بقرة'||(a.type==='بكيرة'&&(a.purpose==='بقرة حليب'||D.calvings.some(c=>c.tag===a.tag)))):(k==='inseminations'||k==='calvings')?(a.type==='بقرة'||a.type==='بكيرة'||!a.type):true;const tags=D.animals.filter(a=>a.tag===val||(!isSold(a)&&okA(a))).sort(byNo).map(a=>a.tag);inp=`<select name="${f.k}"><option value=""></option>${f.all?'<option '+(val==='الكل'?'selected':'')+'>الكل</option>':''}${tags.map(t=>`<option ${t===val?'selected':''}>${esc(t)}</option>`).join('')}</select>`}
