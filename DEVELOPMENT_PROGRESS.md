@@ -402,3 +402,9 @@
 - حذف الطبيب: مسموح إذا زياراتو بدون مصاري (بتنحذف معو)، وممنوع إذا في أجرة أو دفعة. الموظف: بيسأل عن حذفو من العمال إذا ما إلو سجل.
 - التلقيح بفحل طبيعي: اختيار من ذكور المزرعة (حقل sireTag)، والاسم النصي القديم بيضل. شهادة النسب (2.67) تاخد الأب من sireTag أو semen.
 - كلفة الدوا بالعلاجات: ل.س افتراضياً أو $ (costCur/costSYP، والأساس costUSD بسعر يوم العملية). الكاش farm-v76.
+
+## v2.67 — شهادة الميلاد والنسب
+- ملفات جديدة: js/domain/pedigree.js، js/services/certificate.js (رسم canvas A4، بدون مكتبات)، js/features/certificate.js، js/domain/apphelp.js.
+- خانات جديدة (إضافة فقط): بالحيوان dam/sire/birthDate/color، وبالولادة birthType/ease/birthTime/tagDate/color/purity/colostrumL/colostrumTime/sire/geneticDam.
+- الشهادة من بطاقة الحيوان ومن سجل الولادة. خانات الولادة الفاضية بتنخفى.
+- المساعد: قاعدة ثابتة — كل ميزة جديدة بتنضاف لـ js/domain/apphelp.js. الكاش farm-v77.

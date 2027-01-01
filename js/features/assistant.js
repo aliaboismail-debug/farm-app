@@ -1,5 +1,6 @@
 /* واجهة المساعد المحلي: نافذة محادثة (كتابة أو صوت). المنطق كله بـ domain/assistant.js */
 import {ask,help,suggestions} from '../domain/assistant.js';
+import {openCertificate} from './certificate.js';
 import {esc} from '../domain/format.js';
 import {dbAll,dbPut,setSet} from '../data/db.js';
 import {D,S,V} from '../state.js';
@@ -63,6 +64,7 @@ export function openAssistant(o){
   if(a.cmd){const c=a.cmd;try{for(const r of (c.recs||[c.rec]))await dbPut(c.store,r);D[c.store]=await dbAll(c.store);render();bot({text:'✔ '+c.done+' وتحدّثت الحسابات.',acts:[]})}catch{bot({text:'ما قدرت أحفظ. جرّب من الصفحة مباشرة.',acts:[]})}return}
   if(a.tab)return afterClose(()=>{if(V.tab!==a.tab)nav(a.tab);else render()});
   if(a.fn&&FN[a.fn])return FN[a.fn]();
+  if(a.cert)return openCertificate(a.cert);
   if(a.animal){const x=D.animals.find(r=>r.tag===a.animal);if(x)openAnimal(x);return}
   if(a.guide)return afterClose(()=>gotoGuide(a.guide))};
  const send=q=>{q=String(q||'').trim();if(!q)return;

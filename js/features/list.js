@@ -3,6 +3,7 @@ import {dbAll,dbDel,dbPut,req,tx} from '../data/db.js';
 import {FACC,TACC,feedGroups,negRows,pharmCalc,pharmGroups,supplierBalances,tKind,unpaidDebts} from '../domain/accounts.js';
 import {fatKind,farmGain} from '../domain/gain.js';
 import {adg,animalHistory,archKind,buyUSD,byNo,isArch,isSold,lastW,noOf,withdrawInfo} from '../domain/animals.js';
+import {openCertificate} from './certificate.js';
 import {breedAll,calvingDue,activeIns} from '../domain/breeding.js';
 import {laborMonthUSD,modeOf,periodOf,MONEY_KINDS,statusToday,workerBalance,workerMonth} from '../domain/workers.js';
 import {openCows} from './cows.js';
@@ -62,7 +63,7 @@ function insRow(o){const cd=calvingDue(o.date),ac=activeIns().some(x=>x.id===o.i
  <div class="meta">${meta('calendar',fmtD(o.date))}${o.sireTag||o.semen?meta('tag',esc(o.sireTag?'الفحل '+o.sireTag:o.semen)):''}${o.inseminator?meta('user',esc(o.inseminator)):''}${ac?meta('clock','الولادة '+fmtD(cd)):''}</div>${al?'<div class="meta">'+al+'</div>':''}</div>
  <div class="amt"><b>${num(o.costUSD)?usd(o.costUSD):'—'}</b><span class="pill ${res==='حامل'?'pay':res==='فاضية'?'late':'cash'}">${esc(res)}</span></div>`}
 function calvRow(o){return `<div class="ico pay">${ic('cow',20)}</div><div class="main"><b><span class="tg">${esc(o.tag)}</span> ${o.calfTag?'← <span class="tg">'+esc(o.calfTag)+'</span>':''}</b>
- <div class="meta">${meta('calendar',fmtD(o.date))}${o.sex?meta('tag',esc(o.sex)):''}${num(o.calfWeight)?meta('scale',num(o.calfWeight)+' كغ'):''}</div></div><div class="amt"><span class="pill ${o.status==='نافق'?'late':'pay'}">${esc(o.status||'حي')}</span></div>`}
+ <div class="meta">${meta('calendar',fmtD(o.date))}${o.sex?meta('tag',esc(o.sex)):''}${num(o.calfWeight)?meta('scale',num(o.calfWeight)+' كغ'):''}</div></div><div class="amt"><span class="pill ${o.status==='نافق'?'late':'pay'}">${esc(o.status||'حي')}</span>${o.calfTag&&D.animals.some(a=>a.tag===o.calfTag)?`<button type="button" class="btn gold" data-cert="${esc(o.calfTag)}" style="padding:4px 10px;margin-top:4px;font-size:.8rem">${ic('print',14)} شهادة</button>`:''}</div>`}
 function milkRow(o){return `<div class="ico cash">${ic('drop',20)}</div><div class="main"><b>${num(o.kg)} كغ <span class="tg">${esc(o.tag||'الكل')}</span></b><div class="meta">${meta('calendar',fmtD(o.date))}${meta('dollar',syp(o.priceSYP)+'/كغ')}${o.buyer?meta('building',esc(o.buyer)):''}</div></div><div class="amt"><b>${usd(milkUSD(o))}</b><small>${syp(milkSYP(o))}</small></div>`}
 function mixRow(o){const m=mixCost(o);return `<div class="ico gold">${ic('flask',20)}</div><div class="main"><b>${esc(o.name)}</b><div class="meta">${meta('calendar',fmtD(o.date))}${meta('list',(o.ing||[]).length+' مكوّن')}${meta('scale',Math.round(m.kg*100)/100+' كغ')}</div><div class="meta">${esc((o.ing||[]).map(i=>i.item).filter(Boolean).join('، '))}</div></div><div class="amt"><b>${usd(m.perKg)}/كغ</b><small>${usd(m.usd)}</small></div>`}
 function ratRow(o){const x=rationDay(o,o.date||today()),stop=!(num(o.kgPerDay)>0);return `<div class="ico ${stop?'':'pay'}">${ic('wheat',20)}</div><div class="main"><b><span class="tg">${esc(o.tag)}</span> ${esc(o.mix||'')}</b><div class="meta">${meta('calendar','من '+fmtD(o.date))}${stop?'':meta('scale',num(o.kgPerDay)+' كغ/يوم')}${o.auto?meta('refresh','تلقائي'):''}${rationParts(o)?meta('wheat',rationParts(o).map(x=>esc(x.mix)+' '+num(x.kg)).join(' + ')):''}</div></div><div class="amt">${stop?'<span class="pill late">توقف</span>':'<b>'+usd(x.usd)+'</b><small>باليوم للرأس</small>'}</div>`}
@@ -177,11 +178,12 @@ export function listView(k){
    for(const id of [...sel]){const r=D[k].find(x=>String(x.id)===id);if(r)await dbDel(k,r.id)}
    D[k]=await dbAll(k);const c=sel.size;sel.clear();V.selMode=false;toast('تم حذف '+c);render()}}
  let lp=null;const lpx=()=>{if(lp){clearTimeout(lp.t);lp=null}};
- $('#view').onpointerdown=e=>{const r=e.target.closest('.row');if(!r||!r.dataset.id||V.selMode||e.target.closest('[data-e]')||e.target.closest('[data-inv]'))return;lpx();const id=r.dataset.id;
+ $('#view').onpointerdown=e=>{const r=e.target.closest('.row');if(!r||!r.dataset.id||V.selMode||e.target.closest('[data-e]')||e.target.closest('[data-inv]')||e.target.closest('[data-cert]'))return;lpx();const id=r.dataset.id;
   lp={x:e.clientX,y:e.clientY,t:setTimeout(()=>{lp=null;V.longTap=1;V.selMode=true;sel.clear();sel.add(id);if(navigator.vibrate)navigator.vibrate(25);listView(k)},450)}};
  $('#view').onpointermove=e=>{if(lp&&(Math.abs(e.clientX-lp.x)>10||Math.abs(e.clientY-lp.y)>10))lpx()};
  const lpe=()=>{lpx();if(V.longTap)setTimeout(()=>{V.longTap=0},80)};$('#view').onpointerup=lpe;$('#view').onpointercancel=lpe;$('#view').oncontextmenu=e=>{if(e.target.closest('.row'))e.preventDefault()};
  $('#view').onclick=e=>{const r=e.target.closest('.row');
+  const ct=e.target.closest('[data-cert]');if(ct&&!V.selMode){openCertificate(ct.dataset.cert);return}
   const iv=e.target.closest('[data-inv]');if(iv&&!V.selMode){openSaleInvoice(iv.dataset.inv);return}
   if(V.longTap)return;
   if(V.selMode){if(r&&r.dataset.id){const id=r.dataset.id;sel.has(id)?sel.delete(id):sel.add(id);listView(k)}return}

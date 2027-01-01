@@ -13,7 +13,7 @@ export const ENT={
   {k:'buyDate',l:'تاريخ الشراء / الولادة',t:'date'},{k:'buyWeight',l:'وزن الشراء (كغ)',t:'number'},
   {k:'seller',l:'البائع',t:'text'},{k:'buyPriceSYP',l:'سعر الشراء (ل.س)',t:'number'},{k:'buyRate',l:'سعر الصرف يوم الشراء (ثابت، ما بيتغير مع سعر اليوم)',t:'number'},
   {k:'saleDate',l:'تاريخ البيع (فاضي = بالمزرعة)',t:'date'},{k:'saleWeight',l:'وزن البيع (كغ)',t:'number'},
-  {k:'buyer',l:'المشتري',t:'text'},{k:'salePriceSYP',l:'سعر البيع (ل.س)',t:'number'},{k:'saleRate',l:'سعر الصرف يوم البيع',t:'number'},{k:'notes',l:'ملاحظات',t:'textarea'}]},
+  {k:'buyer',l:'المشتري',t:'text'},{k:'dam',l:'الأم (وسم أو اسم — اختياري، للنسب)',t:'text'},{k:'sire',l:'الأب (وسم / اسم الثور / رقم القشة — اختياري)',t:'text'},{k:'birthDate',l:'تاريخ الولادة (إذا معروف)',t:'date'},{k:'color',l:'اللون والعلامات المميزة (اختياري)',t:'text'},{k:'salePriceSYP',l:'سعر البيع (ل.س)',t:'number'},{k:'saleRate',l:'سعر الصرف يوم البيع',t:'number'},{k:'notes',l:'ملاحظات',t:'textarea'}]},
  weights:{title:'الأوزان',one:'وزنة',fields:[
   {k:'date',l:'التاريخ',t:'date',req:1,d:today},{k:'tag',l:'رقم الحيوان',t:'tag',req:1},{k:'weight',l:'الوزن بالميزان (كغ) — اتركو فاضي إذا بدك المعادلة',t:'number'},
   {k:'chest',l:'محيط الصدر (سم) — للمعادلة',t:'number'},{k:'len',l:'طول الحيوان (سم) — للمعادلة',t:'number'}]},
@@ -45,7 +45,11 @@ export const ENT={
  calvings:{title:'الولادات',one:'ولادة',fields:[
   {k:'date',l:'تاريخ الولادة',t:'date',req:1,d:today},{k:'tag',l:'رقم الأم',t:'tag',req:1},
   {k:'sex',l:'جنس المولود',t:'select',o:['ذكر','أنثى']},{k:'calfTag',l:'وسم المولود (مقترح تلقائياً وبينضاف كحيوان جديد برقم مزرعة جديد — امسحو إذا ما بدك تضيفو)',t:'text'},
-  {k:'calfWeight',l:'وزن المولود (كغ)',t:'number'},{k:'status',l:'حالة المولود',t:'select',o:['حي','نافق'],d:()=>'حي'},{k:'notes',l:'ملاحظات',t:'textarea'}]},
+  {k:'calfWeight',l:'وزن المولود (كغ)',t:'number'},{k:'status',l:'حالة المولود',t:'select',o:['حي','نافق'],d:()=>'حي'},
+  {k:'birthType',l:'نوع الولادة (التوأم: سجّل ولادة لكل مولود)',t:'select',o:['مفرد','توأم']},{k:'ease',l:'سهولة الولادة',t:'select',o:['طبيعية','مساعدة بسيطة','سحب صعب','قيصرية']},
+  {k:'birthTime',l:'وقت الولادة',t:'time'},{k:'tagDate',l:'تاريخ تركيب القرط',t:'date'},{k:'color',l:'لون المولود وعلاماتو',t:'text'},{k:'purity',l:'نسبة نقاء السلالة %',t:'number'},
+  {k:'colostrumL',l:'السرسوب (لتر)',t:'number'},{k:'colostrumTime',l:'وقت السرسوب',t:'time'},
+  {k:'sire',l:'الأب (اتركو فاضي = بينجاب من التلقيح)',t:'text'},{k:'geneticDam',l:'الأم الوراثية (بس بنقل الأجنة)',t:'text'},{k:'notes',l:'ملاحظات',t:'textarea'}]},
  milk:{title:'الحليب',one:'تسجيل حليب',fields:[
   {k:'date',l:'التاريخ',t:'date',req:1,d:today},{k:'tag',l:'رقم البقرة (أو الكل)',t:'tag',all:1},
   {k:'kg',l:'الكمية (كغ)',t:'number',req:1},{k:'priceSYP',l:'سعر الكغ (ل.س)',t:'number',req:1},

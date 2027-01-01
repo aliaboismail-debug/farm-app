@@ -80,6 +80,7 @@ export function openForm(k,item,pre){
   if(item&&!o.purpose)pu.value=purposeOf(o);
   pu.addEventListener('change',()=>{touched=true});
   ty.addEventListener('change',()=>{if(!touched)pu.value=purposeFor(ty.value)})}
+ if((k==='animals'||k==='calvings')){for(const [n,ok] of [['dam',a=>/بقر|بكير/.test(a.type||'')],['geneticDam',a=>/بقر|بكير/.test(a.type||'')],['sire',a=>/ثور|عجل/.test(a.type||'')]]){const i=form[n];if(!i)continue;i.setAttribute('list','dlp_'+n);const dl=document.createElement('datalist');dl.id='dlp_'+n;dl.innerHTML=D.animals.filter(ok).sort(byNo).map(a=>'<option value="'+esc(a.tag)+'">').join('');i.after(dl)}}
  if(k==='inseminations'){const vis=()=>{const nat=form.method.value==='فحل (طبيعي)';form.sireTag.closest('.f').hidden=!nat;form.semen.closest('.f').hidden=nat&&!o.semen};form.method.addEventListener('change',vis);vis()}
  if(k==='treatments'){const c=form.costUSD,cf=c.closest('.f');cf.querySelector('label').firstChild.textContent='المبلغ *';
   const w=document.createElement('div');w.className='f';w.innerHTML='<label>عملة المبلغ</label><select name="costCur"><option value="SYP">ل.س</option><option value="USD">$</option></select>';cf.after(w);
@@ -271,7 +272,11 @@ export function openForm(k,item,pre){
    if(isF(n.purpose)&&!n.fatStart&&(!item||wasP!==n.purpose)){n.fatStart=item?today():(n.buyDate||today());const lw=item?lastW(n):null;if(lw&&!num(n.fatWeight))n.fatWeight=lw.w}}
   if(k==='animals'){if(!item&&D.animals.some(a=>a.tag===n.tag)){e.preventDefault();return toast('الرقم موجود من قبل')}
    if(item&&n.tag!==o.tag){for(const s of ['weights','treatments','inseminations','calvings','milk','rations'])for(const r of D[s].filter(x=>x.tag===o.tag)){r.tag=n.tag;await dbPut(s,r)}
-    for(const r of D.inseminations.filter(x=>x.sireTag===o.tag)){r.sireTag=n.tag;await dbPut('inseminations',r)}}
+    for(const r of D.inseminations.filter(x=>x.sireTag===o.tag)){r.sireTag=n.tag;await dbPut('inseminations',r)}
+    /* روابط النسب بتلحق الوسم الجديد */
+    for(const r of D.calvings){let ch=0;for(const p of ['calfTag','sire','geneticDam'])if(r[p]===o.tag){r[p]=n.tag;ch=1}if(ch)await dbPut('calvings',r)}
+    for(const r of D.animals.filter(x=>x.id!==o.id)){let ch=0;for(const p of ['dam','sire'])if(r[p]===o.tag){r[p]=n.tag;ch=1}if(ch)await dbPut('animals',r)}
+    D.calvings=await dbAll('calvings')}
    if(n.buyDate&&!num(n.buyRate)){const ri=rateInfo(n.buyDate);if(!ri||ri.gap>7){e.preventDefault();return toast('اكتب سعر الصرف يوم الشراء (ما في سعر مسجّل قريب من هالتاريخ)')}n.buyRate=ri.rate}
    if(n.saleDate&&!num(n.saleRate)){const ri=rateInfo(n.saleDate);if(!ri||ri.gap>7){e.preventDefault();return toast('اكتب سعر الصرف يوم البيع (ما في سعر مسجّل قريب من هالتاريخ)')}n.saleRate=ri.rate}}
   if(k==='treatments'&&o.remindOff&&n.nextDue!==o.nextDue)delete n.remindOff;

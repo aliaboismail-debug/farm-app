@@ -17,6 +17,8 @@ import {availableOn,stockAlerts,stockSummary} from './stock.js';
 import {FARM_SRC} from './srcconst.js';
 import {curRate,rateInfo,rateOn} from './rates.js';
 import {docAccount,docNames,rateAt} from './doctors.js';
+import {APP_HELP} from './apphelp.js';
+import {birthDateOf,damOf,sireOf} from './pedigree.js';
 import {doctorOf,money,multiTreat,nameFrom,payKind,noRemind,remindOf,splitTreat,stockUse,treatName,workerOf} from './acmd.js';
 
 export const norm=s=>String(s||'').toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,'')
@@ -57,6 +59,7 @@ const STOP=new Set(kw('شو|ايش|كيف|ليش|هل|في|من|الي|الى|ع
 /* صفحات وأوامر: الأخص أول (التعادل بيروح للأول) */
 const P=(id,label,k,to)=>({id,label,k:kw(k),...to});
 const PAGES=[
+ P('doctors','الأطباء','اطباء|طبيب|دكتور|دكاتره',{tab:'doctors'}),
  P('alerts','تنبيهات الأدوية واللقاحات','تنبيهات|جرعات متاخره|متاخره',{fn:'alerts'}),
  P('profit','تقرير الربح الصافي','تقرير الربح|صافي الربح|ربح|ارباح|مربح',{fn:'profit'}),
  P('market','أسعار السوق','اسعار السوق|سعر الكيلو|سعر اللحم|سعر البيع|سعر السوق',{fn:'market'}),
@@ -419,6 +422,28 @@ const stockRec=(su,a,date,doc,remf)=>{const sm=stockSummary().find(x=>x.item===s
   line:'من مخزون المزرعة'+(doc&&doc.v?' · بيد '+doc.v:'')+(remf.remindDays?' · تنبيه بعد '+remf.remindDays+' يوم':'')+(neg?' · ⚠️ المتوفر '+r2(av)+' فقط، الرصيد بيصير سالب':'')}};
 const N0=T=>' '+T.join(' ')+' ';
 
+/* ---------- ميزات التطبيق والنسب والأطباء ---------- */
+const AH=APP_HELP.map(h=>({...h,w:h.g.map(kw)}));
+const HOWW=kw('كيف|وين|فين|شو|ليش|بدي|فيني|بقدر|ممكن|طريقه|اشرح|اشرحلي');
+const CERTW=kw('شهاده|شهادات|شجره|نسب'),PARW=kw('امو|امها|ام|ابوه|ابوها|ابو|اب|والده|والدته|نسب|نسبو|نسبه|نسبها');
+const DOCW=kw('طبيب|دكتور|اطباء|دكاتره'),sypT=v=>Math.round(v).toLocaleString('en-US')+' ل.س';
+function featureAns(T,N,A,hit){
+ const page={tab:'doctors',label:'افتح الأطباء'};
+ if(hit.length===1){const a=hit[0];
+  if(A(kw('شهاده|شهادات|شجره')))return{text:`شهادة النسب للحيوان ${a.tag}:`,acts:[{label:'افتح الشهادة',cert:a.tag}],topic:'app'};
+  if(A(PARW)){const d=damOf(a),s=sireOf(a),b=birthDateOf(a);return{text:`${a.tag}:\n• الأم: ${d||'غير مسجّلة'}\n• الأب: ${s||'غير مسجّل'}\n• تاريخ الولادة: ${b?fmtD(b):'غير مسجّل'}`,acts:[{label:'افتح الشهادة',cert:a.tag}],topic:'app'}}
+  return null}
+ let best=null,bs=0;AH.forEach(h=>{if(h.w.every(A)&&h.w.length>bs){best=h;bs=h.w.length}});
+ if(A(kw('شهاده|شهادات'))){best=AH.find(h=>h.tab==='animals'&&h.text.startsWith('شهادة'));bs=2}
+ /* سؤال عن حساب أو عدد الأطباء = من البيانات */
+ if(A(DOCW)&&!(bs>1&&!A(kw('حساب|حسابو|كم|قديش')))){
+  const names=docNames(),one=names.find(n=>norm(n).split(' ').filter(x=>x.length>2&&x!=='دكتور').some(x=>T.includes(stem(x))));
+  if(one&&!A(T_DEBT)){const a=docAccount(one);return{text:`${one}:\n• على الحساب: ${sypT(a.debt)}\n• دفعات: ${sypT(a.paid)}\n• دفع فوري: ${sypT(a.cash)}\n• ${a.owed>0.5?'الباقي إلو: '+sypT(a.owed):a.owed<-0.5?'إلك عندو: '+sypT(-a.owed):'مسدد'}`,acts:[page],topic:'app'}}
+  if(A(HOW_MANY)||A(kw('مين|اسماء|قائمه')))return{text:names.length?`الأطباء المسجّلين (${names.length}):\n`+names.map(n=>{const o=docAccount(n).owed;return'• '+n+(o>0.5?' — إلو '+sypT(o):'')}).join('\n'):'ما في أطباء مسجّلين بعد.',acts:[page],topic:'app'}}
+ if(!best||A(T_DEBT))return null;
+ if(bs<2&&!(A(HOWW)||T.length<=3))return null;
+ return{text:best.text,acts:[{label:'افتح الصفحة',tab:best.tab}],topic:'app'}}
+
 /* أسئلة جاهزة حسب حالة المزرعة الفعلية */
 export function suggestions(){
  const s=[];try{
@@ -450,6 +475,7 @@ export function ask(q,ctx){
  const topic=A(T_DEBT)||wantLate||wantStock||wantBreed||A(T_PROFIT)||A(T_RATE)||A(T_COST)||(A(T_ADG)&&A(ADGCTX));
  /* «ليش / من وين / تفاصيل» بعد جواب سابق: بنشرح الجواب السابق بدل ما نفسّر الأرقام كأرقام حيوانات */
  if(A(EXPLAIN)&&last&&last.detail&&!(hit.length&&A(REFW))&&!topic)return{text:last.detail,acts:[],topic:last.topic};
+ const fa=date?null:featureAns(T,N,A,hit);if(fa)return fa;
  if(hit.length)return out(animalAns(hit,A,auto));
  const wf=date?null:weightFilter(n,T,A,q);if(wf)return wf;
  /* ذكرت حيوان برقم/وسم وما لقيناه: ما نجاوب عن المزرعة كلها، منقول إنو غير موجود */
