@@ -38,7 +38,7 @@ export const ENT={
   {k:'notes',l:'ملاحظات',t:'textarea'}]},
  inseminations:{title:'التلقيح',one:'تلقيح',fields:[
   {k:'date',l:'تاريخ التلقيح',t:'date',req:1,d:today},{k:'tag',l:'رقم البقرة / البكيرة',t:'tag',req:1},
-  {k:'method',l:'الطريقة',t:'select',o:['تلقيح صناعي','فحل (طبيعي)'],d:()=>'تلقيح صناعي'},{k:'semen',l:'اسم الفحل / نوع الحقنة',t:'text'},
+  {k:'method',l:'الطريقة',t:'select',o:['تلقيح صناعي','فحل (طبيعي)'],d:()=>'تلقيح صناعي'},{k:'sireTag',l:'الفحل (من ذكور المزرعة)',t:'sire'},{k:'semen',l:'اسم الفحل / نوع الحقنة',t:'text'},
   {k:'inseminator',l:'اللي لقّح (الدكتور)',t:'text'},{k:'costUSD',l:'التكلفة ($)',t:'number'},
   {k:'checkDays',l:'فحص الحمل بعد كم يوم؟ (فاضي = بدون تنبيه)',t:'number',d:()=>60},
   {k:'result',l:'نتيجة الفحص',t:'select',o:['بانتظار الفحص','حامل','فاضية'],d:()=>'بانتظار الفحص'},{k:'notes',l:'ملاحظات',t:'textarea'}]},

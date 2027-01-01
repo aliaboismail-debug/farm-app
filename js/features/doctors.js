@@ -80,9 +80,15 @@ export function openDoctorForm(item){
    if(w){w.name=name;await dbPut('workers',w);for(const r of D.wlog.filter(x=>x.worker===item.name)){r.worker=name;await dbPut('wlog',r)}}}
   if(needW)await dbPut('workers',{name,age:'',offMode:f.offMode.value,payPeriod:f.payPeriod.value,salary:num(f.salary.value),startDate:f.startDate.value,spec:[],notes:'طبيب'});
   await refresh();toast('تم الحفظ');render();openDoctor(item?item.id:id)};
- if(item)$('#del',f).onclick=async()=>{if(docAccount(item.name).rows.length)return alert('ما بينحذف «'+item.name+'»: إلو زيارات أو دفعات مسجّلة، وحذفو بيضيّع حسابو.');
-  if(!confirm('حذف الطبيب «'+item.name+'»؟'+(w?'\nسجلّو بالعمال بيضل (غيّر حالتو من هنيك إذا ترك الشغل).':'')))return;
-  await dbDel('doctors',item.id);await refresh();dlg().close();toast('تم الحذف');render()}}
+ if(item)$('#del',f).onclick=async()=>{const rows=docAccount(item.name).rows;
+  if(rows.some(t=>sypOf(t)>0||num(t.costUSD)>0))return alert('ما بينحذف «'+item.name+'»: إلو أجور أو دفعات مسجّلة بمصاري، وحذفو بيضيّع حسابو.\nإذا كانت تجريبية احذفها من بطاقتو (زر القلم) وبعدين احذفو.');
+  const nv=new Set(rows.map(t=>t.vid||t.id)).size;
+  if(!confirm('حذف الطبيب «'+item.name+'»؟'+(nv?'\nوبينحذف معو '+nv+' زيارة بدون مصاري (نتيجة فحص الحمل بتضل على التلقيح).':'')))return;
+  for(const t of rows)await dbDel('treatments',t.id);
+  await dbDel('doctors',item.id);
+  if(w){if(D.wlog.some(x=>x.worker===w.name))alert('«'+w.name+'» بيضل بصفحة العمال لأنو إلو سجل دوام أو دفعات. إذا ترك الشغل سجّل «انتهت الخدمة».');
+   else if(confirm('تحذف «'+w.name+'» من العمال كمان؟\nبينشال راتبو من حسابات المزرعة. وافق بس إذا كان تجريبي أو مسجّل بالغلط.'))await dbDel('workers',w.id)}
+  await refresh();dlg().close();toast('تم الحذف');render()}}
 
 export function openVisit(docName){
  if(!D.doctors.length){toast('سجّل طبيب أول');return openDoctorForm()}

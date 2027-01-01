@@ -30,7 +30,7 @@ export const archKind=a=>a.dead?'نافق':isSold(a)?'مباع':'مؤرشف';
 /* سجل الحيوان: إذا إلو علاجات/علف/تلقيح/ولادات/حليب/بيع ما بينحذف (بينأرشف). الأوزان لحالها ما بتمنع */
 export function animalHistory(a){const t=a.tag,c=(k,f)=>(D[k]||[]).filter(f||(x=>x.tag===t)).length,P=[];
  const tr=c('treatments',x=>x.tag===t&&tKind(x)!=='دفعة على الحساب'),rt=c('rations'),ins=c('inseminations'),cv=c('calvings'),ml=c('milk');
- if(tr)P.push(tr+' علاج');if(rt)P.push(rt+' سجل علف');if(ins)P.push(ins+' تلقيح');if(cv)P.push(cv+' ولادة');if(ml)P.push(ml+' سجل حليب');if(isSold(a))P.push(a.dead?'تسجيل نفوق':'بيع');
+ if(tr)P.push(tr+' علاج');if(rt)P.push(rt+' سجل علف');if(ins)P.push(ins+' تلقيح');const sr=c('inseminations',x=>x.sireTag===t);if(sr)P.push(sr+' تلقيح (كفحل)');if(cv)P.push(cv+' ولادة');if(ml)P.push(ml+' سجل حليب');if(isSold(a))P.push(a.dead?'تسجيل نفوق':'بيع');
  return{total:P.length,parts:P}}
 /* ترقيم الوسوم: حرف الدفعة + ترتيبو بالدفعة (رقم واحد) + رقمو التسلسلي بالمزرعة. مثال E116 = دفعة E، الثاني فيها، رقمو 16 */
 export const tagParts=t=>{const m=String(t||'').trim().match(/^([A-Za-z])(\d)(\d+)$/);return m?{L:m[1].toUpperCase(),i:+m[2],no:+m[3]}:null};
