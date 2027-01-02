@@ -6,7 +6,7 @@ import {S} from '../state.js';
 import {showDlg} from '../ui/dialog.js';
 import {$,dlg,toast} from '../ui/dom.js';
 import {ic} from '../ui/icons.js';
-const KG='mixSendQty';
+
 /* o: {name,date,rows:[{name,kg,note}],note,persist(rows,note)} */
 export function openSend(o){
  const rows=o.rows.filter(r=>num(r.kg)>0).map(r=>({name:r.name,kg:num(r.kg),note:r.note||''}));

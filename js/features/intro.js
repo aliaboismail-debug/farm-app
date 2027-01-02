@@ -1,6 +1,6 @@
 /* شاشة الافتتاح والتسجيل (مربّي + حيوانات متحركة) — تظهر مرة وحدة عند أول تشغيل */
 import {setSet} from '../data/db.js';
-import {S} from '../state.js';
+
 import {render,renderHeader} from '../ui/shell.js';
 import {toast} from '../ui/dom.js';
 const CSS=`:host{position:fixed;inset:0;z-index:99999;display:block;background:#26382c}

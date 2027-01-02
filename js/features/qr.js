@@ -79,5 +79,5 @@ export async function openScan(){
   const tick=async()=>{if(!scanStream)return;try{let raw=null;
     if(det){try{const r=await det.detect(v);if(r.length)raw=r[0].rawValue}catch{det=null}}
     if(!raw&&!det)raw=await viaJs();
-    if(raw){if(goPen(raw))return;const a=find(raw);if(a)return go(a);msg.textContent='باركود غير معروف: '+raw}}catch(e){/* */}setTimeout(tick,det?300:400)};tick()}
+    if(raw){if(goPen(raw))return;const a=find(raw);if(a)return go(a);msg.textContent='باركود غير معروف: '+raw}}catch{/* */}setTimeout(tick,det?300:400)};tick()}
  catch(e){hv();const n=e&&e.name;msg.textContent=n==='NotAllowedError'||n==='SecurityError'?'ما في إذن للكاميرا. فعّلها من إعدادات الموقع بالمتصفح (الأذونات ← الكاميرا) وبعدين افتح التطبيق من جديد. أو اكتب الرقم.':n==='NotFoundError'||n==='OverconstrainedError'?'ما لقيت كاميرا بالجهاز. اكتب الرقم.':n==='NotReadableError'||n==='AbortError'?'الكاميرا مشغولة بتطبيق تاني. سكّر التطبيقات التانية وجرّب، أو اكتب الرقم.':'ما قدرت أفتح الكاميرا ('+(n||'خطأ غير معروف')+'). اكتب الرقم بالخانة تحت.'}}

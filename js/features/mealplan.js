@@ -2,7 +2,7 @@
 import {calc,calcParams,lbl,plantKind,plantRows,plantCfg,intRows,intBasis,intGuide,regimeDefault,meals,partName,partPrice,costOf,plans,weightAt,activeCalf,isCalf,stages,dmPct,DM_DEFAULT,ROLE_NAMES,STEP_DAYS,SILAGE_FROM} from '../domain/rplan.js';
 import {feedItems,feedOf} from '../domain/mixes.js';
 import {isSold,lastW,byNo} from '../domain/animals.js';
-import {D,S,V} from '../state.js';
+import {D,V} from '../state.js';
 import {setSet} from '../data/db.js';
 import {syncPlan,stopPlan} from '../services/rplansync.js';
 import {addDays,dayDiff,esc,fmtD,num,today,usd} from '../domain/format.js';
@@ -30,7 +30,7 @@ export function planView(tb){
  <div class="card"><button class="btn gold" type="button" id="mbatch">${ic('wheat',18)} تعليف جماعي (عدة حيوانات دفعة وحدة، حسب الفئة)</button></div>
  <div class="card"><label class="f"><span>العجل</span><select name="rtag"><option value="">— اختر —</option>${L.map(x=>`<option ${x.tag===PV.tag?'selected':''}>${esc(x.tag)}</option>`).join('')}</select></label>${L.length?'':'<small>ما في عجول حالية (نوع «عجل») بالمزرعة.</small>'}</div>`;
  if(!a){host.innerHTML=h+'<div id="mpres"></div>';TB.bind();bind(null,null);return}
- const lw=lastW(a),t=today();
+ 
  h+=`<div class="card"><h3>إعدادات الخطة</h3><div class="fg">
   <label class="f"><span>الخلطة / العلف المركّز</span><input name="rc" list="mpi" value="${esc(pl.conc)}" autocomplete="off"></label>
   <label class="f"><span>نظام التسمين لهالعجل</span><select name="rr"><option value="norm" ${pl.regime!=='int'?'selected':''}>عادي</option><option value="int" ${pl.regime==='int'?'selected':''}>مكثف</option></select></label>
@@ -59,7 +59,7 @@ function bind(a,pl){
   if(pl.manual){const o={},oi=V('oi'),oc=V('oc');if(oi&&num(oi.value)>0)o.intake=num(oi.value);if(oc&&num(oc.value)>0)o.conc=num(oc.value);const kg={};['conc','conc2','straw','silage','hay'].forEach(r=>{const e=V('ok_'+r);if(e&&num(e.value)>0)kg[r]=num(e.value)});if(Object.keys(kg).length)o.kg=kg;pl.over=o}else pl.over={}};
  const out=()=>{const t=today(),r=planCalc(a,pl,t),lw=lastW(a);let h='';
   if(!lw)return res.innerHTML='<div class="note red">ما في وزن مسجّل لهالعجل. سجّل وزن بصفحة الأوزان.</div>';
-  const staleD=dayDiff(lw.date,t),exp=r.wa.step>0;
+  const exp=r.wa.step>0;
   h+=`<div class="card"><h3>${esc(a.tag)}</h3><div class="sum"><div>آخر وزن مسجّل: <b>${f(lw.w,1)} كغ</b> (${fmtD(lw.date)})</div>${exp?`<div>الوزن المتوقع اليوم: <b>${f(r.wa.w,1)} كغ</b> (${r.wa.step} خطوة × ${STEP_DAYS} يوم)</div>`:''}</div></div>`;
   if(!r.c.ok)return res.innerHTML=h+`<div class="note red">${ic('alert',16)} ${esc(r.c.reason)}</div>`;
   const c=r.c,miss=c.parts.filter(x=>!partName(pl,x.role)||!partPrice(pl,x.role,t)).map(x=>lbl(x));

@@ -13,5 +13,5 @@ export function wireAttach(form,list,title){const box=$('#attl',form);
   box.querySelectorAll('img').forEach(im=>im.onclick=()=>{const x=list[+im.dataset.i];openImage(x.d,title,fmtStamp(x.t))});
   box.querySelectorAll('.atx').forEach(b=>b.onclick=()=>{list.splice(+b.dataset.x,1);paint()})};
  const add=async(f,cam)=>{if(!f)return;if(list.length>=6)return toast('الحد الأقصى 6 صور للسجل');
-  try{const d=await resizePhoto(f,1280,0.8);const t=cam?new Date().toISOString():new Date(f.lastModified||Date.now()).toISOString();list.push({d,t,s:cam?'cam':'file'});paint()}catch(x){toast('ما قدرت أقرأ الصورة')}};
+  try{const d=await resizePhoto(f,1280,0.8);const t=cam?new Date().toISOString():new Date(f.lastModified||Date.now()).toISOString();list.push({d,t,s:cam?'cam':'file'});paint()}catch{toast('ما قدرت أقرأ الصورة')}};
  $('#atc',form).onchange=e=>{add(e.target.files[0],true);e.target.value=''};$('#atg',form).onchange=e=>{add(e.target.files[0],false);e.target.value=''};paint()}

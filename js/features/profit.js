@@ -37,5 +37,5 @@ export function openProfit(){
  <div class="acts"><button type="button" class="btn" id="pfs">${ic('share',18)} مشاركة</button><button type="button" class="btn ghost" id="pfp">${ic('print',18)} طباعة / PDF</button><button type="button" class="btn gold" id="pfm">${ic('dollar',18)} أسعار السوق</button><button class="btn ghost" value="cancel" formnovalidate>إغلاق</button></div></form>`;
  $('#pfp',dlg()).onclick=printDlg;$('#pfm',dlg()).onclick=()=>openMarket(()=>openProfit());
  $('#pfs',dlg()).onclick=async()=>{const t=txt(R,C);try{if(navigator.share){await navigator.share({title:'تقرير صافي الربح',text:t});return}}catch(e){if(e&&e.name==='AbortError')return}
-  const w=window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank');if(!w){try{await navigator.clipboard.writeText(t);toast('اننسخ التقرير، الصقو بأي تطبيق')}catch(e){toast('ما قدرت أشارك')}}};
+  const w=window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank');if(!w){try{await navigator.clipboard.writeText(t);toast('اننسخ التقرير، الصقو بأي تطبيق')}catch{toast('ما قدرت أشارك')}}};
  showDlg()}

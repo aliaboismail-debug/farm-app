@@ -22,7 +22,7 @@ import {dueAll} from '../domain/dashboard.js';
 import {ENT} from '../domain/entities.js';
 import {dayDiff,esc,fmtD,num,sgn,syp,today,usd} from '../domain/format.js';
 import {badBuyRates} from '../domain/rates.js';
-import {D,S,V,sel} from '../state.js';
+import {D,V,sel} from '../state.js';
 import {$,toast} from '../ui/dom.js';
 import {ic} from '../ui/icons.js';
 import {render} from '../ui/shell.js';

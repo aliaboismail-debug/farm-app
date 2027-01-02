@@ -42,7 +42,7 @@ const QR=(function(){
   const MASKS=[(x,y)=>(x+y)%2===0,(x,y)=>y%2===0,(x,y)=>x%3===0,(x,y)=>(x+y)%3===0,(x,y)=>(Math.floor(x/3)+Math.floor(y/2))%2===0,(x,y)=>x*y%2+x*y%3===0,(x,y)=>(x*y%2+x*y%3)%2===0,(x,y)=>((x+y)%2+x*y%3)%2===0];
   const apply=m=>{for(let y=0;y<size;y++)for(let x=0;x<size;x++)if(!F[y][x]&&MASKS[m](x,y))M[y][x]=!M[y][x]};
   const penalty=()=>{let p=0;const line=g=>{let run=1;for(let i=1;i<size;i++){if(g(i)===g(i-1)){run++;if(run===5)p+=3;else if(run>5)p++}else run=1}
-    const s=[];for(let i=0;i<size;i++)s.push(g(i)?1:0);const t=s.join('');let m;const re=/(?=(10111010000|00001011101))/g;while((m=re.exec(t))){p+=40;re.lastIndex++}};
+    const s=[];for(let i=0;i<size;i++)s.push(g(i)?1:0);const t=s.join('');const re=/(?=(10111010000|00001011101))/g;while(re.exec(t)){p+=40;re.lastIndex++}};
    for(let y=0;y<size;y++)line(i=>M[y][i]);for(let x=0;x<size;x++)line(i=>M[i][x]);
    for(let y=0;y<size-1;y++)for(let x=0;x<size-1;x++){const c=M[y][x];if(c===M[y][x+1]&&c===M[y+1][x]&&c===M[y+1][x+1])p+=3}
    let dark=0;M.forEach(r=>r.forEach(c=>{if(c)dark++}));p+=(Math.ceil(Math.abs(dark*20-size*size*10)/(size*size))-1)*10;return p};
@@ -71,7 +71,7 @@ function drawPhoto(ctx,cx,cy,r,img,label){
  ctx.beginPath();ctx.arc(cx,cy,r-r*0.07,0,7);ctx.clip();
  const s=Math.min(img.width,img.height),sx=(img.width-s)/2,sy=(img.height-s)/2;ctx.drawImage(img,sx,sy,s,s,cx-r,cy-r,2*r,2*r);ctx.restore();
  ctx.beginPath();ctx.arc(cx,cy,r-r*0.035,0,7);ctx.lineWidth=r*0.07;ctx.strokeStyle=GOLD;ctx.stroke();
- const t=String(label==null?'':label);if(t){const fs=Math.round(r*0.42),w=Math.max(fs*1.5,ctx.measureText(t).width+fs);ctx.font='800 '+fs+'px system-ui,"Segoe UI",Tahoma,Arial,sans-serif';const tw=ctx.measureText(t).width+fs*0.9,bx=cx-tw/2,by=cy+r-fs*0.9;
+ const t=String(label==null?'':label);if(t){const fs=Math.round(r*0.42);ctx.font='800 '+fs+'px system-ui,"Segoe UI",Tahoma,Arial,sans-serif';const tw=ctx.measureText(t).width+fs*0.9,bx=cx-tw/2,by=cy+r-fs*0.9;
   ctx.fillStyle=GREEN;ctx.beginPath();ctx.roundRect?ctx.roundRect(bx,by,tw,fs*1.3,fs*0.4):ctx.rect(bx,by,tw,fs*1.3);ctx.fill();ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,cx,by+fs*0.68)}}
 export function qrCanvas(text,opt){
  // opt: {px:كامل العرض, kind, label, caption:[أسطر]}

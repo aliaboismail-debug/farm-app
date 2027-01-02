@@ -4,7 +4,7 @@ import {DR_SECS,EXAMS,docAccount,docByName,docEvents,doctorsOwedSYP,rateAt,split
 import {byNo,isArch} from '../domain/animals.js';
 import {purposeOf} from '../domain/gain.js';
 import {esc,fmtD,num,syp,today,usd} from '../domain/format.js';
-import {D,S,V} from '../state.js';
+import {D,V} from '../state.js';
 import {showDlg} from '../ui/dialog.js';
 import {$,dlg,toast} from '../ui/dom.js';
 import {dateBad,fieldHTML,wireDt} from '../ui/fields.js';

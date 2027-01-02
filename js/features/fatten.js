@@ -13,7 +13,7 @@ const TT={calf:['عجول التسمين','عجل تسمين'],heifer:['بكير
 export function fatView(){
  const A=fatRows(),R=A.filter(r=>fatKind(r.a)===TAB),other=A.filter(r=>!fatKind(r.a)).length,
   cnt=k=>A.filter(r=>fatKind(r.a)===k&&!r.sold).length,
-  on=R.filter(r=>!r.sold),av=on.filter(r=>r.adg!=null),pr=R.filter(r=>r.sold&&r.profitBF!=null),nm=TT[TAB][0],SN=sectionNet(TT[TAB][1]);
+  on=R.filter(r=>!r.sold),av=on.filter(r=>r.adg!=null),nm=TT[TAB][0],SN=sectionNet(TT[TAB][1]);
  $('#view').innerHTML=`<h2 class="ph">${ic('cow',26)}التسمين</h2>
  <div class="seg">${Object.keys(TT).map(k=>`<button type="button" data-ft="${k}" class="${TAB===k?'on':''}">${TT[k][0]} (${cnt(k)})</button>`).join('')}</div>
  <div class="note">الحيوان بيظهر هون حسب «الغرض» (${TT[TAB][1]}) وإلو «تاريخ بدء التسمين» (بينكتب لحالو لما تختار غرض تسمين). التكلفة المنقولة = سعر الشراء + علاجات الرأس. العلف الموزّع من «توزيع العلف».${other?`<br>${other} حيوان إلو تاريخ تسمين بس غرضو الحالي مو تسمين، ما بيظهر هون ولا بيدخل بالزيادة.`:''}</div>

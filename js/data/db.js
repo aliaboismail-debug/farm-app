@@ -17,7 +17,12 @@ function uRec(e){if(UNDO.busy||UNDO.off)return;if(!UG)UG={ops:[]};UG.ops.push(e)
   g.label=(dl?'حذف '+dl:ad&&!ed?'إضافة '+ad:'تعديل '+(ed||o.length))+' '+st;UNDO.push(g);if(UNDO.length>15)UNDO.shift();hooks.undoChanged(true)}UG=null},700)}
 export const dbPut=async(s,o)=>{const tr=STORES.includes(s)&&!UNDO.busy&&!UNDO.off;let prev=null;if(tr&&o&&o.id!==undefined)prev=await req(tx(s).get(o.id));const r=await req(tx(s,'readwrite').put(o));if(tr)uRec(prev?{s,op:'put',prev}:{s,op:'add',id:r});return r};
 export const dbDel=async(s,id)=>{const tr=STORES.includes(s)&&!UNDO.busy&&!UNDO.off;const prev=tr?await req(tx(s).get(id)):null;const r=await req(tx(s,'readwrite').delete(id));if(tr&&prev)uRec({s,op:'del',prev});return r};
-export const dbClr=s=>{UNDO.length=0;UNDO.off=true;return req(tx(s,'readwrite').clear())};
+/* استبدال كل البيانات بمعاملة وحدة: يا بتنكتب كلها يا بيضل القديم متل ما هو */
+export function dbReplaceAll(data,settings){return new Promise((res,rej)=>{UNDO.length=0;
+ const t=db.transaction([...STORES,'settings'],'readwrite');t.oncomplete=()=>res();t.onabort=t.onerror=()=>rej(t.error||new Error('abort'));
+ try{for(const s of STORES){const o=t.objectStore(s);o.clear();for(const r of(data[s]||[]))o.put(r)}
+  const st=t.objectStore('settings');for(const k in(settings||{}))st.put({key:k,value:settings[k]})}
+ catch(e){try{t.abort()}catch{/* */}rej(e)}})}
 export async function undoLast(){const g=UNDO.pop();if(!g)return null;UNDO.busy=true;
  try{for(const e of g.ops.slice().reverse()){if(e.op==='add')await req(tx(e.s,'readwrite').delete(e.id));else await req(tx(e.s,'readwrite').put(e.prev))}}finally{UNDO.busy=false}
  for(const s of STORES)D[s]=await dbAll(s);return g}

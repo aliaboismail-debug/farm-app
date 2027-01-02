@@ -2,7 +2,7 @@
 import {ask,help,suggestions} from '../domain/assistant.js';
 import {openCertificate} from './certificate.js';
 import {esc} from '../domain/format.js';
-import {dbAll,dbPut,setSet} from '../data/db.js';
+import {dbAll,dbDel,dbPut,setSet} from '../data/db.js';
 import {D,S,V} from '../state.js';
 import {askCloud} from '../services/aicloud.js';
 import {showDlg} from '../ui/dialog.js';
@@ -12,6 +12,8 @@ import {nav,render} from '../ui/shell.js';
 import {openAlerts} from './alerts.js';
 import {openAnimal} from './animal.js';
 import {openForm} from './forms.js';
+import {openDeadForm} from './lifecycle.js';
+import {openSaleForm} from './sales.js';
 import {gotoGuide} from './guide.js';
 import {openMarket} from './market.js';
 import {openProfit} from './profit.js';
@@ -61,7 +63,14 @@ export function openAssistant(o){
   if(a.say){bot({text:a.say,acts:[]});return}
   if(a.fill){inp.value=a.fill;inp.focus();return}
   if(a.cancel){bot({text:'تم الإلغاء، ما انحفظ شي.',acts:[]});return}
-  if(a.cmd){const c=a.cmd;try{for(const r of (c.recs||[c.rec]))await dbPut(c.store,r);D[c.store]=await dbAll(c.store);render();bot({text:'✔ '+c.done+' وتحدّثت الحسابات.',acts:[]})}catch{bot({text:'ما قدرت أحفظ. جرّب من الصفحة مباشرة.',acts:[]})}return}
+  if(a.cmd){const c=a.cmd;try{
+   if(c.op==='del'){for(const [s,id] of c.list)await dbDel(s,id);for(const s of new Set(c.list.map(x=>x[0])))D[s]=await dbAll(s)}
+   else{for(const r of (c.recs||[c.rec]))await dbPut(c.store,r);D[c.store]=await dbAll(c.store)}
+   render();bot({text:'✔ '+c.done+' وتحدّثت الحسابات.',acts:[]})}catch{bot({text:'ما قدرت أحفظ. جرّب من الصفحة مباشرة.',acts:[]})}return}
+  if(a.show)return bot(a.show);
+  if(a.form){const x=a.form,rec=x.id===undefined?undefined:D[x.store].find(r=>r.id===x.id);return afterClose(()=>openForm(x.store,rec,x.pre))}
+  if(a.dead)return afterClose(()=>openDeadForm(a.dead));
+  if(a.sale)return afterClose(()=>openSaleForm());
   if(a.tab)return afterClose(()=>{if(V.tab!==a.tab)nav(a.tab);else render()});
   if(a.fn&&FN[a.fn])return FN[a.fn]();
   if(a.cert)return openCertificate(a.cert);

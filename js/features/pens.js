@@ -1,15 +1,15 @@
 /* الحضائر: صفحة الحضائر، تفاصيل الحضيرة، وعمليات (نفوق، بيع، نقل، وزن، علف، علاج) */
 import {dbAll,dbDel,dbPut} from '../data/db.js';
-import {PEN_TYPES,feedDay,headsOn,logOf,medsOf,members,penById,penSummary,penTag,perHeadOn,salesOf,weightsOfPen} from '../domain/pens.js';
+import {PEN_TYPES,feedDay,headsOn,logOf,medsOf,members,penById,penSummary,penTag,perHeadOn,salesOf} from '../domain/pens.js';
 import {pharmGroups} from '../domain/accounts.js';
 import {feedItems,itemPrice} from '../domain/mixes.js';
-import {byNo,isSold,noOf} from '../domain/animals.js';
+import {byNo,isSold} from '../domain/animals.js';
 import {rateInfo} from '../domain/rates.js';
 import {esc,farmName,fmtD,num,today,usd} from '../domain/format.js';
-import {incUSD} from '../domain/incomes.js';
+
 import {qrCanvas} from '../services/qr-render.js';
 import {cvBlob,downloadBlob,shareFiles} from '../services/share.js';
-import {D,S} from '../state.js';
+import {D} from '../state.js';
 import {showDlg} from '../ui/dialog.js';
 import {$,dlg,toast} from '../ui/dom.js';
 import {fieldHTML,wireDt} from '../ui/fields.js';
@@ -64,7 +64,7 @@ export function openPen(id){
  ${t?`<h4>الحيوانات (${M.length})</h4><div class="list">${M.sort(byNo).map(a=>`<div class="row" data-a="${esc(a.tag)}"><div class="main"><b>${esc(a.tag)}</b>${isSold(a)?' <span class="pill">'+(a.dead?'نافق':'مباع')+'</span>':''}<div class="meta">${esc(a.breed||'')}</div></div></div>`).join('')||'<div class="note">ما في حيوانات. اضغط «إضافة حيوانات».</div>'}</div>`:eventsHTML(p)}
  ${medsOf(p).length?`<h4>علاجات الحضيرة</h4><div class="list">${medsOf(p).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(m=>`<div class="row" data-med="${m.id}"><div class="main"><b>${esc(m.name||'علاج')}</b><div class="meta">${fmtD(m.date)} · ${esc(m.kind)}${m.pharmacy?' · '+esc(m.pharmacy):''}${m.perHead?' · '+usd(m.perHead)+' للرأس × '+m.heads:''}</div></div><div class="side"><b>${usd(m.costUSD)}</b></div></div>`).join('')}</div>`:''}
  <div class="acts noprint"><button class="btn red" id="p_del">${ic('trash',18)} حذف الحضيرة</button></div></div>`;
- const d=dlg(),go=()=>openPen(id);
+ const d=dlg();
  $('#pcl',d).onclick=()=>d.close();$('#p_ed',d).onclick=()=>openPenForm(id);$('#p_qr',d).onclick=()=>penQR(p);$('#p_med',d).onclick=()=>penMed(p);
  if(t){$('#p_add',d).onclick=()=>addMembers(p);$('#p_mv',d).onclick=()=>moveMembers(p);
   d.querySelectorAll('[data-a]').forEach(r=>r.onclick=async()=>{const a=D.animals.find(z=>z.tag===r.dataset.a);if(a){const m=await import('./animal.js');m.openAnimal(a)}})}

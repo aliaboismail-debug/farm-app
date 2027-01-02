@@ -5,7 +5,7 @@ import {buyUSD,isSold,profitBeforeFeed,saleUSD,treatUSDa,weightsOf,withdrawInfo}
 import {openDeadForm,costOf} from './lifecycle.js';
 import {cowMilk} from '../domain/milk.js';
 import {feedOf,rationParts} from '../domain/mixes.js';
-import {plans,lbl,ROLE_NAMES} from '../domain/rplan.js';
+import {plans,lbl} from '../domain/rplan.js';
 import {planCalc,editCalfPlan} from './mealplan.js';
 import {calvingDue,activeIns} from '../domain/breeding.js';
 import {ic} from '../ui/icons.js';
@@ -59,7 +59,7 @@ export function openAnimal(a){
  $('#c1',dlg()).onclick=()=>dlg().close();if($('#ar1',dlg()))$('#ar1',dlg()).onclick=async()=>{if(a.arch)delete a.arch;else a.arch=1;await dbPut('animals',a);D.animals=await dbAll('animals');dlg().close();toast(a.arch?'انأرشف':'رجع للمزرعة');render()};$('#q1',dlg()).onclick=()=>openQR(a);$('#ct1',dlg()).onclick=()=>openCertificate(a.tag);if($('#dd1',dlg()))$('#dd1',dlg()).onclick=()=>openDeadForm(a.tag);if($('#iv1',dlg()))$('#iv1',dlg()).onclick=()=>openSaleInvoice(a.tag);$('#e1',dlg()).onclick=()=>openForm('animals',a);
  if($('#epl',dlg()))$('#epl',dlg()).onclick=()=>{dlg().close();editCalfPlan(a.tag)};$('#w1',dlg()).onclick=()=>{openForm('weights');$('form',dlg()).tag.value=a.tag};if($('#t1',dlg()))$('#t1',dlg()).onclick=()=>openForm('treatments',undefined,a.tag);
  {let stg=null;const im=$('#ph1i',dlg()),bx=$('#ph1s',dlg()),old=a.photo||'';
-  const pick=async fl=>{if(!fl)return;try{stg=await resizePhoto(fl);im.src=stg;im.hidden=false;bx.hidden=false}catch(x){toast('ما قدرت أقرأ الصورة')}};
+  const pick=async fl=>{if(!fl)return;try{stg=await resizePhoto(fl);im.src=stg;im.hidden=false;bx.hidden=false}catch{toast('ما قدرت أقرأ الصورة')}};
   $('#ph1c',dlg()).onchange=e=>{pick(e.target.files[0]);e.target.value=''};$('#ph1g',dlg()).onchange=e=>{pick(e.target.files[0]);e.target.value=''};
   $('#ph1n',dlg()).onclick=()=>{stg=null;bx.hidden=true;if(old)im.src=old;else{im.removeAttribute('src');im.hidden=true}};
   $('#ph1y',dlg()).onclick=async()=>{if(!stg)return;const cur=D.animals.find(x=>x.tag===a.tag)||a;cur.photo=stg;await dbPut('animals',cur);D.animals=await dbAll('animals');toast('انحفظت الصورة');render();openAnimal(D.animals.find(x=>x.tag===a.tag)||cur)}}

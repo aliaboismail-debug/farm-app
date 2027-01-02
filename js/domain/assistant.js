@@ -18,6 +18,7 @@ import {FARM_SRC} from './srcconst.js';
 import {curRate,rateInfo,rateOn} from './rates.js';
 import {docAccount,docNames,rateAt} from './doctors.js';
 import {APP_HELP} from './apphelp.js';
+import {agentAdd,agentCmd} from './agent.js';
 import {birthDateOf,damOf,sireOf} from './pedigree.js';
 import {doctorOf,money,multiTreat,nameFrom,payKind,noRemind,remindOf,splitTreat,stockUse,treatName,workerOf} from './acmd.js';
 
@@ -425,7 +426,7 @@ const N0=T=>' '+T.join(' ')+' ';
 /* ---------- ميزات التطبيق والنسب والأطباء ---------- */
 const AH=APP_HELP.map(h=>({...h,w:h.g.map(kw)}));
 const HOWW=kw('كيف|وين|فين|شو|ليش|بدي|فيني|بقدر|ممكن|طريقه|اشرح|اشرحلي');
-const CERTW=kw('شهاده|شهادات|شجره|نسب'),PARW=kw('امو|امها|ام|ابوه|ابوها|ابو|اب|والده|والدته|نسب|نسبو|نسبه|نسبها');
+const PARW=kw('امو|امها|ام|ابوه|ابوها|ابو|اب|والده|والدته|نسب|نسبو|نسبه|نسبها');
 const DOCW=kw('طبيب|دكتور|اطباء|دكاتره'),sypT=v=>Math.round(v).toLocaleString('en-US')+' ل.س';
 function featureAns(T,N,A,hit){
  const page={tab:'doctors',label:'افتح الأطباء'};
@@ -469,7 +470,9 @@ export function ask(q,ctx){
  const auto=A(NAV_AUTO),soft=A(NAV_SOFT),date=parseDate(q),last=ctx&&ctx.last;
  const names=T.filter(t=>t.length>=3&&!/^\d+$/.test(t)&&!isKnown(t));
  /* أوامر الإدخال السريع أولاً (بتعرض تأكيد ولا بتحفظ لوحدها) */
+ const ag=agentCmd(q);if(ag)return ag;
  const cm=date?null:parseCommand(q,n,T,A);if(cm)return cm;
+ const aa=agentAdd(q);if(aa)return aa;
  const hit=date?[]:findAnimals(n,T,N);
  const wantLate=A(T_LATE)&&(A(T_DOSE)||!A(T_PROFIT)),wantStock=A(T_STOCK)&&A(T_STOCKOBJ),wantBreed=A(T_BREED);
  const topic=A(T_DEBT)||wantLate||wantStock||wantBreed||A(T_PROFIT)||A(T_RATE)||A(T_COST)||(A(T_ADG)&&A(ADGCTX));

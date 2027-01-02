@@ -33,7 +33,7 @@ export function openFarmSummary(){
  <div class="acts"><button type="button" class="btn" id="fss">${ic('share',18)} إرسال</button><button type="button" class="btn ghost" id="fsp">${ic('print',18)} طباعة / PDF</button><button class="btn ghost" value="cancel" formnovalidate>إغلاق</button></div></form>`;
  $('#fsp',dlg()).onclick=printDlg;
  $('#fss',dlg()).onclick=async()=>{const x=summaryText();try{if(navigator.share){await navigator.share({title:'ملخص المزرعة',text:x});return}}catch(e){if(e&&e.name==='AbortError')return}
-  const w=window.open('https://wa.me/?text='+encodeURIComponent(x),'_blank');if(!w){try{await navigator.clipboard.writeText(x);toast('اننسخ الملخص، الصقو بأي تطبيق')}catch(e){toast('ما قدرت أشارك')}}};
+  const w=window.open('https://wa.me/?text='+encodeURIComponent(x),'_blank');if(!w){try{await navigator.clipboard.writeText(x);toast('اننسخ الملخص، الصقو بأي تطبيق')}catch{toast('ما قدرت أشارك')}}};
  showDlg()}
 let YM=null;
 export function reportsView(){

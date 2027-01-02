@@ -48,4 +48,4 @@ export async function spAuto(){
   D.rates=await dbAll('rates');
   const rec=D.rates.find(x=>x.date===t)||{};if(rec.id&&!rec.auto){await setSet('spAutoKey',key);return}
   rec.date=t;rec.rate=v;rec.auto=1;await dbPut('rates',rec);D.rates=await dbAll('rates');
-  await setSet('rate',v);await setSet('spCache',d);await setSet('spAutoKey',key);renderHeader();render();toast('تم تحديث سعر الدولار: '+syp(v))}catch(e){}finally{spBusy=false}}
+  await setSet('rate',v);await setSet('spCache',d);await setSet('spAutoKey',key);renderHeader();render();toast('تم تحديث سعر الدولار: '+syp(v))}catch{}finally{spBusy=false}}

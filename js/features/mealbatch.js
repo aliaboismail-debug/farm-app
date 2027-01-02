@@ -1,5 +1,5 @@
 /* تعليف جماعي: اختار النظام وعدد من العجول دفعة وحدة، وكل عجل بيتوزّع علفو حسب وزنو */
-import {calc,calcParams,lbl,plantKind,plantNames,weightAt,meals,costOf,partName,partPrice,plans,isCalf,regimeDefault,ROLE_NAMES,SILAGE_FROM} from '../domain/rplan.js';
+import {calc,calcParams,lbl,plantKind,plantNames,weightAt,meals,costOf,partName,partPrice,plans,isCalf,SILAGE_FROM} from '../domain/rplan.js';
 import {feedItems} from '../domain/mixes.js';
 import {isSold,lastW,byNo} from '../domain/animals.js';
 import {stopPlan,syncPlan} from '../services/rplansync.js';

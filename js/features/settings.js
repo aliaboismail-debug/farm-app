@@ -38,7 +38,7 @@ export function openSettings(first){dlg().dataset.first=first?'1':'';
   $('#ex',dlg()).onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;setTimeout(()=>{b.disabled=false},2500);const out=await makeBackup(),n='farm-backup-'+today()+'-'+stamp()+'.json';
    downloadBlob(new Blob([JSON.stringify(out)],{type:'application/json'}),n);toast('انحفظت النسخة الاحتياطية «'+n+'» بمجلد التنزيلات')};
   $('#im',dlg()).onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const j=parseBackup(await file.text());if(!confirm('استرجاع النسخة بيستبدل كل البيانات الحالية. متأكد؟'))return;
-    await restoreBackup(j);dlg().close();toast('تم الاسترجاع');render()}catch(x){toast('الملف غير صالح')}}}
+    await restoreBackup(j);dlg().close();toast('تم الاسترجاع');render()}catch(err){toast(err===0||err instanceof SyntaxError?'الملف غير صالح':'ما تم الاسترجاع، وبياناتك الحالية متل ما هي')}}}
  showDlg()}
 export function openHelp(){
  dlg().innerHTML=`<div class="dl"><h3>${ic("info",22)} مساعدة وتواصل</h3>
