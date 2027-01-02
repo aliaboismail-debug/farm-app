@@ -60,6 +60,8 @@ header#top #btnBack[hidden]{display:none}
 .chk{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:.9rem}.chk input{width:auto}
 
 .bar{flex-wrap:wrap}.bar input{min-width:120px}
+.srch{position:sticky;top:var(--hdr,64px);z-index:6;background:var(--bg);padding:6px 0;margin-bottom:4px}
+@media print{.srch{display:none!important}}
 .selbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--soft);border:1px solid var(--gold);border-radius:12px;padding:8px;margin-bottom:10px;position:sticky;top:56px;z-index:5}
 .row.sel{background:#fff7e0;border-color:var(--gold)}.ck{width:20px;height:20px;pointer-events:none;flex:none}
 .btn[disabled]{opacity:.4}.cmp{background:#fff7e0;border:1px solid var(--gold);border-radius:12px;padding:8px 10px;margin:8px 0;line-height:1.8}
