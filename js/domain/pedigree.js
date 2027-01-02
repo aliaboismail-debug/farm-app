@@ -7,10 +7,13 @@ export const byTag=t=>D.animals.find(a=>a.tag===String(t||'').trim());
 export const calvingOf=a=>D.calvings.find(c=>c.calfTag&&c.calfTag===a.tag)||null;
 export const sexOf=a=>{const c=calvingOf(a);return (c&&c.sex)||(/بقر|بكير/.test(a.type||'')?'أنثى':/عجل|ثور/.test(a.type||'')?'ذكر':'')};
 export const birthDateOf=a=>{const c=calvingOf(a);return a.birthDate||(c&&c.date)||''};
-/* الأب من آخر تلقيح للأم قبل الولادة بمدة حمل معقولة (240–310 يوم). «حامل» أولاً، و«فاضية» ما بتنحسب */
-export function sireFromIns(dam,date){if(!dam||!date)return '';
- const L=D.inseminations.filter(i=>i.tag===dam&&i.date&&i.result!=='فاضية'&&dayDiff(i.date,date)>=240&&dayDiff(i.date,date)<=310).sort((x,y)=>x.date.localeCompare(y.date));
- const p=L.filter(i=>i.result==='حامل').pop()||L.pop();return p?(p.sireTag||p.semen||''):''}
+/* التلقيح اللي جاب الولادة: بعد الولادة اللي قبلها، ومدة حمل لحد 310 يوم. «حامل» مقبول من 150 يوم (ولادة مبكرة)،
+   والـ«بانتظار الفحص» من 240، و«فاضية» ما بتنحسب */
+export function insOf(dam,date){if(!dam||!date)return null;
+ const prev=D.calvings.filter(c=>c.tag===dam&&c.date&&c.date<date).map(c=>c.date).sort().pop()||'';
+ const L=D.inseminations.filter(i=>{if(i.tag!==dam||!i.date||i.date<=prev||i.result==='فاضية')return false;const d=dayDiff(i.date,date);return d<=310&&d>=(i.result==='حامل'?150:240)}).sort((x,y)=>x.date.localeCompare(y.date));
+ return L.filter(i=>i.result==='حامل').pop()||L.pop()||null}
+export function sireFromIns(dam,date){const p=insOf(dam,date);return p?(p.sireTag||p.semen||''):''}
 export function damOf(a){const c=calvingOf(a);return a.dam||(c?(c.geneticDam||c.tag):'')||''}
 export function sireOf(a){const c=calvingOf(a);return a.sire||(c?(c.sire||sireFromIns(c.tag,c.date)):'')||''}
 /* شجرة 3 أجيال: الحيوان ← أهلو ← أجدادو */

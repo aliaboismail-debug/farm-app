@@ -3,6 +3,7 @@ import './ui/inputs.js';
 import './features/photos.js';
 import './ui/undo.js';
 import {loadAll,openDB} from './data/db.js';
+import {fixStillborn} from './domain/birth.js';
 import {home} from './features/home.js';
 import {listView} from './features/list.js';
 import {spAuto} from './features/rates.js';
@@ -33,7 +34,7 @@ import {doctorsView} from './features/doctors.js';
 import {closeSheet,moreOpen} from './ui/more.js';
 routes.home=home;routes.reports=reportsView;routes.calc=calcView;routes.needs=needsView;routes.check=checkView;routes.fat=fatView;routes.premix=premixView;routes.meals=mealsView;routes.guide=guideView;routes.sales=salesView;routes.incomes=incomesView;routes.pens=pensView;routes.dead=deadView;routes.scrap=scrapView;routes.doctors=doctorsView;routes.animals=routes.weights=routes.treatments=routes.feed=routes.inseminations=routes.calvings=routes.milk=routes.mixes=routes.rations=routes.expenses=routes.workers=routes.wlog=routes.stock=routes.equip=routes.eqlog=listView;
 (async function(){
- try{await openDB();await loadAll()}catch(e){document.body.insertAdjacentHTML('afterbegin','<p class="note">تعذّر فتح قاعدة البيانات. جرّب متصفح آخر.</p>')}
+ try{await openDB();await loadAll();await fixStillborn()}catch(e){document.body.insertAdjacentHTML('afterbegin','<p class="note">تعذّر فتح قاعدة البيانات. جرّب متصفح آخر.</p>')}
  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
  $('#btnSettings').onclick=()=>openSettings(false);$('#btnAsk').onclick=openAssistant;$('#btnUndo').onclick=doUndo;$('#btnBack').onclick=goBack;
  dlg().addEventListener('close',()=>{dlg().dataset.first='';if(V.popClosing){V.popClosing=false;syncBack();return}V.skipPop++;history.back();syncBack()});
