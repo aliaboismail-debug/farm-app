@@ -1,17 +1,15 @@
 {
-  "0": "format.js",
+  "0": "domain/doctors.js",
   "1": "num",
+  "3": "today",
   "5": "$",
-  "8": "home.js",
+  "7": "$",
+  "8": "features/incomes.js",
   "10": "jsqr.js",
+  "11": "agent.js",
   "12": "domain/assistant.js",
   "15": "ask",
   "16": "parseCommand",
-  "17": "forms.js",
-  "18": "settings.js",
-  "19": "dbPut",
-  "20": "features/assistant.js",
-  "21": "stock.js",
-  "22": "render",
-  "23": "integrity.js"
+  "18": "format.js",
+  "21": "stock.js"
 }

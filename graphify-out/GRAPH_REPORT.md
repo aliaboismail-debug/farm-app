@@ -1,158 +1,133 @@
-# Graph Report - farm-app  (2026-12-31)
+# Graph Report - farm-app  (2027-01-02)
 
 ## Corpus Check
-- 110 files · ~70,818 words
+- 120 files · ~75,481 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 6 file(s) not represented in the graph (top: .woff 4, .rules 1, .webmanifest 1)
 
 ## Summary
-- 958 nodes · 5189 edges · 24 communities (22 shown, 2 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 54 edges (avg confidence: 0.85)
+- 1065 nodes · 5867 edges · 19 communities (17 shown, 2 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 58 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
-- format.js
+- domain/doctors.js
 - num
 - features/needs.js
-- list.js
+- today
 - mealplan.js
 - $
 - features/pens.js
-- features/sales.js
-- home.js
+- $
+- features/incomes.js
 - more.js
 - jsqr.js
-- features/meals.js
+- agent.js
 - domain/assistant.js
 - sw.js
 - ask
 - parseCommand
-- forms.js
-- settings.js
-- dbPut
-- features/assistant.js
+- format.js
 - stock.js
-- render
-- integrity.js
 
 ## God Nodes (most connected - your core abstractions)
-1. `num()` - 196 edges
-2. `today()` - 133 edges
-3. `$` - 132 edges
-4. `ic()` - 127 edges
-5. `esc()` - 121 edges
-6. `toast()` - 95 edges
-7. `dlg()` - 89 edges
-8. `fmtD()` - 85 edges
-9. `usd()` - 83 edges
-10. `showDlg()` - 74 edges
+1. `num()` - 220 edges
+2. `today()` - 153 edges
+3. `$` - 142 edges
+4. `ic()` - 136 edges
+5. `esc()` - 130 edges
+6. `toast()` - 102 edges
+7. `fmtD()` - 100 edges
+8. `dlg()` - 98 edges
+9. `usd()` - 85 edges
+10. `showDlg()` - 82 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `find()` --indirect_call--> `byNo()`  [INFERRED]
+  js/domain/agent.js → js/domain/animals.js
 - `countAns()` --indirect_call--> `isSold()`  [INFERRED]
   js/domain/assistant.js → js/domain/animals.js
 - `profitAns()` --indirect_call--> `byNo()`  [INFERRED]
   js/domain/assistant.js → js/domain/animals.js
 - `tagsOf()` --indirect_call--> `byNo()`  [INFERRED]
   js/domain/assistant.js → js/domain/animals.js
-- `openForm()` --indirect_call--> `byNo()`  [INFERRED]
-  js/features/forms.js → js/domain/animals.js
-- `listView()` --indirect_call--> `byNo()`  [INFERRED]
-  js/features/list.js → js/domain/animals.js
+- `openVisit()` --indirect_call--> `byNo()`  [INFERRED]
+  js/features/doctors.js → js/domain/animals.js
 
 ## Import Cycles
 - 2-file cycle: `js/features/animal.js -> js/features/lifecycle.js -> js/features/animal.js`
 - 2-file cycle: `js/features/animal.js -> js/features/qr.js -> js/features/animal.js`
 - 3-file cycle: `js/features/animal.js -> js/features/forms.js -> js/features/qr.js -> js/features/animal.js`
 
-## Communities (24 total, 2 thin omitted)
+## Communities (19 total, 2 thin omitted)
 
-### Community 0 - "format.js"
-Cohesion: 0.25
-Nodes (13): curRate(), TAB, openRates(), D, S, sel, stack, V (+5 more)
+### Community 0 - "domain/doctors.js"
+Cohesion: 0.28
+Nodes (15): unpaidDebts(), debtsAns(), parties(), docAccount(), docEvents(), docNames(), docRows(), doctorsOwedSYP() (+7 more)
 
 ### Community 1 - "num"
-Cohesion: 0.05
-Nodes (146): GROUP_WORDS, groupOf(), negRows(), pharmCalc(), pharmData(), supplierBalances(), tKind(), unpaidDebts() (+138 more)
+Cohesion: 0.07
+Nodes (121): GROUP_WORDS, groupOf(), negRows(), pharmData(), supplierBalances(), tKind(), allocAll(), adg() (+113 more)
 
 ### Community 2 - "features/needs.js"
 Cohesion: 0.07
-Nodes (68): FEEDLIB, BREEDS, CPREQ, DMI, FRAMES, GAINS, STAGES, TDNREQ (+60 more)
+Nodes (63): FEEDLIB, BREEDS, CPREQ, DMI, FRAMES, GAINS, STAGES, TDNREQ (+55 more)
 
-### Community 3 - "list.js"
-Cohesion: 0.10
-Nodes (65): FACC, feedGroups(), TACC, secsText(), archKind(), fatRows(), isFat(), esc() (+57 more)
+### Community 3 - "today"
+Cohesion: 0.06
+Nodes (95): FACC, feedGroups(), pharmCalc(), TACC, expUSD(), archKind(), archMap(), CALF_MONTHS (+87 more)
 
 ### Community 4 - "mealplan.js"
-Cohesion: 0.12
-Nodes (57): lastW(), feedItems(), activeCalf(), calc(), calcInt(), calcParams(), calcPlant(), costOf() (+49 more)
+Cohesion: 0.08
+Nodes (75): setSet(), lastW(), addDays(), MEAL_NAMES, periodCost(), planMeals(), SPLITS, TIMES (+67 more)
 
 ### Community 5 - "$"
-Cohesion: 0.09
-Nodes (56): noOf(), farmName(), stamp(), openQuickAdd(), exportXlsx(), openBulk(), opt, openMix() (+48 more)
+Cohesion: 0.07
+Nodes (70): bornLetter(), byNo(), lastLetter(), nextLetter(), nextNo(), noOf(), suggestTag(), tagParts() (+62 more)
 
 ### Community 6 - "features/pens.js"
-Cohesion: 0.15
-Nodes (47): pharmGroups(), itemPrice(), feedDay(), feedOn(), feedRange(), firstFeed(), headsOn(), logOf() (+39 more)
+Cohesion: 0.16
+Nodes (46): pharmGroups(), present(), feedDay(), feedOn(), feedRange(), firstFeed(), headsOn(), logOf() (+38 more)
 
-### Community 7 - "features/sales.js"
-Cohesion: 0.10
-Nodes (56): byNo(), isDead(), isScrap(), incNo(), INCOME_TYPES, incSYP(), incUSD(), UNITS (+48 more)
+### Community 7 - "$"
+Cohesion: 0.07
+Nodes (139): dbAll(), dbDel(), dbPut(), req(), tx(), undoLast(), uRec(), isDead() (+131 more)
 
-### Community 8 - "home.js"
-Cohesion: 0.19
-Nodes (18): suggestions(), breedAlerts(), overdue(), equipAlerts(), equipSummary(), nm(), SOON_DAYS, stockAlerts() (+10 more)
+### Community 8 - "features/incomes.js"
+Cohesion: 0.12
+Nodes (28): presentIn(), PUR, secsText(), workerSecs(), BREEDS, ENT, EQ_CATS, EQ_LOG (+20 more)
 
 ### Community 9 - "more.js"
 Cohesion: 0.11
-Nodes (36): clearNav(), loadNav(), saveNav(), BAR_MAX, DEFAULT_NAV, HOME, IDS, normalize() (+28 more)
+Nodes (33): clearNav(), loadNav(), saveNav(), BAR_MAX, DEFAULT_NAV, HOME, IDS, normalize() (+25 more)
 
 ### Community 10 - "jsqr.js"
 Cohesion: 0.05
 Nodes (38): binarize(), BitMatrix(), BitStream(), buildFunctionPatternMask(), computeDimension(), countBlackWhiteRun(), countBlackWhiteRunTowardsPoint(), decode() (+30 more)
 
-### Community 11 - "features/meals.js"
+### Community 11 - "agent.js"
 Cohesion: 0.23
-Nodes (15): MEAL_NAMES, periodCost(), planMeals(), SPLITS, TIMES, auto(), bindTabs(), f() (+7 more)
+Nodes (26): AD(), agentAdd(), agentCmd(), archOne(), choose(), confirmCard(), cut(), dateIn() (+18 more)
 
 ### Community 12 - "domain/assistant.js"
-Cohesion: 0.05
-Nodes (43): ABOVE, adgAns(), ADGCTX, ANIMALW, BELOW, BUYW, EXPLAIN, FEEDW (+35 more)
+Cohesion: 0.04
+Nodes (47): APP_HELP, ABOVE, adgAns(), ADGCTX, ANIMALW, BELOW, BUYW, DOCW (+39 more)
 
 ### Community 15 - "ask"
 Cohesion: 0.10
-Nodes (28): ask(), breedAns(), costAns(), countAns(), debtsAns(), findAnimals(), guideAns(), help() (+20 more)
+Nodes (29): AH, ask(), breedAns(), costAns(), countAns(), featureAns(), findAnimals(), GN (+21 more)
 
 ### Community 16 - "parseCommand"
-Cohesion: 0.16
-Nodes (26): AD(), cut(), doctorOf(), esc(), money(), multiTreat(), nameFrom(), noRemind() (+18 more)
+Cohesion: 0.17
+Nodes (24): AD(), cut(), doctorOf(), esc(), money(), multiTreat(), nameFrom(), noRemind() (+16 more)
 
-### Community 17 - "forms.js"
-Cohesion: 0.18
-Nodes (23): bornLetter(), freeNo(), lastLetter(), nextLetter(), nextNo(), noTaken(), parseNo(), suggestTag() (+15 more)
-
-### Community 18 - "settings.js"
-Cohesion: 0.20
-Nodes (21): APPV, makeBackup(), parseBackup(), LATE_DEFAULT, lateTable(), openSettings(), checkAndNotify(), checkSalesDue() (+13 more)
-
-### Community 19 - "dbPut"
-Cohesion: 0.23
-Nodes (19): restoreBackup(), dbAll(), dbClr(), dbDel(), dbPut(), hooks, loadAll(), openDB() (+11 more)
-
-### Community 20 - "features/assistant.js"
-Cohesion: 0.22
-Nodes (14): afterClose(), cardHTML(), FN, html(), listen(), openAssistant(), speak(), gotoGuide() (+6 more)
+### Community 18 - "format.js"
+Cohesion: 0.07
+Nodes (56): APPV, makeBackup(), parseBackup(), restoreBackup(), dbReplaceAll(), hooks, loadAll(), openDB() (+48 more)
 
 ### Community 21 - "stock.js"
-Cohesion: 0.24
-Nodes (15): STKERR(), stockRec(), FARM_SRC, OUT_SRC, availableOn(), EXPIRY_DAYS, KINDS, nm() (+7 more)
-
-### Community 22 - "render"
-Cohesion: 0.33
-Nodes (10): setSet(), openIntro(), bovine(), leg(), openFetchRate(), spAuto(), spFetch(), spNorm() (+2 more)
-
-### Community 23 - "integrity.js"
-Cohesion: 0.36
-Nodes (8): bad(), empty(), integrityChecks(), integrityKeys(), integrityTotal(), isDate(), LBL, NUMF
+Cohesion: 0.26
+Nodes (14): stockRec(), FARM_SRC, OUT_SRC, availableOn(), EXPIRY_DAYS, KINDS, nm(), order() (+6 more)
 
 ## Knowledge Gaps
 - **2 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
@@ -160,17 +135,17 @@ Nodes (8): bad(), empty(), integrityChecks(), integrityKeys(), integrityTotal(),
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `num()` connect `num` to `format.js`, `features/needs.js`, `list.js`, `mealplan.js`, `$`, `features/pens.js`, `features/sales.js`, `home.js`, `features/meals.js`, `domain/assistant.js`, `ask`, `parseCommand`, `forms.js`, `settings.js`, `dbPut`, `stock.js`, `render`?**
-  _High betweenness centrality (0.146) - this node is a cross-community bridge._
+- **Why does `num()` connect `num` to `domain/doctors.js`, `features/needs.js`, `today`, `mealplan.js`, `$`, `features/pens.js`, `$`, `features/incomes.js`, `agent.js`, `domain/assistant.js`, `ask`, `parseCommand`, `format.js`, `stock.js`?**
+  _High betweenness centrality (0.132) - this node is a cross-community bridge._
 - **Should `num` be split into smaller, more focused modules?**
-  _Cohesion score 0.052254249815225425 - nodes in this community are weakly interconnected._
-- **Why does `today()` connect `num` to `format.js`, `features/needs.js`, `list.js`, `mealplan.js`, `$`, `features/pens.js`, `features/sales.js`, `home.js`, `features/meals.js`, `domain/assistant.js`, `ask`, `parseCommand`, `forms.js`, `settings.js`, `stock.js`, `render`, `integrity.js`?**
-  _High betweenness centrality (0.068) - this node is a cross-community bridge._
+  _Cohesion score 0.06552791928878234 - nodes in this community are weakly interconnected._
+- **Why does `today()` connect `today` to `domain/doctors.js`, `num`, `features/needs.js`, `mealplan.js`, `$`, `features/pens.js`, `$`, `features/incomes.js`, `agent.js`, `domain/assistant.js`, `ask`, `parseCommand`, `format.js`, `stock.js`?**
+  _High betweenness centrality (0.067) - this node is a cross-community bridge._
 - **Should `features/needs.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.06751054852320675 - nodes in this community are weakly interconnected._
-- **Why does `$` connect `$` to `format.js`, `num`, `features/needs.js`, `list.js`, `mealplan.js`, `features/pens.js`, `features/sales.js`, `home.js`, `more.js`, `features/meals.js`, `forms.js`, `settings.js`, `dbPut`, `features/assistant.js`, `render`?**
-  _High betweenness centrality (0.050) - this node is a cross-community bridge._
-- **Should `list.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.10382293762575452 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.07267884322678843 - nodes in this community are weakly interconnected._
+- **Why does `$` connect `$` to `num`, `features/needs.js`, `today`, `mealplan.js`, `$`, `features/pens.js`, `features/incomes.js`, `more.js`, `format.js`?**
+  _High betweenness centrality (0.041) - this node is a cross-community bridge._
+- **Should `today` be split into smaller, more focused modules?**
+  _Cohesion score 0.06091757091185989 - nodes in this community are weakly interconnected._
 - **Should `mealplan.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.11845584346906399 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.08340861186389642 - nodes in this community are weakly interconnected._
